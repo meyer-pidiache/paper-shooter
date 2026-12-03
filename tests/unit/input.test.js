@@ -37,6 +37,23 @@ describe('browser input adapter', () => {
     expect(input.idleSeconds).toBeGreaterThanOrEqual(0);
   });
 
+  it('leaves T free and routes both Katana keys to slot four', () => {
+    input = new Input(document.createElement('canvas'));
+    key('keydown', 'KeyT');
+    input.update(1 / 60);
+    expect(input.pressed('talk')).toBe(false);
+    expect(input.updateBinding('jump', 'key', 'KeyT')).toBeNull();
+    for (const code of ['Digit4', 'Digit5']) {
+      key('keydown', code);
+      input.update(1 / 60);
+      expect(input.pressed('slot4')).toBe(true);
+      expect(input.down('slot5')).toBe(false);
+      key('keyup', code);
+      input.update(1 / 60);
+    }
+    expect(input.keyLabel('slot4')).toBe('4 / 5');
+  });
+
   it('supports safe, persistent action remapping and reports conflicts', () => {
     input = new Input(document.createElement('canvas'));
     expect(input.updateBinding('jump', 'key', 'KeyJ')).toBe(null);

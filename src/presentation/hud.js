@@ -204,10 +204,8 @@ export class HUD {
   }
   setSlots(slots) {
     const labels = slots.map((_, i) => {
-      const number = String(i + 1);
-      const action = 'slot' + number;
-      const binding = this.keyLabel?.(action);
-      return binding && binding !== action ? binding : number;
+      const action = 'slot' + (i + 1);
+      return this._pad ? (PAD_KEYS[action] ?? '') : this.key(action);
     });
     const key = slots
       .map((s, i) => `${s.name}|${s.active ? 1 : 0}|${s.empty ? 1 : 0}|${s.ammo}|${labels[i]}`)

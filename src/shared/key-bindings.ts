@@ -17,12 +17,10 @@ export const KEY_BINDING_ACTIONS = [
   'slot2',
   'slot3',
   'slot4',
-  'slot5',
   'pause',
   'confirm',
   'score',
   'music',
-  'talk',
 ] as const;
 
 export type KeyBindingAction = (typeof KEY_BINDING_ACTIONS)[number];
@@ -52,12 +50,10 @@ export const KEY_BINDING_LABELS: Record<KeyBindingAction, string> = {
   slot2: 'Shotgun',
   slot3: 'Sniper',
   slot4: 'Katana',
-  slot5: 'Weapon slot 5',
   pause: 'Pause / menu',
   confirm: 'Confirm',
   score: 'Scoreboard',
   music: 'Music',
-  talk: 'Talk',
 };
 
 export const DEFAULT_KEY_BINDINGS: Readonly<KeyBindings> = {
@@ -78,13 +74,11 @@ export const DEFAULT_KEY_BINDINGS: Readonly<KeyBindings> = {
   slot1: { keys: ['Digit1'], mouse: [] },
   slot2: { keys: ['Digit2'], mouse: [] },
   slot3: { keys: ['Digit3'], mouse: [] },
-  slot4: { keys: ['Digit4'], mouse: [] },
-  slot5: { keys: ['Digit5'], mouse: [] },
+  slot4: { keys: ['Digit4', 'Digit5'], mouse: [] },
   pause: { keys: ['Escape', 'KeyP'], mouse: [] },
   confirm: { keys: ['Enter'], mouse: [] },
   score: { keys: ['Tab'], mouse: [] },
   music: { keys: ['KeyM'], mouse: [] },
-  talk: { keys: ['KeyT'], mouse: [] },
 };
 
 export function cloneKeyBindings(
@@ -111,6 +105,25 @@ function validList<T>(
   return [...new Set(value)];
 }
 
+const KEY_LIMIT = 4;
+// A migrated Katana binding can contain both legacy slots' full key lists.
+const KATANA_KEY_LIMIT = 2 * KEY_LIMIT;
+const MOUSE_LIMIT = 5;
+
+function bindingLists(raw: unknown, keyLimit = KEY_LIMIT) {
+  const entry =
+    raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+  return {
+    keys: validList(entry?.keys, validKeyCode, keyLimit),
+    mouse: validList(
+      entry?.mouse,
+      (button): button is number =>
+        Number.isInteger(button) && Number(button) >= 0 && Number(button) <= 4,
+      MOUSE_LIMIT,
+    ),
+  };
+}
+
 /** Validate stored bindings as a whole so corrupted/conflicting data falls back safely. */
 export function normalizeKeyBindings(value: unknown): KeyBindings {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return cloneKeyBindings();
@@ -119,20 +132,10 @@ export function normalizeKeyBindings(value: unknown): KeyBindings {
   const occupiedKeys = new Set<string>();
   const occupiedMouse = new Set<number>();
   for (const action of KEY_BINDING_ACTIONS) {
-    const raw = source[action];
-    const entry =
-      raw && typeof raw === 'object' && !Array.isArray(raw)
-        ? (raw as Record<string, unknown>)
-        : null;
-    const keys = entry ? validList(entry.keys, validKeyCode, 4) : null;
-    const mouse = entry
-      ? validList(
-          entry.mouse,
-          (button): button is number =>
-            Number.isInteger(button) && Number(button) >= 0 && Number(button) <= 4,
-          5,
-        )
-      : null;
+    const { keys, mouse } = bindingLists(
+      source[action],
+      action === 'slot4' ? KATANA_KEY_LIMIT : KEY_LIMIT,
+    );
     if (!keys || !mouse) return cloneKeyBindings();
     if (
       keys.some((code) => occupiedKeys.has(code)) ||
@@ -143,6 +146,19 @@ export function normalizeKeyBindings(value: unknown): KeyBindings {
     for (const code of keys) occupiedKeys.add(code);
     for (const button of mouse) occupiedMouse.add(button);
   }
+  // Old slot 5 selected the katana. Keep compatible aliases after validating all live actions.
+  const legacy = bindingLists(source.slot5);
+  const katana = result.slot4;
+  // A cleared fourth slot should not pick up the old default, but keep custom aliases.
+  const keyboardWasCleared = katana.keys.length === 0;
+  if (legacy.keys)
+    katana.keys.push(
+      ...legacy.keys
+        .filter((code) => !occupiedKeys.has(code) && !(keyboardWasCleared && code === 'Digit5'))
+        .slice(0, KATANA_KEY_LIMIT - katana.keys.length),
+    );
+  if (legacy.mouse)
+    katana.mouse.push(...legacy.mouse.filter((button) => !occupiedMouse.has(button)));
   return result;
 }
 
@@ -150,6 +166,14 @@ export function bindingLabel(action: KeyBindingAction, bindings: Readonly<KeyBin
   const entry = bindings[action];
   const labels = [...entry.keys.map(keyCodeLabel), ...entry.mouse.map(mouseButtonLabel)];
   return labels.length ? labels.join(' / ') : 'unassigned';
+}
+
+export function focusBindingLabel(key: (action: 'aim' | 'fire' | 'dash') => string): string {
+  const aim = key('aim');
+  const fire = key('fire');
+  const dash = key('dash');
+  const combo = aim !== 'unassigned' && fire !== 'unassigned' ? `${aim} + ${fire}` : '';
+  return [combo, dash === 'unassigned' ? '' : dash].filter(Boolean).join(' or ') || 'unassigned';
 }
 
 export function keyCodeLabel(code: string): string {

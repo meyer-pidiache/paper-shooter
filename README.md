@@ -61,21 +61,24 @@ the frontend at another HTTPS provider adapter. See [networking](docs/networking
 These are the default keyboard and controller bindings. Keyboard and mouse bindings can be changed
 in-game under **Settings & Controls**; the in-game guide follows the active configuration.
 
-| Action                          | Mouse + keyboard        | PS5 controller       |
-| ------------------------------- | ----------------------- | -------------------- |
-| Move / look / sprint            | WASD, mouse, Shift      | L stick, R stick, L3 |
-| Fire / slash                    | LMB                     | R2                   |
-| Aim / block (katana)            | RMB                     | L2                   |
-| Jump, wall jump, double jump    | Space                   | ✕                    |
-| Slide, air dash                 | C / Ctrl (X, Alt)       | ○                    |
-| Grapple (hold to reel)          | Q / E                   | L1                   |
-| Quick katana slash              | F                       | R1                   |
-| Reload                          | R                       | □                    |
-| Grenade (hold to throw further) | G                       | R3 or d-pad up       |
-| Katana dash (gauge lit)         | both mouse buttons or X | L2 + R2              |
-| Weapons                         | 1-4 / wheel             | △, d-pad             |
-| Scoreboard (online)             | Tab                     | Create               |
-| Menu                            | Esc                     | Options              |
+| Action                                                 | Mouse + keyboard             | PS5 controller                                |
+| ------------------------------------------------------ | ---------------------------- | --------------------------------------------- |
+| Move / look / sprint                                   | WASD or arrows, mouse, Shift | L stick, R stick, L3                          |
+| Fire / slash                                           | LMB                          | R2                                            |
+| Aim / block (katana)                                   | RMB                          | L2                                            |
+| Jump, wall jump, double jump                           | Space                        | ✕                                             |
+| Crouch / slide                                         | Ctrl / C                     | ○                                             |
+| Air dash                                               | X / Alt or Ctrl / C          | ○                                             |
+| Grapple (hold to reel)                                 | Q / E / MMB / Mouse 4        | L1                                            |
+| Quick katana slash                                     | F / V / Mouse 5              | R1                                            |
+| Reload                                                 | R                            | □                                             |
+| Grenade (hold to throw further)                        | G                            | R3 / D-pad Up                                 |
+| Charged katana dash (solo only, when the gauge is lit) | RMB + LMB or X / Alt         | L2 + R2                                       |
+| Rifle / Shotgun / Sniper                               | 1 / 2 / 3                    | Cycle weapons                                 |
+| Katana                                                 | 4 / 5                        | D-pad Down                                    |
+| Cycle weapons                                          | Mouse wheel                  | △ / D-pad Right (next), D-pad Left (previous) |
+| Scoreboard (online)                                    | Tab                          | Create                                        |
+| Pause / menu                                           | Esc / P                      | Options                                       |
 
 On-screen hints follow whichever device you touched last.
 

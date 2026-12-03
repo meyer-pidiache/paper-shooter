@@ -55,6 +55,63 @@ describe('browser preferences', () => {
     expect(new Preferences(null).load(() => 0).mapKey).toBe('district');
     expect(browserPreferences().load().settings.sens).toBe(100);
   });
+  it.each([
+    [
+      { keys: ['Digit4'], mouse: [] },
+      { keys: ['Digit5'], mouse: [] },
+      { keys: ['Digit4', 'Digit5'], mouse: [] },
+    ],
+    [
+      { keys: ['KeyK'], mouse: [2] },
+      { keys: ['KeyJ', 'Digit2', 'KeyK'], mouse: [1, 2, 4] },
+      { keys: ['KeyK', 'KeyJ'], mouse: [2, 1] },
+    ],
+    [
+      { keys: [], mouse: [] },
+      { keys: ['Digit5'], mouse: [] },
+      { keys: [], mouse: [] },
+    ],
+    [
+      { keys: [], mouse: [] },
+      { keys: ['KeyB'], mouse: [] },
+      { keys: ['KeyB'], mouse: [] },
+    ],
+    [
+      { keys: ['Digit4'], mouse: [] },
+      { keys: [], mouse: [1] },
+      { keys: ['Digit4'], mouse: [1] },
+    ],
+    [
+      { keys: ['KeyK', 'KeyH', 'KeyL', 'KeyU'], mouse: [] },
+      { keys: ['KeyJ', 'KeyB', 'KeyN', 'KeyY'], mouse: [] },
+      { keys: ['KeyK', 'KeyH', 'KeyL', 'KeyU', 'KeyJ', 'KeyB', 'KeyN', 'KeyY'], mouse: [] },
+    ],
+  ])(
+    'loads legacy Katana controls without overwriting current bindings (%j, %j)',
+    (slot4, slot5, expected) => {
+      const saved = JSON.stringify({
+        ...DEFAULT_KEY_BINDINGS,
+        slot4,
+        slot5,
+        talk: { keys: ['KeyT'], mouse: [] },
+        jump: { keys: ['KeyT'], mouse: [] },
+        aim: { keys: [], mouse: [] },
+        grapple: { keys: ['KeyQ'], mouse: [] },
+      });
+      const setItem = vi.fn();
+      const prefs = new Preferences({
+        getItem: (key) => (key === 'paper_keyBindings' ? saved : null),
+        setItem,
+      });
+      const { keyBindings } = prefs.load();
+      expect(keyBindings).not.toHaveProperty('talk');
+      expect(keyBindings).not.toHaveProperty('slot5');
+      expect(keyBindings.slot4).toEqual(expected);
+      expect(keyBindings.jump).toEqual({ keys: ['KeyT'], mouse: [] });
+      expect(keyBindings.aim).toEqual({ keys: [], mouse: [] });
+      expect(setItem).not.toHaveBeenCalled();
+    },
+  );
   it('loads theme, stats, and validated keyboard bindings with safe defaults', () => {
     const values = new Map<string, string>([
       ['paper_appearance', 'dark'],

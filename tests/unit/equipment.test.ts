@@ -75,7 +75,7 @@ describe('loadout commands', () => {
       expect(f.equipment.current.kind).toBe('katana');
     },
   );
-  it('wraps loadout selection and clamps a slot above the available weapon count', () => {
+  it('wraps loadout selection and selects the actual fourth slot', () => {
     const f = fixture();
     f.edges.add('prevWeapon');
     f.equipment.update(0.02, f.input, f.pose);
@@ -87,10 +87,21 @@ describe('loadout commands', () => {
     f.edges.clear();
     f.edges.add('slot5');
     f.equipment.update(0.02, f.input, f.pose);
-    expect(f.equipment.index).toBe(3);
+    expect(f.equipment.index).toBe(0);
+    f.edges.clear();
+    f.edges.add('slot4');
+    f.equipment.update(0.02, f.input, f.pose);
+    expect(f.equipment.current.kind).toBe('katana');
     f.equipment.switchTo(-1);
     f.equipment.switchTo(100);
     expect(f.equipment.index).toBe(3);
+  });
+  it('ignores shortcuts for missing slots instead of selecting a different weapon', () => {
+    const f = fixture(['rifle', 'shotgun']);
+    f.edges.add('slot4');
+    f.equipment.update(0.02, f.input, f.pose);
+    expect(f.equipment.current.kind).toBe('rifle');
+    expect(f.feedback.selected).not.toHaveBeenCalled();
   });
   it('restores gun ammunition through commands while retaining a valid weapon selection', () => {
     const f = fixture();

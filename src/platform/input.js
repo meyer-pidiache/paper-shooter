@@ -4,6 +4,7 @@ import {
   bindingLabel,
   cloneKeyBindings,
   DEFAULT_KEY_BINDINGS,
+  focusBindingLabel,
   normalizeKeyBindings,
 } from '../shared/key-bindings.js';
 // Standard gamepad mapping (DualSense): 0 cross,1 circle,2 square,3 triangle,4 L1,5 R1,6 L2,7 R2,8 create,9 options,10 L3,11 R3,12-15 dpad
@@ -20,7 +21,7 @@ const PADMAP = {
   10: 'sprint',
   11: 'grenade',
   12: 'grenade',
-  13: 'slot5',
+  13: 'slot4',
   14: 'prevWeapon',
   15: 'nextWeapon',
   8: 'score',
@@ -125,7 +126,10 @@ export class Input {
       document,
       'wheel',
       (e) => {
-        this.wheel += Math.sign(e.deltaY);
+        const step = Math.sign(e.deltaY);
+        if (!step) return;
+        this.wheel += step;
+        this._setUsingGamepad(false);
       },
       { passive: true },
     );
@@ -175,8 +179,7 @@ export class Input {
   keyLabel(action) {
     if (action === 'block') return this.keyLabel('aim');
     if (action === 'slide') return this.keyLabel('crouch');
-    if (action === 'focus')
-      return `${this.keyLabel('aim')} + ${this.keyLabel('fire')} or ${this.keyLabel('dash')}`;
+    if (action === 'focus') return focusBindingLabel((input) => this.keyLabel(input));
     return this.bindings[action] ? bindingLabel(action, this.bindings) : action;
   }
   setKeyBindings(bindings) {

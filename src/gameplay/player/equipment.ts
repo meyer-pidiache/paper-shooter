@@ -101,8 +101,8 @@ export class Equipment<W extends EquippableWeapon = EquippableWeapon> {
     );
   }
   private selectFromInput(input: EquipmentInput) {
-    for (let i = 0; i < 5; i++)
-      if (input.pressed('slot' + (i + 1))) this.switchTo(Math.min(i, this.weapons.length - 1));
+    for (let i = 0; i < Math.min(4, this.weapons.length); i++)
+      if (input.pressed('slot' + (i + 1))) this.switchTo(i);
     if (input.pressed('nextWeapon')) this.switchTo((this.index + 1) % this.weapons.length);
     if (input.pressed('prevWeapon'))
       this.switchTo((this.index + this.weapons.length - 1) % this.weapons.length);

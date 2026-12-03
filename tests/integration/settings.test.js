@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { applicationFixture } from '../support/application.js';
+import { CONTROLS_HTML, HUD } from '../../src/presentation/hud.js';
+import { Preferences } from '../../src/platform/preferences.js';
+import { DEFAULT_KEY_BINDINGS } from '../../src/shared/key-bindings.js';
 
 let fixture;
 afterEach(() => {
@@ -163,6 +166,8 @@ it('can restore standalone Ctrl and Alt bindings while reserving browser shortcu
 
   startCapture('dash');
   press('KeyT');
+  expect(JSON.parse(values.get('paper_keyBindings')).dash.keys).toEqual(['KeyT']);
+  expect(document.querySelector('#controlBindings').textContent).not.toMatch(/Talk|Weapon slot 5/);
   startCapture('dash');
   press('AltLeft', { altKey: true });
   expect(JSON.parse(values.get('paper_keyBindings')).dash.keys).toEqual(['AltLeft']);
@@ -209,6 +214,115 @@ it('refreshes the weapon shortcut badge after a remap with the same weapon and a
   expect(player.weaponIndex).toBe(1);
   press('KeyZ', 'z');
   expect(player.weaponIndex).toBe(0);
+});
+
+it('shows each remapped weapon and the solo-only charged dash in the control guide', () => {
+  fixture = applicationFixture();
+  const remap = (action, code) => {
+    document.querySelector(`[data-action="${action}"][data-capture="key"]`).click();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code, cancelable: true }));
+  };
+  remap('slot2', 'KeyJ');
+  remap('slot3', 'KeyK');
+  remap('dash', 'KeyZ');
+  const guide = document.querySelector('#settingsGuide').textContent;
+  expect(guide).toContain('1 rifle');
+  expect(guide).toContain('J shotgun');
+  expect(guide).toContain('K sniper');
+  expect(guide).toContain('4 / 5 katana');
+  expect(guide).toContain('RMB + LMB or Z');
+  expect(guide).toContain('D-pad Down');
+  expect(guide.match(/solo only/g)).toHaveLength(2);
+  expect(guide.match(/when the gauge is lit/g)).toHaveLength(2);
+});
+
+it('uses real default bindings in standalone guide and HUD hints', () => {
+  const root = document.createElement('div');
+  root.innerHTML = CONTROLS_HTML;
+  expect(root.textContent).toContain('X / Alt air dash');
+  expect(root.textContent).toContain('4 / 5 katana');
+  expect(root.textContent).not.toMatch(/slot[1-4]/);
+  const hud = new HUD(root);
+  expect(hud.key('dash')).toBe('X / Alt');
+  expect(hud.key('focus')).toBe('RMB + LMB or X / Alt');
+  expect(hud.key('slot4')).toBe('4 / 5');
+});
+
+it.each([
+  [[], 'KeyB', 'B'],
+  [['KeyK', 'KeyH', 'KeyL', 'KeyU'], 'KeyB', 'K / H / L / U / B'],
+])(
+  'loads and persists the legacy Katana shortcut after a bindings edit (%j)',
+  (keys, code, label) => {
+    const values = new Map([
+      [
+        'paper_keyBindings',
+        JSON.stringify({
+          ...DEFAULT_KEY_BINDINGS,
+          slot4: { keys, mouse: [] },
+          slot5: { keys: [code], mouse: [] },
+        }),
+      ],
+    ]);
+    const preferences = new Preferences({
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+    });
+    const saved = values.get('paper_keyBindings');
+    fixture = applicationFixture('district', { preferences });
+    const { app, frame, input, player } = fixture;
+    expect(values.get('paper_keyBindings')).toBe(saved);
+    expect(input.keyLabel('slot4')).toBe(label);
+    app.session.begin();
+    const press = (key) => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: key }));
+      frame();
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: key }));
+    };
+    press('Digit4');
+    press('Digit5');
+    expect(player.weaponIndex).toBe(0);
+    press(code);
+    expect(player.weaponIndex).toBe(3);
+
+    app.session.pause();
+    document.querySelector('[data-action="jump"][data-capture="key"]').click();
+    press('KeyZ');
+    expect(preferences.load().keyBindings.slot4.keys).toEqual([...keys, code]);
+    expect(JSON.parse(values.get('paper_keyBindings'))).not.toHaveProperty('slot5');
+    document.querySelector('[data-action="slot4"][data-capture="key"]').click();
+    press('KeyN');
+    expect(preferences.load().keyBindings.slot4.keys).toEqual(['KeyN']);
+  },
+);
+
+it('selects the fourth weapon with 5 and D-pad Down and updates its HUD shortcut', () => {
+  fixture = applicationFixture();
+  const { app, frame, input, player } = fixture;
+  const katanaShortcut = () => document.querySelector('#slots .slot:last-child .num').textContent;
+  const pad = { axes: [], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
+  vi.spyOn(input, '_getPad').mockReturnValue(pad);
+  const press = (code) => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+    frame();
+    window.dispatchEvent(new KeyboardEvent('keyup', { code }));
+  };
+  app.session.begin();
+  press('Digit5');
+  expect(player.weaponIndex).toBe(3);
+  expect(katanaShortcut()).toBe('4 / 5');
+  press('Digit1');
+  expect(player.weaponIndex).toBe(0);
+  pad.buttons[13].pressed = true;
+  frame();
+  expect(player.weaponIndex).toBe(3);
+  expect(katanaShortcut()).toBe('D-pad Down');
+  pad.buttons[13].pressed = false;
+  frame();
+  document.dispatchEvent(new WheelEvent('wheel', { deltaY: 1 }));
+  frame();
+  expect(player.weaponIndex).toBe(0);
+  expect(document.querySelector('#slots .slot.active .num').textContent).toBe('1');
 });
 
 it('keeps controller confirmation from starting or resuming with the settings dialog open', () => {

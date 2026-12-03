@@ -1,20 +1,17 @@
+import {
+  bindingLabel,
+  DEFAULT_KEY_BINDINGS,
+  focusBindingLabel,
+  KEY_BINDING_ACTIONS,
+  type KeyBindingAction,
+} from '../shared/key-bindings.js';
+
+const defaultLabel = (action: KeyBindingAction) => bindingLabel(action, DEFAULT_KEY_BINDINGS);
 export const KB_KEYS: Readonly<Record<string, string>> = {
-  fire: 'LMB',
-  aim: 'RMB',
-  block: 'RMB',
-  jump: 'Space',
-  sprint: 'Shift',
-  slide: 'C',
-  dash: 'C',
-  grapple: 'Q',
-  melee: 'F',
-  reload: 'R',
-  grenade: 'G',
-  focus: 'both mouse buttons (or X)',
-  next: 'wheel',
-  pause: 'Esc',
-  confirm: 'Space',
-  score: 'Tab',
+  ...Object.fromEntries(KEY_BINDING_ACTIONS.map((action) => [action, defaultLabel(action)])),
+  block: defaultLabel('aim'),
+  slide: defaultLabel('crouch'),
+  focus: focusBindingLabel(defaultLabel),
 };
 export const PAD_KEYS: Readonly<Record<string, string>> = {
   fire: 'R2',
@@ -27,9 +24,11 @@ export const PAD_KEYS: Readonly<Record<string, string>> = {
   grapple: 'L1',
   melee: 'R1',
   reload: '□',
-  grenade: 'R3',
+  grenade: 'R3 / D-pad Up',
   focus: 'L2 + R2',
-  next: '△',
+  slot4: 'D-pad Down',
+  nextWeapon: '△ / D-pad Right',
+  prevWeapon: 'D-pad Left',
   pause: 'Options',
   confirm: '✕',
   score: 'Create',
@@ -49,18 +48,21 @@ export function controlsHTML(
     <div><b>${key('melee')}</b> quick katana slash &nbsp; <b>${key('reload')}</b> reload &nbsp; <b>${key('music')}</b> music</div>
     <div><b>${key('grenade')}</b> grenade · hold it to throw further</div>
     <div><b>${key('score')}</b> scoreboard (online) &nbsp; <b>${key('pause')}</b> pause</div>
-    <div><b>${key('dash')}</b> air dash · ${key('aim')} + ${key('fire')} dash-slash when the gauge is lit</div>
-    <div><b>${key('slot1')}–${key('slot4')} / wheel</b> rifle · shotgun · sniper · katana</div>
+    <div><b>${key('dash')}</b> air dash</div>
+    <div><b>${focusBindingLabel(key)}</b> charged katana dash when the gauge is lit (solo only)</div>
+    <div><b>${key('slot1')}</b> rifle · <b>${key('slot2')}</b> shotgun · <b>${key('slot3')}</b> sniper · <b>${key('slot4')}</b> katana</div>
+    <div><b>Mouse wheel</b> cycle weapons</div>
   </div>
   <div><div class="colhead">PS5 CONTROLLER</div>
     <div><b>L stick</b> move &nbsp; <b>R stick</b> look &nbsp; <b>L3</b> sprint</div>
     <div><b>R2</b> fire / slash &nbsp; <b>L2</b> aim / block</div>
     <div><b>✕</b> jump &nbsp; <b>○</b> slide · air dash</div>
     <div><b>L1</b> grapple (hold to reel, ✕ to launch)</div>
-    <div><b>L2 + R2</b> dash-slash once the katana gauge is lit</div>
+    <div><b>${PAD_KEYS.focus}</b> charged katana dash when the gauge is lit (solo only)</div>
     <div><b>R1</b> quick katana slash, then back to your gun</div>
-    <div><b>□</b> reload &nbsp; <b>△</b> next weapon</div>
-    <div><b>R3 / d-pad up</b> grenade · hold to throw further</div>
+    <div><b>□</b> reload &nbsp; <b>${PAD_KEYS.slot4}</b> katana</div>
+    <div><b>${PAD_KEYS.nextWeapon}</b> next weapon · <b>${PAD_KEYS.prevWeapon}</b> previous weapon</div>
+    <div><b>${PAD_KEYS.grenade}</b> grenade · hold to throw further</div>
     <div><b>Create</b> scoreboard (online) &nbsp; <b>Options</b> pause</div>
   </div>
 </div>`;
