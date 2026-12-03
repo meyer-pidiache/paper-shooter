@@ -21,6 +21,37 @@ test('a static deployment starts Mexico without a project API', async ({ page })
   expect(apiRequests).toEqual([]);
 });
 
+for (const width of [360, 1440]) {
+  test(`main menu project links work at ${width}px without starting solo`, async ({ page }) => {
+    const repository = 'https://github.com/meyer-pidiache/paper-shooter';
+    const heading = page.getByRole('heading', { name: 'PAPER SHOOTER', exact: true });
+    await page.context().route(`${repository}**`, (route) => route.fulfill({ body: 'GitHub' }));
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto('/');
+    const report = page.getByRole('link', { name: 'Report a bug' });
+    const support = page.getByRole('link', { name: 'Support the project' });
+    await expect(report).toBeVisible();
+    await expect(support).toBeVisible();
+    await expect(report).toHaveAttribute('href', `${repository}/issues`);
+    await expect(support).toHaveAttribute('href', repository);
+    const panel = page.locator('.panel');
+    expect(await panel.evaluate((node) => node.scrollWidth)).toBe(
+      await panel.evaluate((node) => node.clientWidth),
+    );
+    await support.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(report).toBeFocused();
+    const reportTab = page.waitForEvent('popup');
+    await page.keyboard.press('Enter');
+    await expect(await reportTab).toHaveURL(`${repository}/issues`);
+    await expect(heading).toBeVisible();
+    const supportTab = page.waitForEvent('popup');
+    await support.click();
+    await expect(await supportTab).toHaveURL(repository);
+    await expect(heading).toBeVisible();
+  });
+}
+
 test('solo can pause and resume with the keyboard', async ({ page }) => {
   await page.goto('/');
   await page.locator('#soloBtn').click();

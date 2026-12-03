@@ -892,6 +892,25 @@ html[data-theme='dark'] .ink-option span {
   opacity: 0.8;
   margin-top: 4px;
 }
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 1em;
+  margin-top: 12px;
+  font-size: 16px;
+}
+.project-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--ink);
+  text-underline-offset: 0.15em;
+}
+.project-links a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 /* sniper scope */
 .scope {
   position: absolute;

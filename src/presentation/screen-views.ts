@@ -33,7 +33,11 @@ export function mapHTML(selected: MapKey, canPick: boolean) {
 export function mainHTML(view: MainScreenView, settings: string) {
   return `<h1>PAPER SHOOTER</h1><h2>a scribbled survival shooter</h2>
     <div class="mainbtns"><button type="button" class="start" id="soloBtn">START<i>solo · survive the waves</i></button><button type="button" id="onlineBtn">PLAY ONLINE<i>free for all or teams · up to 10 players</i></button></div>
-    ${mapHTML(view.mapKey, true)}${settings}${checkpointHTML(view.checkpoint)}${view.best ? `<div class="beststat">best score: ${view.best}</div>` : ''}`;
+    ${mapHTML(view.mapKey, true)}${settings}${checkpointHTML(view.checkpoint)}${view.best ? `<div class="beststat">best score: ${view.best}</div>` : ''}
+    <footer class="project-links">
+      <a href="https://github.com/meyer-pidiache/paper-shooter/issues" target="_blank" rel="noopener noreferrer">Report a bug</a>
+      <a href="https://github.com/meyer-pidiache/paper-shooter" target="_blank" rel="noopener noreferrer">Support the project</a>
+    </footer>`;
 }
 
 export function onlineHTML(view: OnlineScreenView, list: string) {

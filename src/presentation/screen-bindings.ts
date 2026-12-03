@@ -68,6 +68,9 @@ class ScreenBindings {
     this.wireSettings();
     this.wireCheckpoints();
     this.wireMap(this.actions.selectMap);
+    const projectLinks = this.panel.querySelector('.project-links');
+    projectLinks?.addEventListener('click', (event) => event.stopPropagation());
+    projectLinks?.addEventListener('keydown', (event) => event.stopPropagation());
     this.panel.querySelector('#soloBtn')?.addEventListener('click', (event) => {
       event.stopPropagation();
       this.actions.begin();
