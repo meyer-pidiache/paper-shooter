@@ -106,6 +106,45 @@ it.each([
   expect(hint).toBe('Teams needs at least one player on each team');
 });
 
+it('only offers Mix Teams to a Teams lobby host with at least three players', () => {
+  const { app, net, lobby, game, scores } = soloLobby();
+  const mix = () => document.querySelector('#mixTeamsBtn');
+  lobby.players.set('one', { name: 'one', team: 'blue' });
+  lobby.players.set('two', { name: 'two', team: 'red' });
+  app.screens.renderLobby();
+  expect(mix()).toBeNull();
+  lobby.mode = 'teams';
+  lobby.players.delete('two');
+  app.screens.renderLobby();
+  expect(mix()).toBeNull();
+  lobby.players.set('two', { name: 'two', team: 'red' });
+  app.screens.renderLobby();
+  const button = mix();
+  expect(button?.textContent).toBe('Mix Teams');
+
+  const send = vi.spyOn(net, 'send');
+  const snapshot = () => ({
+    rows: app.multiplayer.lobbyRows(),
+    scores: [...scores].map(([id, score]) => [id, { ...score }]),
+    bank: { ...lobby.teamBank },
+  });
+  const before = snapshot();
+  net.isHost = false;
+  button.click();
+  app.screens.renderLobby();
+  expect(mix()).toBeNull();
+  net.isHost = true;
+  for (const phase of ['play', 'dying', 'over']) {
+    game.state = phase;
+    button.click();
+  }
+  game.state = 'lobby';
+  lobby.mode = 'ffa';
+  button.click();
+  expect(send).not.toHaveBeenCalled();
+  expect(snapshot()).toEqual(before);
+});
+
 it('still starts a solo host in Free for all', () => {
   const { net, game, lobby, scores } = soloLobby();
   const send = vi.spyOn(net, 'send');

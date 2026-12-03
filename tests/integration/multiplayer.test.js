@@ -324,6 +324,61 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     },
   );
 
+  it('publishes mixed teams to everyone in the locked rematch lobby before starting', async () => {
+    vi.useFakeTimers();
+    const make = clients();
+    const host = make();
+    const guests = [make(), make()];
+    await host.app.multiplayer.createLobby(true);
+    const mode = host.hud.el.panel.querySelector('#matchMode');
+    mode.value = 'teams';
+    mode.dispatchEvent(new Event('change'));
+    for (const guest of guests) await guest.app.multiplayer.joinLobby(host.net.code);
+    await flushMessages();
+    host.app.session.hostStart();
+    await flushMessages();
+    const teams = (client) => client.app.multiplayer.lobbyRows().map((row) => row.team);
+    expect(teams(host)).toEqual(['red', 'blue', 'red']);
+    host.scores.get(host.net.id).kills = 20;
+    host.app.match.checkWin();
+    await flushMessages();
+    host.app.session.mapVote.cast('mexico');
+    host.app.session.updateResults(20, () => {});
+    await flushMessages();
+    for (const guest of guests) guest.app.session.updateResults(5, () => {});
+
+    expect(host.game.state).toBe('lobby');
+    expect(host.lobby).toMatchObject({ map: 'mexico', mapLocked: true });
+    const send = vi.spyOn(host.net, 'send');
+    const mix = host.hud.el.panel.querySelector('#mixTeamsBtn');
+    expect(mix?.textContent).toBe('Mix Teams');
+    mix.click();
+    await flushMessages();
+    expect(send.mock.calls).toEqual([
+      ['lobby', expect.objectContaining({ mode: 'teams', map: 'mexico', mapLocked: true })],
+    ]);
+    const lineup = teams(host);
+    expect(lineup[0]).not.toBe(lineup[2]);
+    for (const client of [host, ...guests]) {
+      expect(client.game.state).toBe('lobby');
+      expect(teams(client)).toEqual(lineup);
+      expect(client.lobby).toMatchObject({ map: 'mexico', mapLocked: true });
+      expect(client.hud.el.panel.querySelector('[data-map]')).toBeNull();
+      expect(
+        [...client.hud.el.panel.querySelectorAll('.plist div span:first-child')].map(
+          (label) => label.textContent,
+        ),
+      ).toEqual(lineup.map((team) => `player [${team.toUpperCase()}]`));
+    }
+    host.hud.el.panel.querySelector('#startBtn').click();
+    await flushMessages();
+    for (const client of [host, ...guests]) {
+      expect(client.game.state).toBe('play');
+      expect(client.state.level.key).toBe('mexico');
+      expect([...client.scores.values()].map((score) => score.team)).toEqual(lineup);
+    }
+  });
+
   it(
     'transfers a running lobby to the remaining player and reclaims its public alias',
     { timeout: 10_000 },

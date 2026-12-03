@@ -1,11 +1,12 @@
 import { expect, it, vi } from 'vitest';
 import {
+  mixTeams,
   RemoteRoster,
   type RosterPeer,
   type RosterPorts,
 } from '../../src/application/remote-roster.js';
 import type { LobbyState } from '../../src/application/lobby-contracts.js';
-import type { Score } from '../../src/domain/match.js';
+import type { Score, Team } from '../../src/domain/match.js';
 function fixture() {
   const peers = new Map<string, RosterPeer>();
   const lobby: LobbyState = {
@@ -89,6 +90,47 @@ it('keeps legacy and invalid color fields from breaking the roster', () => {
   owner.setColor('valid', 'blue');
   expect(peers.get('valid')?.setColor).toHaveBeenLastCalledWith('blue');
   expect(lobby.players.get('valid')?.color).toBe('blue');
+});
+
+it.each(['RRB', 'RBRB', 'RRRRB', 'RRRRRRRRRR'])(
+  'balances %s and changes every player’s teammate set on consecutive mixes',
+  (lineup) => {
+    const players: LobbyState['players'] = new Map(
+      [...lineup].map((color, i) => [
+        String(i),
+        { name: `player ${i}`, color: 'green', team: color === 'R' ? 'red' : 'blue' },
+      ]),
+    );
+    const ids = [...players.keys()];
+    const teammates = (id: string) =>
+      ids.filter((other) => other !== id && players.get(other)?.team === players.get(id)?.team);
+    for (let mix = 0; mix < 2; mix++) {
+      const before = ids.map(teammates);
+      expect(mixTeams(players)).toBe(true);
+      expect([...players.keys()]).toEqual(ids);
+      const count = (team: Team) => ids.filter((id) => players.get(id)?.team === team).length;
+      expect([count('red'), count('blue')].sort((a, b) => a - b)).toEqual([
+        Math.floor(ids.length / 2),
+        Math.ceil(ids.length / 2),
+      ]);
+      ids.forEach((id, i) => {
+        expect(teammates(id)).not.toEqual(before[i]);
+        expect(players.get(id)).toMatchObject({ name: `player ${i}`, color: 'green' });
+      });
+    }
+  },
+);
+
+it.each([0, 1, 2])('leaves a %i-player roster unchanged', (size) => {
+  const players: LobbyState['players'] = new Map(
+    Array.from({ length: size }, (_, i) => [
+      String(i),
+      { name: `player ${i}`, team: i === 0 ? 'red' : 'blue' },
+    ]),
+  );
+  const before = [...players].map(([id, player]) => [id, { ...player }]);
+  expect(mixTeams(players)).toBe(false);
+  expect([...players]).toEqual(before);
 });
 
 it('assigns balanced teams and preserves disconnected points on a rejoin', () => {

@@ -41,6 +41,18 @@ export interface RosterPorts<Peer extends RosterPeer> {
   refreshScores(): void;
   feed(text: string): void;
 }
+/** Split each previous team across the new ones without changing roster order. */
+export function mixTeams(players: LobbyState['players']) {
+  if (players.size < 3) return false;
+  const grouped = [...players.values()].sort(
+    (a, b) => Number(a.team === 'blue') - Number(b.team === 'blue'),
+  );
+  grouped.forEach((player, index) => {
+    player.team = index % 2 === 0 ? 'red' : 'blue';
+  });
+  return true;
+}
+
 /** Owns replica membership and roster reconciliation, not actor damage or host election. */
 export class RemoteRoster<Peer extends RosterPeer> {
   private readonly rejoins = new MatchRejoins();

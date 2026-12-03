@@ -68,7 +68,7 @@ export function lobbyHTML(view: LobbyScreenView) {
       </div>
       <div class="hint">${view.isPublic ? 'this lobby is public: anyone can quick play in, or type the code' : 'private lobby: friends type this code under PLAY ONLINE → JOIN'}</div>
       <div class="plist">${rows.map((p) => `<div class="${p.id === view.hostId ? 'host' : ''}${p.id === view.localId ? ' me' : ''}"><span>${esc(p.name)}${view.mode === 'teams' && p.team ? ' [' + esc(p.team.toUpperCase()) + ']' : ''}</span><span>${p.id === view.localId ? 'you' : ''}</span></div>`).join('')}</div>
-      <div class="row"><button type="button" class="big" id="startBtn">START MATCH</button><button type="button" class="alt" id="leaveBtn">LEAVE</button></div>
+      <div class="row">${host && view.mode === 'teams' && n >= 3 ? '<button type="button" class="alt" id="mixTeamsBtn">Mix Teams</button>' : ''}<button type="button" class="big" id="startBtn">START MATCH</button><button type="button" class="alt" id="leaveBtn">LEAVE</button></div>
       <div class="status" id="status">${esc(view.status || '')}</div><div class="hint">${startHint}</div>
     </div>`;
 }

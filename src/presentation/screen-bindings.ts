@@ -18,6 +18,7 @@ export interface ScreenEvents {
   pickLobbyMap(map: MapKey): void;
   pickDuration?(seconds: MatchDuration): void;
   pickMode?(mode: MatchMode): void;
+  mixTeams?(): void;
   startMatch(): void;
   leave(): void;
 }
@@ -97,6 +98,10 @@ class ScreenBindings {
         this.actions.pickDuration?.(seconds);
         this.panel.querySelector<HTMLSelectElement>('#matchDuration')?.focus();
       }
+    });
+    box.querySelector('#mixTeamsBtn')?.addEventListener('click', () => {
+      this.actions.mixTeams?.();
+      this.panel.querySelector<HTMLButtonElement>('#mixTeamsBtn')?.focus();
     });
     box.querySelector('#startBtn')?.addEventListener('click', () => this.actions.startMatch());
     box.querySelector('#leaveBtn')?.addEventListener('click', () => this.actions.leave());

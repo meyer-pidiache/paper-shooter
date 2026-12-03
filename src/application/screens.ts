@@ -1,6 +1,7 @@
 import * as views from '../presentation/screen-views.js';
 import type { ScreenEvents } from '../presentation/screen-bindings.js';
 import { LobbyBrowser } from './lobby-browser.js';
+import { mixTeams } from './remote-roster.js';
 import type { ScreenPorts } from './screen-contracts.js';
 import type { MapKey } from '../domain/maps.js';
 
@@ -50,6 +51,11 @@ export class ScreenController {
         if (!transport.isHost || game.state !== 'lobby') return;
         lobby.duration = seconds;
         actions.broadcastLobby();
+      },
+      mixTeams: () => {
+        const { transport, game, lobby, actions } = ports;
+        if (!transport.isHost || game.state !== 'lobby' || lobby.mode !== 'teams') return;
+        if (lobby.players && mixTeams(lobby.players)) actions.broadcastLobby();
       },
       startMatch: () => this.requestStart(),
       leave: () => {

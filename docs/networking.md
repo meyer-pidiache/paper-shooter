@@ -134,6 +134,12 @@ counts one vote per player using the connection's identity. Among tied maps, the
 rank of the highest-ranked voter decides the result. With no votes, the current map stays selected.
 The lobby shows the winning map when players return for the next match.
 
+In a Teams lobby with at least three players, the host can select **Mix Teams** before starting.
+The new teams differ in size by at most one, and each player gets a different set of teammates
+from the previous lineup. With two players there is no alternate grouping. The host publishes the
+new assignments through the existing lobby roster, so everyone sees them before the next match.
+Mixing does not unlock the voted map or affect an active match or its rejoins.
+
 ## Optional multiplayer ping
 
 Nerd Stats reports application echo round-trip time over the active PeerJS WebRTC data connection.
