@@ -1,18 +1,18 @@
 # Deployment
 
-Use GitHub Pages for the game and Vercel for the optional API. Start with
-[GitHub Pages](#github-pages); add the [Vercel API](#vercel-api) if you need temporary TURN
-credentials. Signaling, STUN and TURN can be hosted independently from the site. Cloudflare Tunnel
-is optional ingress; Cloudflare TURN is a separate optional credential provider.
+Host the frontend and API together or on separate services. The API is optional for solo and
+STUN-only multiplayer. Signaling, STUN and TURN can be hosted independently from the site.
+Cloudflare Tunnel is optional ingress; Cloudflare TURN is a separate optional credential provider.
 
-| Option                    | Artifact                                     | Runtime                                                   | Credential API               |
-| ------------------------- | -------------------------------------------- | --------------------------------------------------------- | ---------------------------- |
-| Any static HTTPS host/CDN | `dist/`                                      | Static host only                                          | External endpoint, or none   |
-| GitHub Pages              | `dist/`                                      | GitHub Actions and Pages                                  | External endpoint, or none   |
-| Vercel API                | `api/*.ts` functions; no frontend            | Serverless Node functions                                 | Included adapters if enabled |
-| VPS without containers    | `dist/`, optionally `dist-server/server.mjs` | Existing web server, optionally Node                      | Same origin or separate      |
-| VPS Compose               | Docker `app` target                          | One nonroot Node container serving files and optional API | Same origin                  |
-| Static container          | Docker `static` target                       | Nonroot nginx, no Node                                    | External endpoint, or none   |
+| Option                    | Artifact                                     | Runtime                                                   | Credential API             |
+| ------------------------- | -------------------------------------------- | --------------------------------------------------------- | -------------------------- |
+| Any static HTTPS host/CDN | `dist/`                                      | Static host only                                          | External endpoint, or none |
+| GitHub Pages              | `dist/`                                      | GitHub Actions and Pages                                  | External endpoint, or none |
+| Vercel frontend and API   | `dist/` and `api/*.ts` functions             | CDN and serverless Node functions                         | Same origin                |
+| Vercel API only           | `api/*.ts` functions; empty `dist/`          | Serverless Node functions                                 | Separate from frontend     |
+| VPS without containers    | `dist/`, optionally `dist-server/server.mjs` | Existing web server, optionally Node                      | Same origin or separate    |
+| VPS Compose               | Docker `app` target                          | One nonroot Node container serving files and optional API | Same origin                |
+| Static container          | Docker `static` target                       | Nonroot nginx, no Node                                    | External endpoint, or none |
 
 ## Static hosting
 
@@ -55,8 +55,9 @@ The workflow derives the lobby namespace from the owner and repository name. Set
 `VITE_LOBBY_NAMESPACE` as an Actions repository variable if you want to share lobbies deliberately
 or keep the same namespace after renaming the repository.
 
-For networks that need a relay, [connect Pages to your credential API](#connect-pages-to-the-api).
-No API URL or provider credentials are needed for the default STUN-only deployment.
+For networks that need a relay, point Pages at an external HTTPS credential endpoint, such as
+[a Vercel API project](#connect-pages-to-the-api). No API URL or provider credentials are needed
+for the default STUN-only deployment.
 
 See [custom Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
@@ -105,25 +106,51 @@ a TURN signing secret by itself. The Alpine image is a static nginx runtime; the
 runtime uses Debian slim. Compare real image sizes on your target architecture instead of assuming
 that one base distribution improves gameplay performance.
 
-## Vercel API
+## Vercel
 
-Vercel deploys `/api/ice-servers` and `/api/turn-credentials`, not the game. Use the production
-HTTPS URL plus `/api/ice-servers` to verify the deployment; the site root is not a game URL.
-
-Use the [Vercel button in the README](../README.md#deploy) to clone this repository into your Git
-account and deploy a new project. Sign in, authorize Git access and keep the prefilled
-`ENABLE_EXPERIMENTAL_COREPACK=1` value. No local build or TURN secrets are required for this setup.
-See [Vercel's deploy button guide](https://vercel.com/docs/deploy-button).
+Use the matching [Vercel button in the README](../README.md#deploy) to clone this repository and
+create a new project. Sign in, authorize Git access, and keep the prefilled environment variables.
+Both profiles enable Corepack; only the API-only button also sets `PAPER_SHOOTER_VERCEL_API_ONLY=1`.
+Neither profile requires a local build or TURN secrets. See
+[Vercel's deploy button guide](https://vercel.com/docs/deploy-button).
 
 ### Manual Vercel setup
 
-1. In the Vercel dashboard, choose **Add New → Project** and import your existing Paper Shooter
-   repository. Use the repository root and the **Other** framework preset.
-2. Select a supported Node version at least as new as 22.23.1. Add
-   `ENABLE_EXPERIMENTAL_COREPACK=1` in **Environment Variables** so the project can use its pinned
-   pnpm version (12.18.0). Keep the install, build and output settings from `vercel.json`.
-3. Deploy and open `https://<your-project>.vercel.app/api/ice-servers`. Expect an ICE configuration
-   JSON response. Without a TURN provider, `/api/turn-credentials` returns `503` by design.
+1. In Vercel, choose **Add New → Project** and import your existing Paper Shooter repository. If
+   the repository is not listed, configure the Vercel GitHub App, choose **Only select
+   repositories**, and grant it access to this repository.
+2. Use the repository root and the **Vite** framework preset. Select a supported Node version
+   at least as new as 22.23.1. Add `ENABLE_EXPERIMENTAL_COREPACK=1` in **Environment Variables**
+   so Corepack uses the pinned pnpm version (12.18.0). Keep the install, build, and output
+   settings from `vercel.json` rather than adding dashboard overrides.
+3. Set the environment for the profile below before deploying.
+
+### Vercel frontend and API
+
+Follow the [manual setup](#manual-vercel-setup) and leave `PAPER_SHOOTER_VERCEL_API_ONLY` unset.
+Vercel runs `corepack pnpm build:client` and serves `dist/` alongside the `/api` functions. Open
+the production HTTPS site to play; the bundled STUN configuration works without TURN secrets.
+
+For optional same-origin TURN, configure your provider and its private
+[runtime variables](networking.md#private-runtime-configuration). Set the public build variable
+`VITE_TURN_CREDENTIALS_URL=/api/turn-credentials` and redeploy. The function issues temporary
+credentials; keep provider secrets out of `VITE_*` variables.
+
+Each hostname gets its own lobby namespace by default. Use a stable production URL for invites.
+To share lobbies between the custom domain and the Vercel URL, set the same unique public
+`VITE_LOBBY_NAMESPACE` for their production build and redeploy. Leave previews in their own
+namespace by scoping the override to Production.
+
+### Vercel API only
+
+Follow the [manual setup](#manual-vercel-setup) and set `PAPER_SHOOTER_VERCEL_API_ONLY=1` for each
+Vercel environment that should serve only the API. On a clean Git deployment, the build creates
+an empty `dist/` instead of building the client. Use a clean checkout for this profile, without
+leftover frontend files in `dist/`.
+
+Open `https://<your-project>.vercel.app/api/ice-servers` to verify an ICE configuration JSON
+response. The site root does not host the game. Without a TURN provider,
+`/api/turn-credentials` returns `503` by design.
 
 ### Connect Pages to the API
 

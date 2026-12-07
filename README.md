@@ -30,15 +30,28 @@ need no project API; temporary TURN credentials can use the optional Node/Vercel
 
 ## Deploy
 
-Publish the **game frontend on GitHub Pages**. Deploy the **API on Vercel** only if you need the
-server endpoints; solo and STUN-only multiplayer work without it.
+Host the frontend and API together or separately. Solo and STUN-only multiplayer do not need
+an API or TURN secrets.
 
-| Component | Quick action                                                                                                                                                                                                                                                      | Manual setup                                                                      |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Frontend  | [![Open the GitHub Pages deploy workflow](https://img.shields.io/badge/GitHub%20Pages-Deploy%20frontend-24292f?logo=github)](https://github.com/meyer-pidiache/paper-shooter/actions/workflows/pages.yml)                                                         | [Set up GitHub Pages in your repository](docs/deployment.md#github-pages)         |
-| API       | [![Deploy the API with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmeyer-pidiache%2Fpaper-shooter&env=ENABLE_EXPERIMENTAL_COREPACK&envDefaults=%7B%22ENABLE_EXPERIMENTAL_COREPACK%22%3A%221%22%7D) | [Import an existing repository in Vercel](docs/deployment.md#manual-vercel-setup) |
+### GitHub Pages — frontend
 
-For other static hosts or VPS/Compose, see the [deployment guide](docs/deployment.md).
+[![Open the GitHub Pages deploy workflow](https://img.shields.io/badge/GitHub%20Pages-Deploy%20frontend-24292f?logo=github)](https://github.com/meyer-pidiache/paper-shooter/actions/workflows/pages.yml)
+
+[Set up GitHub Pages in your repository](docs/deployment.md#github-pages).
+
+### Vercel — frontend + API
+
+[![Deploy the frontend and API with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmeyer-pidiache%2Fpaper-shooter&env=ENABLE_EXPERIMENTAL_COREPACK&envDefaults=%7B%22ENABLE_EXPERIMENTAL_COREPACK%22%3A%221%22%7D)
+
+[Import a repository for the default Vercel setup](docs/deployment.md#vercel-frontend-and-api).
+
+### Vercel — API only
+
+[![Deploy only the API with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmeyer-pidiache%2Fpaper-shooter&env=ENABLE_EXPERIMENTAL_COREPACK%2CPAPER_SHOOTER_VERCEL_API_ONLY&envDefaults=%7B%22ENABLE_EXPERIMENTAL_COREPACK%22%3A%221%22%2C%22PAPER_SHOOTER_VERCEL_API_ONLY%22%3A%221%22%7D)
+
+[Import a repository and opt into the API-only profile](docs/deployment.md#vercel-api-only).
+
+For other static hosts, VPS/Compose, or native Node, see the [deployment guide](docs/deployment.md).
 
 ## Modes
 

@@ -5,8 +5,10 @@ Date: 2026-11-14. Status: accepted.
 ## Decision
 
 Compile the frontend to `dist/`. Deploy that directory on GitHub Pages or any HTTPS static host,
-or serve it on the existing VPS. The checked-in Vercel project deploys only the API functions.
-The optional credentials service can also run as a separate artifact with a small Node runtime.
+or serve it on the existing VPS. The Vercel configuration builds `dist/` and deploys the API
+functions by default. Set `PAPER_SHOOTER_VERCEL_API_ONLY=1` to deploy the functions without a
+frontend build on a clean Vercel checkout. The optional credentials service can also run as a
+separate artifact with a small Node runtime.
 Configure providers independently from frontend hosting and from DNS/tunnels.
 
 Keep Compose for the existing VPS workflow and provide explicit development/production targets.

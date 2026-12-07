@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
+  "framework": "vite",
   "installCommand": "corepack pnpm install --frozen-lockfile",
-  "buildCommand": "mkdir -p dist-api",
-  "outputDirectory": "dist-api"
+  "buildCommand": "if [ \"${PAPER_SHOOTER_VERCEL_API_ONLY:-}\" = 1 ]; then mkdir -p dist; else corepack pnpm build:client; fi",
+  "outputDirectory": "dist"
 }
