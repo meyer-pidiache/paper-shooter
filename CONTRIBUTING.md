@@ -1,5 +1,7 @@
 # Contributing
 
+Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
+
 ## Setup
 
 Use Node 22.23.1 (`.nvmrc`), pnpm 12.18.0 (`packageManager`) and Git. Docker Compose is optional.
@@ -38,6 +40,20 @@ During triage, use `priority: high` for a regression or major blocker in a core 
 Use `status: in progress` while work is active and `status: blocked` when a dependency or decision
 prevents progress. Apply at most one priority and one status label. Use the issue's open or closed
 state and the linked PR to track closure and review.
+
+### Take or hand off an issue
+
+1. Check the assignees, recent comments, and linked PRs before starting. If someone is already
+   working on the issue, coordinate with them before duplicating work.
+2. If you can assign issues, assign yourself. Otherwise, comment so the maintainer and other
+   contributors can see that you are taking it. For example: “I'd like to take this issue. I'll
+   reproduce it and post an update here before opening a PR.” Link your PR when it is open.
+3. If you need to step away, comment with what is done, what remains, and any branch or PR that
+   may help. Unassign yourself if you can, or ask a maintainer to clear the assignment. If someone
+   is taking over, agree on the handoff in the issue.
+
+An assignee or claim comment tells people **who** is working on the issue; a status label tells
+people **what state** the issue is in. Neither replaces the other.
 
 ## Trunk and rebase workflow
 
@@ -97,6 +113,11 @@ are GitHub settings; committing workflow files alone does not enable them. Do no
 quality gate as part of routine merging. Explain an exception against a concrete reviewed change.
 
 ## Review expectations
+
+[CODEOWNERS](.github/CODEOWNERS) covers the whole repository. GitHub requests a review from the
+maintainer on eligible pull requests targeting `main`. For a draft pull request, GitHub waits
+until it is marked ready for review. Requiring code-owner approval before merging is a separate
+branch ruleset setting; the file itself does not make approval mandatory.
 
 Preserve existing game behavior unless the change explicitly documents a feature or bug fix.
 Keep gameplay balance and map redesign separate from structural refactors. Existing map fixtures
