@@ -4,9 +4,10 @@ Date: 2026-11-14. Status: accepted.
 
 ## Decision
 
-Compile the frontend to `dist/`. Deploy that directory on any HTTPS static host (including Vercel),
-or serve it on the existing VPS. The optional credentials service is a separate artifact with a
-small Node runtime. Configure providers independently from frontend hosting and from DNS/tunnels.
+Compile the frontend to `dist/`. Deploy that directory on GitHub Pages or any HTTPS static host,
+or serve it on the existing VPS. The checked-in Vercel project deploys only the API functions.
+The optional credentials service can also run as a separate artifact with a small Node runtime.
+Configure providers independently from frontend hosting and from DNS/tunnels.
 
 Keep Compose for the existing VPS workflow and provide explicit development/production targets.
 Use one Node process to serve the compiled files and optional API on the VPS, preserving same-origin

@@ -30,10 +30,15 @@ need no project API; temporary TURN credentials can use the optional Node/Vercel
 
 ## Deploy
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmeyer-pidiache%2Fpaper-shooter&env=ENABLE_EXPERIMENTAL_COREPACK&envDefaults=%7B%22ENABLE_EXPERIMENTAL_COREPACK%22%3A%221%22%7D)
+Publish the **game frontend on GitHub Pages**. Deploy the **API on Vercel** only if you need the
+server endpoints; solo and STUN-only multiplayer work without it.
 
-For a GitHub fork, follow the [GitHub Pages setup](docs/deployment.md#github-pages). For static
-hosts and VPS/Compose, see the [deployment guide](docs/deployment.md).
+| Component | Quick action                                                                                                                                                                                                                                                      | Manual setup                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Frontend  | [![Open the GitHub Pages deploy workflow](https://img.shields.io/badge/GitHub%20Pages-Deploy%20frontend-24292f?logo=github)](https://github.com/meyer-pidiache/paper-shooter/actions/workflows/pages.yml)                                                         | [Set up GitHub Pages in your repository](docs/deployment.md#github-pages)         |
+| API       | [![Deploy the API with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmeyer-pidiache%2Fpaper-shooter&env=ENABLE_EXPERIMENTAL_COREPACK&envDefaults=%7B%22ENABLE_EXPERIMENTAL_COREPACK%22%3A%221%22%7D) | [Import an existing repository in Vercel](docs/deployment.md#manual-vercel-setup) |
+
+For other static hosts or VPS/Compose, see the [deployment guide](docs/deployment.md).
 
 ## Modes
 

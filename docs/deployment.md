@@ -1,14 +1,15 @@
 # Deployment
 
-Choose a static frontend unless temporary relay credentials need a service you operate. Signaling,
-STUN and TURN can be hosted independently from the site. Cloudflare Tunnel is optional ingress;
-Cloudflare TURN is a separate optional credential provider.
+Use GitHub Pages for the game and Vercel for the optional API. Start with
+[GitHub Pages](#github-pages); add the [Vercel API](#vercel-api) if you need temporary TURN
+credentials. Signaling, STUN and TURN can be hosted independently from the site. Cloudflare Tunnel
+is optional ingress; Cloudflare TURN is a separate optional credential provider.
 
 | Option                    | Artifact                                     | Runtime                                                   | Credential API               |
 | ------------------------- | -------------------------------------------- | --------------------------------------------------------- | ---------------------------- |
 | Any static HTTPS host/CDN | `dist/`                                      | Static host only                                          | External endpoint, or none   |
 | GitHub Pages              | `dist/`                                      | GitHub Actions and Pages                                  | External endpoint, or none   |
-| Vercel                    | `dist/` and optional `api/*.ts` functions    | CDN, optional Node functions                              | Included adapters if enabled |
+| Vercel API                | `api/*.ts` functions; no frontend            | Serverless Node functions                                 | Included adapters if enabled |
 | VPS without containers    | `dist/`, optionally `dist-server/server.mjs` | Existing web server, optionally Node                      | Same origin or separate      |
 | VPS Compose               | Docker `app` target                          | One nonroot Node container serving files and optional API | Same origin                  |
 | Static container          | Docker `static` target                       | Nonroot nginx, no Node                                    | External endpoint, or none   |
@@ -37,7 +38,11 @@ server. An existing nginx/Caddy/static hosting service can serve this artifact w
 2. In **Actions**, enable workflows if GitHub prompts you to. Open **Publish GitHub Pages →
    Run workflow** and select your default branch.
 3. Open the Pages URL shown by the deployment job. Run the workflow again after changes you want
-   to publish.
+   to publish. The README button opens the upstream workflow; on a fork, open the workflow under
+   that fork's **Actions** tab.
+
+Use the checked-in `pages.yml`, not GitHub's example for uploading the entire repository. Paper
+Shooter needs a Vite build; this workflow uploads only `dist/` and publishes only on manual runs.
 
 The workflow reads the site's base path from Pages and passes it to Vite, so a project site such as
 `https://owner.github.io/renamed-repo/` loads its bundles and `ice-servers.json` under
@@ -50,10 +55,8 @@ The workflow derives the lobby namespace from the owner and repository name. Set
 `VITE_LOBBY_NAMESPACE` as an Actions repository variable if you want to share lobbies deliberately
 or keep the same namespace after renaming the repository.
 
-For networks that need a relay, set the Actions repository variable `VITE_TURN_CREDENTIALS_URL` to
-your external HTTPS credentials endpoint. Allow the Pages site's origin on that service, such as
-`ALLOWED_ORIGINS=https://owner.github.io` for the Paper Shooter adapter. Use the domain and scheme
-without the project subpath. Keep provider secrets on the credential server.
+For networks that need a relay, [connect Pages to your credential API](#connect-pages-to-the-api).
+No API URL or provider credentials are needed for the default STUN-only deployment.
 
 See [custom Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
@@ -102,30 +105,40 @@ a TURN signing secret by itself. The Alpine image is a static nginx runtime; the
 runtime uses Debian slim. Compare real image sizes on your target architecture instead of assuming
 that one base distribution improves gameplay performance.
 
-## Vercel
+## Vercel API
 
-1. Click **Deploy with Vercel** in the [README](../README.md#deploy), sign in and authorize access
-   to the Git account where Vercel will create the repository.
-2. Choose where to create the project and cloned repository. The button prefills
-   `ENABLE_EXPERIMENTAL_COREPACK=1` so Corepack can use the pinned pnpm version (12.18.0).
-   Select Node 22.x at 22.23.1 or newer, or a newer supported Node version.
-3. Deploy and open the generated HTTPS URL. `vercel.json` supplies the locked installation,
-   `pnpm build:client` command and `dist/` output path. The basic setup uses the bundled
-   STUN configuration and requires no TURN-provider credentials.
+Vercel deploys `/api/ice-servers` and `/api/turn-credentials`, not the game. Use the production
+HTTPS URL plus `/api/ice-servers` to verify the deployment; the site root is not a game URL.
 
-For multiplayer, each hostname uses its own lobby namespace by default. Use a stable production
-URL for invites. If a custom domain and a Vercel URL should share lobbies, set a unique public
-`VITE_LOBBY_NAMESPACE` for that production project and redeploy. Leave previews on their own
-namespace.
-
-For optional TURN, configure the private runtime variables from
-[networking](networking.md#private-runtime-configuration) in the Vercel project, set the public
-`VITE_TURN_CREDENTIALS_URL=/api/turn-credentials`, and redeploy. The `api/turn-credentials.ts`
-function issues temporary credentials.
-
-PeerServer signaling runs separately and browsers connect to WebRTC directly. Apply an edge rate
-limit if the credential route is enabled, since each serverless instance has its own limiter.
+Use the [Vercel button in the README](../README.md#deploy) to clone this repository into your Git
+account and deploy a new project. Sign in, authorize Git access and keep the prefilled
+`ENABLE_EXPERIMENTAL_COREPACK=1` value. No local build or TURN secrets are required for this setup.
 See [Vercel's deploy button guide](https://vercel.com/docs/deploy-button).
+
+### Manual Vercel setup
+
+1. In the Vercel dashboard, choose **Add New → Project** and import your existing Paper Shooter
+   repository. Use the repository root and the **Other** framework preset.
+2. Select a supported Node version at least as new as 22.23.1. Add
+   `ENABLE_EXPERIMENTAL_COREPACK=1` in **Environment Variables** so the project can use its pinned
+   pnpm version (12.18.0). Keep the install, build and output settings from `vercel.json`.
+3. Deploy and open `https://<your-project>.vercel.app/api/ice-servers`. Expect an ICE configuration
+   JSON response. Without a TURN provider, `/api/turn-credentials` returns `503` by design.
+
+### Connect Pages to the API
+
+1. In Vercel **Settings → Environment Variables**, set `ALLOWED_ORIGINS` to the public origin of
+   your Pages site, for example `https://owner.github.io` (no repository path or trailing slash).
+   Configure a TURN provider and its private variables as described in
+   [networking](networking.md#private-runtime-configuration), then redeploy Vercel.
+2. In the GitHub repository's **Settings → Secrets and variables → Actions → Variables**, add the
+   public variable `VITE_TURN_CREDENTIALS_URL` with the full production URL, for example
+   `https://<your-project>.vercel.app/api/turn-credentials`. Never add provider secrets to Pages.
+3. Run **Publish GitHub Pages** again to embed that URL in the frontend build. Verify the
+   credential response from the published Pages site before relying on TURN.
+
+PeerServer signaling runs separately. Apply an edge rate limit if the TURN route is enabled,
+since each serverless instance has its own limiter.
 
 ## Verify a deployment
 
