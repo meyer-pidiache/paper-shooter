@@ -35,14 +35,15 @@ server. An existing nginx/Caddy/static hosting service can serve this artifact w
 
 1. Fork this repository or copy it into a repository with GitHub Pages available. In **Settings →
    Pages → Build and deployment**, choose **GitHub Actions** as the source.
-2. In **Actions**, enable workflows if GitHub prompts you to. Open **Publish GitHub Pages →
-   Run workflow** and select your default branch.
-3. Open the Pages URL shown by the deployment job. Run the workflow again after changes you want
-   to publish. The README button opens the upstream workflow; on a fork, open the workflow under
-   that fork's **Actions** tab.
+2. In **Actions**, enable workflows if GitHub prompts you to. The checked-in workflow publishes
+   automatically after a successful `CI` run on `main`. It can also be redeployed manually with
+   **Publish GitHub Pages → Run workflow**.
+3. Open the Pages URL shown by the deployment job. The README button opens the upstream workflow;
+   on a fork, open the workflow under that fork's **Actions** tab.
 
 Use the checked-in `pages.yml`, not GitHub's example for uploading the entire repository. Paper
-Shooter needs a Vite build; this workflow uploads only `dist/` and publishes only on manual runs.
+Shooter needs a Vite build; this workflow uploads only `dist/` and publishes the exact `main`
+revision that passed the `CI` workflow, or the selected revision for a manual dispatch.
 
 The workflow reads the site's base path from Pages and passes it to Vite, so a project site such as
 `https://owner.github.io/renamed-repo/` loads its bundles and `ice-servers.json` under
@@ -148,6 +149,14 @@ Vercel environment that should serve only the API. On a clean Git deployment, th
 small API-only placeholder page into `dist/` instead of building the client. Vercel requires a
 nonempty output directory, and the placeholder keeps the site root from serving the game. Use a clean
 checkout for this profile, without leftover frontend files in `dist/`.
+
+`vercel.json` defines an ignored-build step for this profile. It compares the full Git change set
+from `VERCEL_GIT_PREVIOUS_SHA` to `VERCEL_GIT_COMMIT_SHA`. Frontend-only or documentation-only
+changes skip the build, while changes to `api/`, `server/`, `src/shared/`, `deploy/api-only/`,
+`vercel.json`, Node/pnpm configuration, or dependency manifests and lockfiles build normally.
+If the deployed revision or Git history cannot be identified, the build is not skipped. This rule
+applies only with `PAPER_SHOOTER_VERCEL_API_ONLY=1`; frontend and API deployments continue to build
+with the normal Vite profile.
 
 Open `https://<your-project>.vercel.app/api/ice-servers` to verify an ICE configuration JSON
 response. The site root does not host the game. Without a TURN provider,

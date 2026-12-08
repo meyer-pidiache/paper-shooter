@@ -38,6 +38,7 @@ jobs:
     name: Strix ${{ inputs.scan || 'diff' }} scan
     outputs:
       report-uploaded: ${{ steps.upload_report.outputs.artifact-id != '' }}
+      sarif-found: ${{ steps.locate_sarif.outputs.sarif-found || 'false' }}
     runs-on: ubuntu-latest
     # Free OmniRoute models retry heavily, so scans are slow and unpredictable. GitHub caps a job
     # at 6 hours. Pre-scan setup is capped at 10 minutes and the scan at 335, so the scan ends at
@@ -296,6 +297,28 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Locate SARIF report
+        id: locate_sarif
+        if: always() && steps.scope.outputs.should_run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' sarif_files < <(find strix_runs -type f \( -name '*.sarif' -o -name '*.sarif.json' \) -print0 2>/dev/null)
+          {
+            echo "### SARIF upload"
+            echo ""
+            if [ "${#sarif_files[@]}" -gt 0 ]; then
+              echo "Found ${#sarif_files[@]} SARIF report(s)."
+              echo "sarif-found=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "No SARIF report was produced, so Code Scanning upload will be skipped."
+              echo "sarif-found=false" >> "$GITHUB_OUTPUT"
+            fi
+            if [ "${{ vars.STRIX_SARIF_UPLOAD || 'false' }}" != "true" ]; then
+              echo "Upload is disabled by the repository variable STRIX_SARIF_UPLOAD."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
   upload-sarif:
     name: Upload SARIF to Code Scanning
     needs: strix-scan
@@ -303,6 +326,7 @@ jobs:
       always() &&
       needs.strix-scan.result != 'cancelled' &&
       needs.strix-scan.outputs.report-uploaded == 'true' &&
+      needs.strix-scan.outputs.sarif-found == 'true' &&
       vars.STRIX_SARIF_UPLOAD == 'true'
     permissions:
       contents: read

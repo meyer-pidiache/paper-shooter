@@ -5,12 +5,12 @@ contexts `check`, `container (app)`, `container (static)`, `container (developme
 `SonarCloud analysis`. Renaming or removing one of those jobs also requires updating the repository
 ruleset; the workflow files alone do not change protection.
 
-| Workflow             | File           | Triggers                             | Required check                                |
-| -------------------- | -------------- | ------------------------------------ | --------------------------------------------- |
-| CI                   | `ci.yml`       | Push to `main`; PRs targeting `main` | `check`; the three `container (...)` contexts |
-| SonarCloud           | `sonar.yml`    | Push to `main`; PRs targeting `main` | `SonarCloud analysis`                         |
-| Publish GitHub Pages | `pages.yml`    | Manual dispatch only                 | None (deployment)                             |
-| Security Scan        | `security.yml` | Manual dispatch only                 | None                                          |
+| Workflow             | File           | Triggers                                 | Required check                                |
+| -------------------- | -------------- | ---------------------------------------- | --------------------------------------------- |
+| CI                   | `ci.yml`       | Push to `main`; PRs targeting `main`     | `check`; the three `container (...)` contexts |
+| SonarCloud           | `sonar.yml`    | Push to `main`; PRs targeting `main`     | `SonarCloud analysis`                         |
+| Publish GitHub Pages | `pages.yml`    | Successful CI on `main`; manual dispatch | None (deployment)                             |
+| Security Scan        | `security.yml` | Manual dispatch only                     | None                                          |
 
 ## CI
 
@@ -34,10 +34,12 @@ permissions.
 
 ## Publish GitHub Pages
 
-The Pages workflow stays manual. It builds only the Vite client with the Pages base path, uploads
-`dist/` as the Pages artifact and deploys through the `github-pages` environment. Build and deploy
-have separate least-privilege permissions, and the `github-pages` concurrency group serialises
-deployments without cancelling an in-progress publish. See
+The Pages workflow runs after a successful `CI` workflow on `main`, or manually through
+`workflow_dispatch`. The build checks out the exact successful `main` commit, builds only the Vite
+client with the Pages base path, uploads `dist/` as the Pages artifact and deploys through the
+`github-pages` environment. Build and deploy have separate least-privilege permissions, and the
+`github-pages` concurrency group serialises deployments without cancelling an in-progress publish.
+A failed or cancelled CI run does not trigger a publish. See
 [deployment](deployment.md#github-pages) for repository setup.
 
 ## Security Scan

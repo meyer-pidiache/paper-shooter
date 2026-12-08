@@ -72,3 +72,8 @@ so a truncated scan cannot look clean.
 When generated, the `strix_runs/` report is retained as the `strix-report` artifact for 14 days.
 Only the separate Code Scanning upload job, enabled with `STRIX_SARIF_UPLOAD=true`, receives
 `security-events: write`.
+
+The workflow locates `*.sarif` and `*.sarif.json` files below `strix_runs/`. Upload runs only when
+that report is present and `STRIX_SARIF_UPLOAD=true`; the workflow summary explains disabled uploads
+and missing SARIF reports. An empty or unreadable report artifact is therefore not silently treated
+as a successful Code Scanning upload.

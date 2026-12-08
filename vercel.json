@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "corepack pnpm install --frozen-lockfile",
+  "ignoreCommand": "node scripts/vercel-ignore.mjs",
   "buildCommand": "if [ \"${PAPER_SHOOTER_VERCEL_API_ONLY:-}\" = 1 ]; then mkdir -p dist && cp deploy/api-only/index.html dist/index.html; else corepack pnpm build:client; fi",
   "outputDirectory": "dist"
 }
