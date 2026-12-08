@@ -36,14 +36,15 @@ server. An existing nginx/Caddy/static hosting service can serve this artifact w
 1. Fork this repository or copy it into a repository with GitHub Pages available. In **Settings →
    Pages → Build and deployment**, choose **GitHub Actions** as the source.
 2. In **Actions**, enable workflows if GitHub prompts you to. The checked-in workflow publishes
-   automatically after a successful `CI` run on `main`. It can also be redeployed manually with
+   automatically after the `check` and all `container (...)` jobs pass for a push to `main`. It can also
+   be redeployed manually with
    **Publish GitHub Pages → Run workflow**.
 3. Open the Pages URL shown by the deployment job. The README button opens the upstream workflow;
    on a fork, open the workflow under that fork's **Actions** tab.
 
 Use the checked-in `pages.yml`, not GitHub's example for uploading the entire repository. Paper
 Shooter needs a Vite build; this workflow uploads only `dist/` and publishes the exact `main`
-revision that passed the `CI` workflow, or the selected revision for a manual dispatch.
+revision that passed the required CI jobs, or the selected revision for a manual dispatch.
 
 The workflow reads the site's base path from Pages and passes it to Vite, so a project site such as
 `https://owner.github.io/renamed-repo/` loads its bundles and `ice-servers.json` under

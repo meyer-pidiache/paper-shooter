@@ -62,3 +62,12 @@ jobs:
         env:
           BUILD_TARGET: ${{ matrix.target }}
         run: docker build --target "$BUILD_TARGET" --tag papershooter:ci .
+
+  publish-pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, containers]
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

@@ -34,9 +34,11 @@ permissions.
 
 ## Publish GitHub Pages
 
-The Pages workflow runs after a successful `CI` workflow on `main`, or manually through
-`workflow_dispatch`. The build checks out the exact successful `main` commit, builds only the Vite
-client with the Pages base path, uploads `dist/` as the Pages artifact and deploys through the
+The Pages workflow is a reusable workflow invoked from CI only after the `check` and all
+`container (...)` jobs succeed on a push to `main`; it is also manually available through
+`workflow_dispatch`. This avoids checking out pull-request code in a privileged `workflow_run`
+workflow. The build checks out the caller's exact commit, builds only the Vite client with the Pages
+base path, uploads `dist/` as the Pages artifact and deploys through the
 `github-pages` environment. Build and deploy have separate least-privilege permissions, and the
 `github-pages` concurrency group serialises deployments without cancelling an in-progress publish.
 A failed or cancelled CI run does not trigger a publish. See
