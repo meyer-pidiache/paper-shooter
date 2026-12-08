@@ -21,10 +21,9 @@ export function buildDistrict(B, arena = false) {
     collider,
   } = B;
   // ---------------- ground + perimeter ----------------
-  // solo keeps the tight old block; a match gets a far wider arena, a dome and a hanging playground
-  const P = arena ? 68 : 55,
+  const P = 55,
     T = 6,
-    PH = arena ? 30 : 18,
+    PH = 18,
     E = P - 3.8,
     D = P - 3;
   L.bounds.minX = -P;
@@ -36,29 +35,27 @@ export function buildDistrict(B, arena = false) {
   box(0, 0, P, 2 * P + T, PH, T);
   box(-P, 0, 0, T, PH, 2 * P + T);
   box(P, 0, 0, T, PH, 2 * P + T);
-  if (!arena) {
-    // solo: the walls carry on upward unseen and unhookable, so their tops are not a place to camp, and a lid closes the sky
-    const NG = { noNav: true, noGrapple: true };
-    collider(0, PH, -P, 2 * P + T, 40, T, NG);
-    collider(0, PH, P, 2 * P + T, 40, T, NG);
-    collider(-P, PH, 0, T, 40, 2 * P + T, NG);
-    collider(P, PH, 0, T, 40, 2 * P + T, NG);
-    collider(0, 56, 0, 2 * P + 40, 8, 2 * P + 40, NG);
-    const R = 96,
-      C = -22;
-    for (let k = 0; k < 6; k++) {
-      const g = new THREE.TorusGeometry(R, 0.5, 5, 80, Math.PI);
-      g.rotateY((k * Math.PI) / 6);
-      g.translate(0, C, 0);
-      addGeo(g, INK.BLACK);
-    }
-    for (const h of [30, 46, 60, 70]) {
-      const r = Math.sqrt(R * R - (h - C) * (h - C));
-      const g = new THREE.TorusGeometry(r, 0.4, 5, 96);
-      g.rotateX(Math.PI / 2);
-      g.translate(0, h, 0);
-      addGeo(g, INK.BLACK);
-    }
+  // The walls carry on upward unseen and unhookable, and a lid closes the sky.
+  const NG = { noNav: true, noGrapple: true };
+  collider(0, PH, -P, 2 * P + T, 40, T, NG);
+  collider(0, PH, P, 2 * P + T, 40, T, NG);
+  collider(-P, PH, 0, T, 40, 2 * P + T, NG);
+  collider(P, PH, 0, T, 40, 2 * P + T, NG);
+  collider(0, 56, 0, 2 * P + 40, 8, 2 * P + 40, NG);
+  const R = 96,
+    C = -22;
+  for (let k = 0; k < 6; k++) {
+    const g = new THREE.TorusGeometry(R, 0.5, 5, 80, Math.PI);
+    g.rotateY((k * Math.PI) / 6);
+    g.translate(0, C, 0);
+    addGeo(g, INK.BLUE);
+  }
+  for (const h of [30, 46, 60, 70]) {
+    const r = Math.sqrt(R * R - (h - C) * (h - C));
+    const g = new THREE.TorusGeometry(r, 0.4, 5, 96);
+    g.rotateX(Math.PI / 2);
+    g.translate(0, h, 0);
+    addGeo(g, INK.BLUE);
   }
   // ledges / balconies on the perimeter (grapple + stand)
   const ledges = [
@@ -74,10 +71,6 @@ export function buildDistrict(B, arena = false) {
   for (const [x, z, w, d] of ledges) {
     box(x, 9, z, w, 0.4, d);
     box(x, 5.5, z, w, 0.4, d);
-    if (arena) {
-      box(x, 16, z, w, 0.4, d);
-      ring(x, 20, z, 'y');
-    }
   }
   // spawn doorways in the perimeter (visual frames)
   const doorFrame = (x, z, alongX) => {
@@ -112,91 +105,29 @@ export function buildDistrict(B, arena = false) {
     spawn(x, 0, z + (z < 0 ? 1.2 : -1.2));
   }
   if (arena) {
-    // where a match drops people in: rooftops, the highway, the field edges and the outer ring
+    // Keep match respawns distributed across the shared solo layout.
     for (const [x, y, z] of [
       [-34, 12.2, 12],
-      [34, 12.2, 12],
-      [-30, 7.2, -45],
+      [34, 12.2, 18],
+      [-30, 7.2, -48],
       [16, 7.2, -45],
       [0, 7.4, -30],
       [-44, 0, -10],
       [44, 0, -10],
-      [-40, 0, 40],
-      [40, 0, 40],
-      [0, 0, 55],
-      [-58, 0, 0],
-      [58, 0, 0],
-      [0, 0, -58],
-      [-54, 0, 54],
-      [54, 0, -54],
+      [-48, 0, 40],
+      [40, 0, 30],
+      [0, 0, 50.8],
+      [-50.8, 0, 0],
+      [50.8, 0, 0],
+      [0, 0, -50.8],
+      [-30, 0, 50.8],
+      [30, 0, 50.8],
     ])
       L.arenaSpawns.push(new THREE.Vector3(x, y, z));
-    // a few low things on the field, nothing to hide a whole person
-    box(-8, 0, 20, 3, 1, 1.2);
-    box(10, 0, 26, 1.4, 1.2, 1.4);
-    box(-12, 0, -8, 2.4, 0.8, 2.4);
-    box(14, 0, -4, 2.4, 0.8, 2.4);
-    for (const [x, z] of [
-      [-56, 30],
-      [56, -30],
-      [30, -56],
-      [-30, 56],
-    ]) {
-      box(x, 0, z, 0.3, 7, 0.3, { noNav: true });
-      box(x, 7, z, 1.4, 0.3, 0.3, { noCollide: true });
-      addGeo(new THREE.SphereGeometry(0.45, 8, 6).translate(x + 0.7, 6.8, z), INK.ORANGE);
-    }
-    // the dome: ribs to look at, plus an invisible shell of bands that stops you and shrugs off the hook
-    const R = 120,
-      C = -30;
-    const domeY = (x, z) => Math.sqrt(Math.max(1, R * R - x * x - z * z)) + C;
-    for (let k = 0; k < 8; k++) {
-      const g = new THREE.TorusGeometry(R, 0.6, 5, 96, Math.PI);
-      g.rotateY((k * Math.PI) / 8);
-      g.translate(0, C, 0);
-      addGeo(g, INK.BLACK);
-    }
-    for (const h of [38, 54, 68, 80, 88]) {
-      const r = Math.sqrt(R * R - (h - C) * (h - C));
-      const g = new THREE.TorusGeometry(r, 0.5, 5, 128);
-      g.rotateX(Math.PI / 2);
-      g.translate(0, h, 0);
-      addGeo(g, INK.BLACK);
-    }
-    addGeo(new THREE.SphereGeometry(2.4, 10, 8).translate(0, R + C, 0), INK.RED);
-    const NG = { noNav: true, noGrapple: true };
-    collider(0, 88, 0, 300, 10, 300, NG);
-    for (let y0 = PH; y0 < 88; y0 += 4) {
-      const inner = Math.sqrt(Math.max(0, R * R - (y0 + 4 - C) ** 2));
-      if (inner > P + T) continue;
-      const o = inner + 80;
-      collider(0, y0, -o, 320, 4, 160, NG);
-      collider(0, y0, o, 320, 4, 160, NG);
-      collider(-o, y0, 0, 160, 4, 320, NG);
-      collider(o, y0, 0, 160, 4, 320, NG);
-    }
-    // a few pads hung from the dome, spread over the map so a swing has somewhere to land
-    const cable = (x, y, z) =>
-      box(x, y, z, 0.12, Math.max(1, domeY(x, z) - y), 0.12, { noCollide: true, ink: INK.BLACK });
-    const pad = (x, y, z, w, d) => {
-      box(x, y, z, w, 0.5, d, { noNav: true });
-      cable(x, y + 0.5, z);
-      ring(x, y - 1.3, z, 'y');
-    };
-    for (const [x, y, z, w, d] of [
-      [0, 24, 0, 8, 8],
-      [-42, 18, -24, 6, 6],
-      [44, 21, 30, 6, 6],
-      [28, 27, -46, 5, 5],
-      [-30, 30, 44, 5, 5],
-    ])
-      pad(x, y, z, w, d);
-    // paper planes big enough to hook: they loop around the map at different heights
-    planes(4, 30, 26, { scale: 1.7, rStep: 9, hStep: 6, speed: 0.11, ink: INK.BLACK });
   }
 
-  // ---------------- central tower (solo only: a match wants the field open) ----------------
-  if (!arena) {
+  // ---------------- central tower ----------------
+  {
     const W = 14,
       H = 4,
       hw = W / 2;
@@ -308,8 +239,7 @@ export function buildDistrict(B, arena = false) {
     rail(x1, z2, -37.4, z2, 12);
     rail(-34.4, z2, x2, z2, 12);
     rail(x1, z1, x1, z2, 12);
-    rail(x2, z1, x2, arena ? 4.7 : 9, 12);
-    if (arena) rail(x2, 7.3, x2, 9, 12);
+    rail(x2, z1, x2, 9, 12);
     rail(x2, 15, x2, z2, 12);
     // fire escape: switchback on the south face (z 21..23)
     let y = 0;
@@ -323,19 +253,18 @@ export function buildDistrict(B, arena = false) {
       slab(lx - 1.1, 20.2, lx + 1.1, 24.4, y, 0.4);
       rail(lx - 1.1, 24.4, lx + 1.1, 24.4, y);
     }
-    // ruler bridge from the A roof: to the tower's third floor in solo, right across to building B in a match (y=12)
+    // ruler bridge from the A roof to the tower's third floor (y=12)
     {
-      const bx1 = arena ? x2 : -25.2;
-      const bx2 = arena ? 24 : -7;
+      const bx1 = -25.2;
+      const bx2 = -7;
       const len = bx2 - bx1;
       box((bx1 + bx2) / 2, 11.6, 6, len, 0.4, 2.4, { ink: INK.ORANGE });
-      for (let i = 0; i <= Math.floor(arena ? len - 0.25 : len); i++)
-        box((arena ? bx1 + 0.2 : -25) + i, 12, 5, 0.06, 0.02, i % 5 === 0 ? 0.6 : 0.35, {
+      for (let i = 0; i <= Math.floor(len); i++)
+        box(-25 + i, 12, 5, 0.06, 0.02, i % 5 === 0 ? 0.6 : 0.35, {
           noCollide: true,
           ink: INK.BLACK,
         });
       rail(-25, 7.2, bx2, 7.2, 12, { ink: INK.ORANGE });
-      if (arena) rail(-25, 4.8, bx2, 4.8, 12, { ink: INK.ORANGE });
     }
 
     spawn(-34, 12, 12);
@@ -412,14 +341,11 @@ export function buildDistrict(B, arena = false) {
     rail(x1, z2, 33.4, z2, 12);
     rail(36.4, z2, x2, z2, 12);
     rail(x2, z1, x2, z2, 12);
-    rail(x1, z1, x1, arena ? 4.7 : 9, 12);
-    if (arena) rail(x1, 7.3, x1, 9, 12);
+    rail(x1, z1, x1, 9, 12);
     rail(x1, 15, x1, z2, 12);
     // plank bridge tower floor 3 -> B roof
-    if (!arena) {
-      box(15.5, 11.6, 6, 17.4, 0.4, 2.2);
-      rail(7, 4.9, 24, 4.9, 12);
-    }
+    box(15.5, 11.6, 6, 17.4, 0.4, 2.2);
+    rail(7, 4.9, 24, 4.9, 12);
 
     spawn(34, 12, 18);
     spawn(40, 0, 8);
@@ -492,8 +418,8 @@ export function buildDistrict(B, arena = false) {
     pickup(-30, 7, z);
   }
 
-  // ---------------- south plaza: containers, crates, bus, doodle props (solo only) ----------------
-  if (!arena) {
+  // ---------------- south plaza: containers, crates, bus, doodle props ----------------
+  {
     box(-14, 0, 34, 2.5, 2.6, 6.2, { ink: INK.GREEN });
     box(-14, 2.6, 34, 2.5, 2.6, 6.2, { ink: INK.ORANGE });
     box(14, 0, 36, 6.2, 2.6, 2.5);

@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import baseline from '../fixtures/maps-baseline.json';
 import { Mesh, Raycaster, Scene, ShaderMaterial, Vector3, type BufferGeometry } from 'three';
-import { World } from '../../src/engine/physics.js';
+import { makeBody, World } from '../../src/engine/physics.js';
 import { buildLevel, LEVELS } from '../../src/maps/index.js';
 import { INK } from '../../src/shared/ink.js';
 import { levelFingerprint, seededRandom } from '../support/level-fingerprint';
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('existing map output', () => {
+describe('recorded map output', () => {
   for (const key of ['district', 'mexico'] as const) {
     for (const arena of [false, true]) {
       it(`preserves ${key} in ${arena ? 'arena' : 'solo'}`, () => {
@@ -70,7 +70,6 @@ for (const arena of [false, true]) {
       [30, 80, 180, 1.2],
       [-90, 60, 170, 0.8],
     ];
-    // Sample each sphere's top vertex even where neighboring spheres overlap.
     const nonBlueSpheres = clouds.flatMap(([cx, cy, cz, scale]) =>
       Array.from({ length: 6 }, (_, i) => {
         const x = cx + (i - 2.5) * 5 * scale;
@@ -84,8 +83,7 @@ for (const arena of [false, true]) {
 
   it(`keeps the District ground black and the sun rays blue (${mode})`, () => {
     const meshes = districtInkMeshes(arena);
-    const corner = arena ? 71 : 58;
-    expect(inksAtVertex(meshes, corner, -1, corner)).toEqual([INK.BLACK]);
+    expect(inksAtVertex(meshes, 58, -1, 58)).toEqual([INK.BLACK]);
     for (let i = 0; i < 12; i++) {
       const angle = (i / 12) * Math.PI * 2;
       const origin = new Vector3(-90 + Math.cos(angle) * 19, 110 + Math.sin(angle) * 19, -150);
@@ -96,41 +94,57 @@ for (const arena of [false, true]) {
   });
 }
 
-it('joins both District arena roofs with a single deck and clear railing openings', () => {
+it('uses the solo District geometry and collision layout in multiplayer', () => {
+  vi.spyOn(Math, 'random').mockImplementation(seededRandom());
+  const solo = levelFingerprint('district', false);
+  vi.spyOn(Math, 'random').mockImplementation(seededRandom());
+  const multiplayer = levelFingerprint('district', true);
+
+  expect(multiplayer.bounds).toEqual(solo.bounds);
+  expect(multiplayer.spawns).toEqual(solo.spawns);
+  expect(multiplayer.colliders).toBe(solo.colliders);
+});
+
+it('keeps District multiplayer spawn points clear of geometry and inside the shared bounds', () => {
+  const world = new World();
+  const level = buildLevel(new Scene(), world, 'district', { arena: true });
+  const points = level.arenaSpawns;
+
+  expect(points.length).toBeGreaterThan(0);
+  for (const point of points) {
+    const body = makeBody(point.clone(), 0.35, 1.75, 0.55);
+    expect(point.x).toBeGreaterThan(level.bounds.minX);
+    expect(point.x).toBeLessThan(level.bounds.maxX);
+    expect(point.z).toBeGreaterThan(level.bounds.minZ);
+    expect(point.z).toBeLessThan(level.bounds.maxZ);
+    expect(world.overlapsBody(body)).toBe(false);
+  }
+});
+
+it('keeps the central tower and giant pencil in District multiplayer', () => {
   const world = new World();
   buildLevel(new Scene(), world, 'district', { arena: true });
-  const deckAt = (x: number) =>
-    world.boxes.filter(
+
+  expect(
+    world.boxes.some(
       ({ min, max }) =>
-        min.x < x && max.x > x && min.z < 6 && max.z > 6 && max.y === 12 && min.y === 11.6,
-    );
-  const [deck] = deckAt(0);
-  expect(deck).toBeDefined();
-  expect(deck.min.x).toBe(-25);
-  expect(deck.max.x).toBe(24);
-  expect(deckAt(-24.9)).toEqual([deck]);
-  expect(deckAt(23.9)).toEqual([deck]);
-  expect(deckAt(-25.1)).toHaveLength(1);
-  expect(deckAt(24.1)).toHaveLength(1);
-  const rails = world.boxes.filter(
-    ({ min, max, data }) =>
-      min.y === 12 &&
-      data.noShoot &&
-      data.noNav &&
-      min.x < 20 &&
-      max.x > -20 &&
-      min.z > 4.6 &&
-      max.z < 7.4,
-  );
-  expect(rails.map(({ min, max }) => [min.x, max.x, (min.z + max.z) / 2])).toEqual([
-    [-25, 24, 7.2],
-    [-25, 24, 4.8],
-  ]);
-  for (const x of [-25, 24])
-    expect(
-      world.boxes.some(
-        ({ min, max }) =>
-          min.x < x && max.x > x && min.z < 6 && max.z > 6 && min.y === 12 && max.y > 12,
-      ),
-    ).toBe(false);
+        min.x === -7 &&
+        max.x === 7 &&
+        min.z === -7 &&
+        max.z === 7 &&
+        min.y === 15.6 &&
+        max.y === 16,
+    ),
+  ).toBe(true);
+  expect(
+    world.boxes.some(
+      ({ min, max }) =>
+        min.x === -38 &&
+        max.x === -22 &&
+        min.y === 0 &&
+        max.y === 1.6 &&
+        min.z === 43.2 &&
+        max.z === 44.8,
+    ),
+  ).toBe(true);
 });
