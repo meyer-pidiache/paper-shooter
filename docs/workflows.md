@@ -54,4 +54,5 @@ configuration, thresholds, failure states and artifacts.
 - Keep secrets out of pull-request workflows from forks.
 - Use focused job names and keep required check contexts stable.
 - Add concurrency where a superseded run cannot produce a useful result.
+- Give long-running jobs an explicit `timeout-minutes`; GitHub caps a job at 6 hours.
 - Upload diagnostic artifacts with a short retention period.

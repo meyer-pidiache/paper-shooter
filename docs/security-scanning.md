@@ -34,6 +34,11 @@ Start the workflow from **Actions → Security Scan → Run workflow**:
 before GitHub can start a run. A new manual run cancels a previous security scan for the same ref to
 avoid paying twice for the same work.
 
+Free OmniRoute models retry heavily, so scans are slow: expect roughly ten minutes for a small diff
+scan and much longer for a full scan. The job runs up to 6 hours (GitHub's maximum) and the scan step
+stops at 350 minutes so the report can still upload. A scan that hits that ceiling has not completed;
+treat it as an incomplete run, not a clean result.
+
 ## Configuration checks
 
 Before scanning, the workflow checks `OMNIROUTE_BASE_URL` and `OMNIROUTE_API_KEY`, validates
