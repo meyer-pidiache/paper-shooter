@@ -19,6 +19,7 @@ import {
 } from '../presentation/ink/materials.js';
 import { INK } from '../shared/ink.js';
 import { CHARACTER_INKS, type CharacterColor } from '../shared/character-color.js';
+import { decodeEmoteFlags, type EmoteId } from '../domain/emotes.js';
 import { buildHumanoid } from '../presentation/models/humanoid.js';
 import { buildHeldWeapon } from '../presentation/models/held-weapon.js';
 import {
@@ -91,6 +92,8 @@ export class RemotePlayer {
   blocking = false;
   aiming = false;
   firing = false;
+  emote: EmoteId | null = null;
+  emoteT = 0;
   private readonly animation = new RemoteAnimation();
   private readonly death: RemoteRagdoll;
   private readonly animationFrame = remoteAnimationFrame(this.body.vel, this.body.pos);
@@ -270,6 +273,11 @@ export class RemotePlayer {
     this.untouched = !!(f & 1024);
     this.away = !!(f & 2048);
     this.knockedDown = !!(f & 4096);
+    const nextEmote = decodeEmoteFlags(f);
+    if (nextEmote !== this.emote) {
+      this.emote = nextEmote;
+      this.emoteT = 0;
+    }
     if (wasAlive && !this.alive) this.deadT = 0;
     if (this.alive && this.corpse) {
       this.model = this.buildModel();
@@ -360,6 +368,10 @@ export class RemotePlayer {
     frame.sliding = this.sliding;
     frame.crouching = this.crouching;
     frame.knockedDown = this.knockedDown;
+    if (this.alive && this.emote) this.emoteT += dt;
+    else this.emoteT = 0;
+    frame.emote = this.alive ? this.emote : null;
+    frame.emoteTime = this.emoteT;
     frame.localEye = this.alive ? this.services.localEye() : null;
     this.animation.update(frame, this.animationRig, dt);
   }

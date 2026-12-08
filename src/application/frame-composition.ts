@@ -1,5 +1,6 @@
 import { FrameInteraction } from './frame-interaction.js';
 import type { InteractionPorts } from './frame-interaction.js';
+import type { EmoteId } from '../domain/emotes.js';
 import { FramePresentation } from '../presentation/frame.js';
 import type { FrameDisplayPorts } from '../presentation/frame.js';
 import { browserFrames } from '../platform/frame-scheduling.js';
@@ -8,7 +9,14 @@ import type { LoopPorts, FrameScheduling } from './loop-contracts.js';
 
 interface FrameServices {
   game: LoopPorts['game'] & FrameDisplayPorts['game'] & { readonly menu: boolean };
-  player: LoopPorts['player'] & FrameDisplayPorts['player'];
+  player: LoopPorts['player'] &
+    FrameDisplayPorts['player'] & {
+      readonly alive?: boolean;
+      readonly emote?: EmoteId | null;
+      emoteWheelOpen?: boolean;
+      startEmote?(id: EmoteId): void;
+      stopEmote?(): void;
+    };
   input: LoopPorts['input'] & InteractionPorts['input'];
   hud: LoopPorts['hud'] & FrameDisplayPorts['hud'] & InteractionPorts['hud'];
   audio: LoopPorts['audio'] & FrameDisplayPorts['audio'];
@@ -39,6 +47,17 @@ export function createLoop(ports: FrameServices, actions: FrameActions) {
   const interaction = new FrameInteraction({
     input,
     hud,
+    emote: player.startEmote
+      ? {
+          alive: () => player.alive ?? true,
+          active: () => Boolean(player.emote),
+          start: (id) => player.startEmote?.(id),
+          stop: () => player.stopEmote?.(),
+          setWheelOpen: (open) => {
+            player.emoteWheelOpen = open;
+          },
+        }
+      : undefined,
     online,
     menuOpen: () => game.menu,
     settingsOpen: ports.settingsOpen,

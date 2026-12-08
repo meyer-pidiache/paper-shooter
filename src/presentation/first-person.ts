@@ -11,6 +11,8 @@ export interface FirstPersonFrame {
   aiming: boolean;
   adsFov: number;
   grappling: boolean;
+  emoting?: boolean;
+  clipCamera?: (origin: Vector3, dir: Vector3, maxDist: number) => number;
 }
 export class FirstPersonView {
   readonly eye = new Vector3();
@@ -28,6 +30,9 @@ export class FirstPersonView {
   bobAmt = 0;
   private stepDist = 0;
   private eyeH = 1.6;
+  private emoteBlend = 0;
+  private readonly orbitPivot = new Vector3();
+  private readonly orbitBack = new Vector3();
   private readonly recoilPitch = new Spring(190, 17);
   private readonly recoilYaw = new Spring(190, 17);
   private readonly fovKick = new Spring(220, 14);
@@ -47,6 +52,7 @@ export class FirstPersonView {
     this.hurtFx = 0;
     this.flashFx = 0;
     this.eyeH = 1.6;
+    this.emoteBlend = 0;
   }
   get landDipValue() {
     return this.landDip.value;
@@ -154,15 +160,31 @@ export class FirstPersonView {
       bobX = Math.cos(this.bobPhase * 0.5) * 0.018 * this.bobAmt;
     this.eye.set(b.pos.x, b.pos.y + this.eyeH + this.landDip.value * 0.07 + bobY, b.pos.z);
     this.refreshCenter();
-    cam.position
-      .copy(this.eye)
-      .addScaledVector(this.right, bobX + (Math.random() - 0.5) * shk * 0.07);
-    cam.position.y += (Math.random() - 0.5) * shk * 0.07;
-    cam.rotation.set(
-      this.pitch + this.recoilPitch.value + (Math.random() - 0.5) * shk * 0.035,
-      this.yaw + this.recoilYaw.value + (Math.random() - 0.5) * shk * 0.035,
-      this.roll + Math.sin(this.bobPhase * 0.5) * 0.004 * this.bobAmt,
-    );
+    this.emoteBlend = damp(this.emoteBlend, frame.alive && frame.emoting ? 1 : 0, 12, dt);
+    if (this.emoteBlend > 0.005) {
+      this.orbitPivot.set(b.pos.x, b.pos.y + 1.25, b.pos.z);
+      this.orbitBack.copy(this.forward).negate();
+      const desiredDist = 3.2 * this.emoteBlend;
+      const dist = frame.clipCamera
+        ? Math.max(0.55, frame.clipCamera(this.orbitPivot, this.orbitBack, desiredDist) - 0.25)
+        : desiredDist;
+      cam.position
+        .copy(this.eye)
+        .lerp(this.orbitPivot, this.emoteBlend)
+        .addScaledVector(this.orbitBack, dist);
+      cam.position.y += 0.2 * this.emoteBlend;
+      cam.rotation.set(this.pitch, this.yaw, 0);
+    } else {
+      cam.position
+        .copy(this.eye)
+        .addScaledVector(this.right, bobX + (Math.random() - 0.5) * shk * 0.07);
+      cam.position.y += (Math.random() - 0.5) * shk * 0.07;
+      cam.rotation.set(
+        this.pitch + this.recoilPitch.value + (Math.random() - 0.5) * shk * 0.035,
+        this.yaw + this.recoilYaw.value + (Math.random() - 0.5) * shk * 0.035,
+        this.roll + Math.sin(this.bobPhase * 0.5) * 0.004 * this.bobAmt,
+      );
+    }
     const sp3 = b.vel.length();
     let fov =
       82 +

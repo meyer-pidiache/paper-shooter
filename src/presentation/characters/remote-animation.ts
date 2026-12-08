@@ -1,7 +1,9 @@
 import type { Object3D, Vector3 } from 'three';
 import { HeldWeaponPose } from './held-weapon-pose.js';
 import { clamp, damp } from '../../engine/math.js';
+import type { EmoteId } from '../../domain/emotes.js';
 import type { WalkingJoints } from './animation-contracts.js';
+import { applyEmotePose } from './emote-animation.js';
 export interface RemoteAnimationFrame {
   velocity: Vector3;
   position: Vector3;
@@ -14,6 +16,8 @@ export interface RemoteAnimationFrame {
   sliding: boolean;
   crouching: boolean;
   knockedDown: boolean;
+  emote?: EmoteId | null;
+  emoteTime?: number;
   localEye: Vector3 | null;
 }
 export interface RemoteAnimationRig {
@@ -76,6 +80,22 @@ export class RemoteAnimation {
       return;
     }
     rig.root.rotation.x = damp(rig.root.rotation.x, 0, 8, dt);
+    if (frame.emote) {
+      applyEmotePose(frame.emote, frame.emoteTime ?? 0, rig.root, J);
+      const localEye = frame.localEye;
+      rig.tag.rotation.y =
+        -rig.root.rotation.y +
+        (localEye ? Math.atan2(localEye.x - frame.position.x, localEye.z - frame.position.z) : 0);
+      return;
+    }
+    J.gun.visible = true;
+    J.hips.position.x = 0;
+    J.hips.rotation.set(0, 0, 0);
+    J.torso.rotation.z = 0;
+    J.headG.rotation.y = 0;
+    J.headG.rotation.z = 0;
+    J.legL.rotation.z = 0;
+    J.legR.rotation.z = 0;
     J.legL.rotation.x = s * 0.9 * w;
     J.legR.rotation.x = -s * 0.9 * w;
     J.shinL.rotation.x = Math.max(0, c) * 1.1 * w;

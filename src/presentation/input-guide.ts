@@ -45,7 +45,7 @@ export function controlsHTML(
     <div><b>${key('jump')}</b> again in the air = double jump</div>
     <div><b>${key('crouch')}</b> crouch / slide on the ground · also air dash while airborne</div>
     <div><b>${key('grapple')}</b> grapple: tap to swing, hold to reel, jump to launch</div>
-    <div><b>${key('melee')}</b> quick katana slash &nbsp; <b>${key('reload')}</b> reload &nbsp; <b>${key('music')}</b> music</div>
+    <div><b>${key('melee')}</b> quick katana slash &nbsp; <b>${key('reload')}</b> reload &nbsp; <b>${key('music')}</b> music &nbsp; <b>${key('emote')}</b> emotes (hold)</div>
     <div><b>${key('grenade')}</b> grenade · hold it to throw further</div>
     <div><b>${key('score')}</b> scoreboard (online) &nbsp; <b>${key('pause')}</b> pause</div>
     <div><b>${key('dash')}</b> air dash</div>

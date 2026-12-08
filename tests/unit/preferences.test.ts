@@ -82,9 +82,9 @@ describe('browser preferences', () => {
       { keys: ['Digit4'], mouse: [1] },
     ],
     [
-      { keys: ['KeyK', 'KeyH', 'KeyL', 'KeyU'], mouse: [] },
+      { keys: ['KeyK', 'KeyZ', 'KeyL', 'KeyU'], mouse: [] },
       { keys: ['KeyJ', 'KeyB', 'KeyN', 'KeyY'], mouse: [] },
-      { keys: ['KeyK', 'KeyH', 'KeyL', 'KeyU', 'KeyJ', 'KeyB', 'KeyN', 'KeyY'], mouse: [] },
+      { keys: ['KeyK', 'KeyZ', 'KeyL', 'KeyU', 'KeyJ', 'KeyB', 'KeyN', 'KeyY'], mouse: [] },
     ],
   ])(
     'loads legacy Katana controls without overwriting current bindings (%j, %j)',

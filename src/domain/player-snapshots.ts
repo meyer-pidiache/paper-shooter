@@ -1,3 +1,5 @@
+import { EMOTE_FLAG_SHIFT, emoteCode, type EmoteId } from './emotes.js';
+
 interface Vector {
   x: number;
   y: number;
@@ -16,6 +18,7 @@ export interface LocalSnapshotSource {
   parryWindow: boolean;
   knockedDown: boolean;
   hp: number;
+  emote?: EmoteId | null;
 }
 export interface LocalSnapshotFlags {
   firing?: boolean;
@@ -51,7 +54,8 @@ export function encodeLocal(
       (extra.idle ? 512 : 0) |
       (extra.untouched ? 1024 : 0) |
       (extra.away ? 2048 : 0) |
-      (player.knockedDown ? 4096 : 0),
+      (player.knockedDown ? 4096 : 0) |
+      (emoteCode(player.emote) << EMOTE_FLAG_SHIFT),
     Math.round(player.hp),
     +body.vel.x.toFixed(1),
     +body.vel.y.toFixed(1),

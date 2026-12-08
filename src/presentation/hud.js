@@ -1,5 +1,6 @@
 import { escapeHtml } from './html.js';
 import { KB_KEYS, PAD_KEYS } from './input-guide.js';
+import { EMOTES } from '../domain/emotes.js';
 export { KB_KEYS, PAD_KEYS, CONTROLS_HTML } from './input-guide.js';
 // DOM heads-up display drawn in "pen" style (multiplied over the paper canvas).
 export class HUD {
@@ -27,6 +28,21 @@ export class HUD {
       <div class="tip" id="tip"></div>
       <div class="message"><div class="msg-main" id="msg"></div><div class="msg-sub" id="msgsub"></div></div>
       <div class="killfeed" id="killfeed"></div>
+      <div class="emote-wheel" id="emotewheel" hidden>
+        <div class="ew-ring">
+          ${EMOTES.map((emote, i) => {
+            const angle = (i / EMOTES.length) * Math.PI * 2 - Math.PI / 2;
+            const x = Math.cos(angle) * 106;
+            const y = Math.sin(angle) * 106;
+            return `<div class="ew-slot" data-index="${i}" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px"><span class="ew-name">${escapeHtml(emote.label)}</span><span class="ew-sub">${escapeHtml(emote.subtitle)}</span></div>`;
+          }).join('')}
+          <div class="ew-center">
+            <div class="ew-title" id="ewtitle">EMOTES</div>
+            <div class="ew-hint" id="ewhint">move &amp; release</div>
+          </div>
+          <div class="ew-dot" id="ewdot"></div>
+        </div>
+      </div>
       <div class="screen" id="screen"><div class="panel" id="panel"></div></div>`;
     const q = (id) => root.querySelector('#' + id);
     this.el = {
@@ -68,7 +84,14 @@ export class HUD {
       gstam: q('gstam'),
       gstamfill: q('gstamfill'),
       nerdStats: q('nerdStats'),
+      emotewheel: q('emotewheel'),
+      ewtitle: q('ewtitle'),
+      ewhint: q('ewhint'),
+      ewdot: q('ewdot'),
     };
+    this._ewOpen = false;
+    this._ewSelected = -2;
+    this._ewSlots = Array.from(this.el.emotewheel.querySelectorAll('.ew-slot'));
     this._msgT = 0;
     this._scope = false;
     this._nades = -1;
@@ -139,6 +162,29 @@ export class HUD {
     if (on === this._scope) return;
     this._scope = on;
     this.el.scope.classList.toggle('on', on);
+  }
+  setEmoteWheel(open, selected = -1, cursorX = 0, cursorY = 0) {
+    const wheel = this.el.emotewheel;
+    if (!wheel) return;
+    if (open !== this._ewOpen) {
+      this._ewOpen = open;
+      wheel.hidden = !open;
+      wheel.classList.toggle('on', open);
+    }
+    if (!open) {
+      this._ewSelected = -2;
+      return;
+    }
+    if (selected !== this._ewSelected) {
+      this._ewSelected = selected;
+      for (let i = 0; i < this._ewSlots.length; i++) {
+        this._ewSlots[i].classList.toggle('active', i === selected);
+      }
+      const picked = selected >= 0 ? EMOTES[selected] : null;
+      this.el.ewtitle.textContent = picked ? picked.label : 'EMOTES';
+      this.el.ewhint.textContent = picked ? picked.subtitle : 'move & release';
+    }
+    this.el.ewdot.style.transform = `translate(${cursorX.toFixed(1)}px, ${cursorY.toFixed(1)}px)`;
   }
   setFocusMark(x, y) {
     const m = this.el.focusmark;

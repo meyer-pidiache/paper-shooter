@@ -1,13 +1,27 @@
 import type { GamePhase } from '../domain/match.js';
+import { EMOTES, pickEmoteSlice, type EmoteId } from '../domain/emotes.js';
+export interface EmoteInteractionPort {
+  alive(): boolean;
+  active(): boolean;
+  start(id: EmoteId): void;
+  stop(): void;
+  setWheelOpen(open: boolean): void;
+}
 export interface InteractionPorts {
   input: {
     readonly usingGamepad: boolean;
     readonly pointerLocked: boolean;
+    readonly look?: { x: number; y: number };
     pressed(action: string): boolean;
     down(action: string): boolean;
     exitLock(): void;
   };
-  hud: { tip(message: string, duration: number): void; setBoard(html: string | null): void };
+  hud: {
+    tip(message: string, duration: number): void;
+    setBoard(html: string | null): void;
+    setEmoteWheel?(open: boolean, selected?: number, cursorX?: number, cursorY?: number): void;
+  };
+  emote?: EmoteInteractionPort;
   online(): boolean;
   menuOpen(): boolean;
   settingsOpen(): boolean;
@@ -22,6 +36,10 @@ export interface InteractionPorts {
 export class FrameInteraction {
   private boardToggle = false;
   private lockTipT = 0.5;
+  private wheelOpen = false;
+  private wheelX = 0;
+  private wheelY = 0;
+  private wheelSelected = -1;
   constructor(private readonly ports: InteractionPorts) {}
   update(phase: GamePhase, playing: boolean, dt: number) {
     if (!this.ports.settingsOpen()) {
@@ -31,8 +49,57 @@ export class FrameInteraction {
         this.ports.hud.tip(wanted ? 'music on' : 'music off', 1.5);
       }
     }
+    this.emoteWheel(phase);
     this.board(playing);
     this.cursorHint(phase, dt);
+  }
+  private emoteWheel(phase: GamePhase) {
+    const { input, hud, emote, menuOpen, settingsOpen } = this.ports;
+    if (!emote) return;
+    const allowed = phase === 'play' && !menuOpen() && !settingsOpen() && emote.alive();
+    if (!allowed) {
+      if (this.wheelOpen) this.closeWheel();
+      return;
+    }
+    if (input.down('emote')) {
+      if (!this.wheelOpen) {
+        this.wheelOpen = true;
+        this.wheelX = 0;
+        this.wheelY = 0;
+        this.wheelSelected = -1;
+        emote.setWheelOpen(true);
+      }
+      const look = input.look;
+      if (look) {
+        this.wheelX -= look.x * 240;
+        this.wheelY -= look.y * 240;
+        const r = Math.hypot(this.wheelX, this.wheelY);
+        if (r > 92) {
+          this.wheelX = (this.wheelX / r) * 92;
+          this.wheelY = (this.wheelY / r) * 92;
+        }
+      }
+      this.wheelSelected = pickEmoteSlice(this.wheelX, this.wheelY, 18);
+      hud.setEmoteWheel?.(true, this.wheelSelected, this.wheelX, this.wheelY);
+      return;
+    }
+    if (this.wheelOpen) {
+      const picked = this.wheelSelected >= 0 ? EMOTES[this.wheelSelected] : null;
+      this.closeWheel();
+      if (picked) {
+        emote.start(picked.id);
+      } else if (emote.active()) {
+        emote.stop();
+      }
+    }
+  }
+  private closeWheel() {
+    this.wheelOpen = false;
+    this.wheelX = 0;
+    this.wheelY = 0;
+    this.wheelSelected = -1;
+    this.ports.emote?.setWheelOpen(false);
+    this.ports.hud.setEmoteWheel?.(false, -1, 0, 0);
   }
   private menuInput(phase: GamePhase) {
     const { input, online, menuOpen, screenClick, resume, pause } = this.ports;

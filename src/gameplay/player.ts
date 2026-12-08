@@ -23,8 +23,11 @@ import { GrenadeVisuals } from '../presentation/grenades.js';
 import * as THREE from 'three';
 import { makeBody } from '../engine/physics.js';
 import { Rifle, Shotgun, Sniper, Katana } from './weapons.js';
-import { clamp } from '../engine/math.js';
+import { clamp, damp } from '../engine/math.js';
 import { KnockdownTimer } from '../domain/knockdown.js';
+import { emoteById, type EmoteId } from '../domain/emotes.js';
+import type { CharacterColor } from '../shared/character-color.js';
+import { LocalEmoteBody } from '../presentation/characters/local-emote-body.js';
 
 const STAND_H = 1.75;
 
@@ -46,10 +49,15 @@ export class Player {
   readonly locomotion: Locomotion;
   readonly combat: PlayerCombat;
   readonly knockdownState = new KnockdownTimer();
+  private readonly emoteBody: LocalEmoteBody;
   readonly isLocal = true;
   team = 0;
   name = 'you';
   shieldT = 0;
+  emote: EmoteId | null = null;
+  emoteT = 0;
+  private emoteFacingYaw = 0;
+  emoteWheelOpen = false;
   lastHitBy: string | null = null;
   lastHit: PlayerHitReceipt | null = null;
   onFall: (() => void) | null = null;
@@ -78,7 +86,13 @@ export class Player {
       aiming: false,
       adsFov: 60,
       grappling: false,
+      emoting: false,
+      clipCamera: (origin, dir, maxDist) => {
+        const hit = environment.world.raycast(origin, dir, maxDist);
+        return hit ? hit.dist : maxDist;
+      },
     };
+    this.emoteBody = new LocalEmoteBody(environment.scene, environment.resources);
     this.rig = new THREE.Group();
     this.camera.add(this.rig);
     environment.scene.add(this.camera);
@@ -170,8 +184,27 @@ export class Player {
     this.grenadeSystem.onThrow = null;
     this.grenadeSystem.onExplosion = null;
     this.equipment.dispose();
+    this.emoteBody.dispose();
+  }
+  setColor(color: CharacterColor) {
+    this.emoteBody.setColor(color);
+  }
+  startEmote(id: EmoteId) {
+    if (!this.alive || this.knockedDown || !emoteById(id)) return;
+    this.grenadeSystem.cancelCharge();
+    this.detachGrapple(false);
+    this.emote = id;
+    this.emoteT = 0;
+    this.emoteFacingYaw = this.yaw;
+  }
+  stopEmote() {
+    this.emote = null;
+    this.emoteT = 0;
+    this.emoteBody.update(null, 0, this.body.pos, 0, false);
   }
   reset(pos: THREE.Vector3) {
+    this.stopEmote();
+    this.emoteWheelOpen = false;
     this.grenadeSystem.cancelCharge();
     const b = this.body;
     b.pos.copy(pos);
@@ -225,6 +258,7 @@ export class Player {
     return this.combat.parryWindow;
   }
   takeDamage(amount: number, from: THREE.Vector3 | null = null) {
+    this.stopEmote();
     this.combat.takeDamage(amount, from);
   }
   knockback(direction: THREE.Vector3, amount: number) {
@@ -235,6 +269,7 @@ export class Player {
   }
   knockdown() {
     if (!this.alive || !this.knockdownState.trigger()) return;
+    this.stopEmote();
     this.grenadeSystem.cancelCharge();
     this.detachGrapple(false);
     this.locomotion.sprinting = false;
@@ -283,6 +318,8 @@ export class Player {
     this.view.kickFov(value);
   }
   idleCam(time: number) {
+    this.stopEmote();
+    this.emoteWheelOpen = false;
     this.view.idle(time);
     this.rig.visible = false;
   }
@@ -297,6 +334,7 @@ export class Player {
     frame.aiming = this._aiming;
     frame.adsFov = this.weapon.adsFov;
     frame.grappling = this.grapple.state === 'on';
+    frame.emoting = this.emote !== null;
     this.view.update(dt, frame);
     this.grappleSystem.present();
   }
@@ -406,14 +444,18 @@ export class Player {
     this.knockdownState.update(dt);
     this.combat.age(dt);
     if (!this.alive) {
+      this.stopEmote();
       this._updateDead(dt);
       return;
     }
-    this.rig.visible = true;
     if (this.knockdownState.active) {
+      this.stopEmote();
+      this.rig.visible = true;
       this._updateKnockdown(dt);
       return;
     }
+    if (this._updateEmote(dt)) return;
+    this.rig.visible = true;
     if (this._updateLook(dt)) return;
     const motion = this.locomotion.read(dt, this.services.input, this.yaw, !!this.weapon.isGun);
     this.combat.coolBlock(dt);
@@ -423,7 +465,7 @@ export class Player {
     const speed = this._recoverMovement(dt, motion.sprinting);
     this.grenadeSystem.updateInput(
       dt,
-      this.services.input.down('grenade'),
+      this.emoteWheelOpen ? false : this.services.input.down('grenade'),
       this.alive,
       this.dashLock,
       this.grenadePose,
@@ -433,7 +475,50 @@ export class Player {
       this._presentKnockdown(dt);
       return;
     }
-    this._updateWeaponInput(dt, motion.sprinting, motion.aiming, speed);
+    if (!this.emoteWheelOpen) this._updateWeaponInput(dt, motion.sprinting, motion.aiming, speed);
+    else this.weapon.animate(dt, this._weaponState(motion.sprinting, false, speed));
+  }
+
+  private _updateEmote(dt: number) {
+    if (!this.emote) {
+      this.emoteBody.update(null, 0, this.body.pos, 0, false);
+      return false;
+    }
+    const input = this.services.input;
+    const moving = Math.hypot(input.move.x, input.move.y) > 0.15;
+    const combatAction =
+      !this.emoteWheelOpen &&
+      (input.down('fire') ||
+        input.down('aim') ||
+        input.pressed('jump') ||
+        input.pressed('crouch') ||
+        input.pressed('dash') ||
+        input.pressed('grapple') ||
+        input.pressed('melee') ||
+        input.pressed('grenade'));
+    const def = emoteById(this.emote);
+    this.emoteT += dt;
+    if (!def || moving || combatAction || (!def.loop && this.emoteT >= def.duration)) {
+      this.stopEmote();
+      return false;
+    }
+    this.rig.visible = false;
+    if (!this.emoteWheelOpen) this.view.look(input.look, false, false);
+    this.body.vel.x = damp(this.body.vel.x, 0, 14, dt);
+    this.body.vel.z = damp(this.body.vel.z, 0, 14, dt);
+    this.locomotion.fall(dt);
+    this.combat.coolBlock(dt);
+    this.combat.recover(dt, false, true);
+    this.grappleSystem.recover(dt);
+    this.grenadeSystem.update(dt);
+    if (this.knockdownState.active) {
+      this.stopEmote();
+      this._presentKnockdown(dt);
+      return true;
+    }
+    this._updateCamera(dt);
+    this.emoteBody.update(this.emote, this.emoteT, this.body.pos, this.emoteFacingYaw, true);
+    return true;
   }
 
   _updateKnockdown(dt: number) {
@@ -469,7 +554,9 @@ export class Player {
   }
 
   _updateLook(dt: number) {
-    this.view.look(this.services.input.look, this._aiming, !!this.weapon.scope);
+    if (!this.emoteWheelOpen) {
+      this.view.look(this.services.input.look, this._aiming, !!this.weapon.scope);
+    }
     if (this.locomotion.freezeIfLocked()) {
       this._updateCamera(dt);
       this.weapon.animate(dt, this._weaponState(false, false, 0));

@@ -225,6 +225,7 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     died: () => game.onPlayerDeath(),
   });
   player.name = state.myName;
+  player.setColor(state.playerColor);
   const remoteServices = { scene: R.scene, resources, effects, localEye: () => player.eye };
   const net: ApplicationTransport = options.net ?? new Net();
   const userSettings = new UserSettings({
@@ -235,7 +236,10 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     player,
     transport: net,
     onBindingsChanged: () => hud.updateScoreboardHint?.(),
-    onColorChanged: actions.playerColorChanged,
+    onColorChanged: (color) => {
+      player.setColor(color);
+      actions.playerColorChanged(color);
+    },
     setAppearance: (appearance) => {
       if (typeof document !== 'undefined') document.documentElement.dataset.theme = appearance;
       R.setDarkMode?.(appearance === 'dark');

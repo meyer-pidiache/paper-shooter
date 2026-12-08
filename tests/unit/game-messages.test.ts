@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeGameMessage, isGamePayload } from '../../src/network/game-messages.js';
 import type { GamePayloads } from '../../src/network/game-message-types.js';
+import { EMOTE_FLAG_SHIFT } from '../../src/domain/emotes.js';
 
 const offer = {
   hostId: 'host',
@@ -119,7 +120,7 @@ describe('gameplay wire contracts', () => {
       ['ps', [...valid.ps.slice(0, 6), 128, ...valid.ps.slice(7)]],
       ['ps', [...valid.ps, 1]],
       ['ps', [...valid.ps.slice(0, 7), -1, ...valid.ps.slice(8)]],
-      ['ps', [...valid.ps.slice(0, 6), 8192, ...valid.ps.slice(7)]],
+      ['ps', [...valid.ps.slice(0, 6), 7 << EMOTE_FLAG_SHIFT, ...valid.ps.slice(7)]],
       ['shots', { k: 'rifle', e: [1, 2] }],
       ['shots', { k: 'rifle', e: Array(771).fill(0) }],
       ['clock', { left: 901, on: true }],

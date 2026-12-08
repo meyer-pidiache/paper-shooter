@@ -1,5 +1,6 @@
 import { isRecord } from '../shared/ice.js';
 import { FFA_DURATIONS, MAX_PLAYERS, isMatchDuration, parseScoreRows } from '../domain/match.js';
+import { EMOTE_FLAG_MASK, EMOTE_FLAG_SHIFT, EMOTES } from '../domain/emotes.js';
 import { LEVELS } from '../domain/maps.js';
 import { isWireMessage } from './protocol.js';
 import { isRejoinSecret } from './rejoin-credentials.js';
@@ -159,7 +160,8 @@ function snapshot(value: unknown): boolean {
     index(value[5]) &&
     value[5] < 4 &&
     integer(value[6]) &&
-    value[6] <= 8191 &&
+    value[6] <= 65535 &&
+    (value[6] & EMOTE_FLAG_MASK) >>> EMOTE_FLAG_SHIFT <= EMOTES.length &&
     integer(value[7]) &&
     ((value[6] & 128) === 0 || value.length === 14)
   );

@@ -21,6 +21,7 @@ export const KEY_BINDING_ACTIONS = [
   'confirm',
   'score',
   'music',
+  'emote',
 ] as const;
 
 export type KeyBindingAction = (typeof KEY_BINDING_ACTIONS)[number];
@@ -54,6 +55,7 @@ export const KEY_BINDING_LABELS: Record<KeyBindingAction, string> = {
   confirm: 'Confirm',
   score: 'Scoreboard',
   music: 'Music',
+  emote: 'Emote wheel',
 };
 
 export const DEFAULT_KEY_BINDINGS: Readonly<KeyBindings> = {
@@ -79,6 +81,7 @@ export const DEFAULT_KEY_BINDINGS: Readonly<KeyBindings> = {
   confirm: { keys: ['Enter'], mouse: [] },
   score: { keys: ['Tab'], mouse: [] },
   music: { keys: ['KeyM'], mouse: [] },
+  emote: { keys: ['KeyH'], mouse: [] },
 };
 
 export function cloneKeyBindings(
@@ -132,6 +135,12 @@ export function normalizeKeyBindings(value: unknown): KeyBindings {
   const occupiedKeys = new Set<string>();
   const occupiedMouse = new Set<number>();
   for (const action of KEY_BINDING_ACTIONS) {
+    if (action === 'emote' && source[action] === undefined) {
+      const defaultKeys = DEFAULT_KEY_BINDINGS.emote.keys.filter((code) => !occupiedKeys.has(code));
+      result.emote = { keys: defaultKeys, mouse: [] };
+      for (const code of defaultKeys) occupiedKeys.add(code);
+      continue;
+    }
     const { keys, mouse } = bindingLists(
       source[action],
       action === 'slot4' ? KATANA_KEY_LIMIT : KEY_LIMIT,
