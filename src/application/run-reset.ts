@@ -1,5 +1,6 @@
 import type { Object3D, Vector3 } from 'three';
 import type { MapKey } from '../domain/maps.js';
+import { ONLINE_PLAYER_MAX_HP } from '../domain/player-health.js';
 import type { SceneResourcePort } from '../engine/ports.js';
 import type { RunGame } from './session-contracts.js';
 interface RunPlayer {
@@ -51,7 +52,7 @@ export class RunReset {
     for (const pickup of state.pickups) resources.release(pickup.mesh);
     state.pickups.length = 0;
     state.pickupClock = 0;
-    player.maxHp = online() ? 110 : 120;
+    player.maxHp = online() ? ONLINE_PLAYER_MAX_HP : 120;
     player.regenDelay = online() ? 4 : 4.5;
     player.regenRate = online() ? 14 : 11;
     player.reset(state.level.playerStart);

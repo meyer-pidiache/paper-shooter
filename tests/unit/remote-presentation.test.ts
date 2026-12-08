@@ -271,6 +271,76 @@ it('keeps the avatar base ink black and paints the bandana with the selected col
   }
 });
 
+function withRemoteHeart(check: (remote: RemotePlayer) => void) {
+  const scene = new Scene();
+  const resources = new SceneResources();
+  const remote = new RemotePlayer(
+    {
+      scene,
+      resources,
+      effects: { debris() {}, blood() {}, bloodPool() {} },
+      localEye: () => null,
+    },
+    'peer',
+    'paper',
+    0,
+    INK.BLUE,
+  );
+  try {
+    check(remote);
+  } finally {
+    remote.dispose();
+    resources.release(scene);
+  }
+}
+
+function chestHeart(remote: RemotePlayer) {
+  const mesh = remote.J.torso.children.find(
+    (part): part is Mesh<PlaneGeometry, ShaderMaterial> =>
+      part instanceof Mesh &&
+      part.geometry instanceof PlaneGeometry &&
+      part.material instanceof ShaderMaterial &&
+      'uOutline' in part.material.uniforms,
+  );
+  expect(mesh).toBeDefined();
+  return mesh!;
+}
+
+it('starts a remote player and their chest heart at full online health', () => {
+  withRemoteHeart((remote) => {
+    expect(remote.maxHp).toBe(110);
+    expect(remote.hp).toBe(110);
+    expect(chestHeart(remote).material.uniforms.uFill.value).toBe(1);
+  });
+});
+
+it.each([
+  [55, 0.5],
+  [0, 0],
+  [110, 1],
+])('updates the remote chest heart at %i HP to %f fill', (hp, fill) => {
+  withRemoteHeart((remote) => {
+    remote.push([0, 0, 0, 0, 0, 0, hp > 0 ? 64 : 0, hp], 1);
+    expect(remote.hp).toBe(hp);
+    expect(chestHeart(remote).material.uniforms.uFill.value).toBe(fill);
+  });
+});
+
+it('rebuilds the remote chest heart at the respawn snapshot’s health', () => {
+  withRemoteHeart((remote) => {
+    const previousHeart = chestHeart(remote);
+    remote.push([0, 0, 0, 0, 0, 0, 0, 0], 1);
+    remote.ragdoll();
+    expect(remote.root).toBeNull();
+    remote.push([0, 0, 0, 0, 0, 0, 64, 55], 2);
+    const rebuiltHeart = chestHeart(remote);
+    expect(remote.root).not.toBeNull();
+    expect(rebuiltHeart).not.toBe(previousHeart);
+    expect(remote.hp).toBe(55);
+    expect(rebuiltHeart.material.uniforms.uFill.value).toBe(0.5);
+  });
+});
+
 it('fills the chest heart stamp with health and the bandana ink', () => {
   const context = {
     beginPath: vi.fn(),

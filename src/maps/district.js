@@ -531,7 +531,7 @@ export function buildDistrict(B, arena = false) {
     // giant eraser block (pink) + coffee mug (blue) props to climb
     box(38, 0, 40, 6, 2.2, 3.2, { ink: INK.PINK });
     box(38, 2.2, 40, 6, 0.8, 3.2, { ink: INK.BLUE });
-    cyl(-40, 0, 32, 2.6, 3.4, { seg: 16 });
+    cyl(-40, 0, 32, 2.6, 3.4, { seg: 16, ink: INK.BLUE });
     {
       const h = new THREE.TorusGeometry(1.4, 0.35, 8, 16);
       h.translate(-36.6, 1.8, 32);
@@ -573,7 +573,7 @@ export function buildDistrict(B, arena = false) {
 
   // ---------------- sky doodles ----------------
   {
-    sphere(-90, 110, -160, 12, { seg: 12 });
+    sphere(-90, 110, -160, 12, { seg: 12, ink: INK.BLUE });
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       const g = new THREE.BoxGeometry(6, 0.7, 0.7);
@@ -592,6 +592,7 @@ export function buildDistrict(B, arena = false) {
       for (let i = 0; i < 6; i++)
         sphere(cx + (i - 2.5) * 5 * s, cy + Math.sin(i * 1.7) * 2.5 * s, cz, (4 + (i % 3)) * s, {
           seg: 10,
+          ink: INK.BLUE,
         });
     }
   }

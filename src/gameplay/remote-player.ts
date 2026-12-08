@@ -1,5 +1,6 @@
 // Checked remote target/read model. Independent components own interpolation and presentation.
 import * as THREE from 'three';
+import { ONLINE_PLAYER_MAX_HP } from '../domain/player-health.js';
 import type { RemoteServices, RemoteDamageTarget } from './remote/services.js';
 import type {
   CharacterAppearance,
@@ -74,8 +75,8 @@ export class RemotePlayer {
   idleSince = 0;
   untouched = false;
   away = false;
-  hp = 100;
-  maxHp = 100;
+  maxHp: number = ONLINE_PLAYER_MAX_HP;
+  hp = this.maxHp;
   speed = 0;
   weaponIndex = 0;
   readonly body = {
