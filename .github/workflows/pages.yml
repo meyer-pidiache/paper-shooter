@@ -11,7 +11,9 @@ concurrency:
 
 jobs:
   build:
+    name: Build Pages artifact
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pages: read
@@ -41,7 +43,9 @@ jobs:
           path: dist
 
   deploy:
+    name: Deploy Pages site
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: build
     permissions:
       pages: write

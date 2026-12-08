@@ -3,32 +3,196 @@ name: Security Scan
 on:
   workflow_dispatch:
     inputs:
-      base:
-        description: Base branch or commit to diff against (e.g. origin/main or a SHA)
+      scan:
+        description: Scan scope
         required: true
+        default: diff
+        type: choice
+        options:
+          - diff
+          - full
+      base:
+        description: Base branch or commit for a diff scan (ignored by a full scan)
+        required: false
         default: origin/main
         type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   # Keep STRIX_VERSION and STRIX_SHA256 in sync when upgrading.
   STRIX_VERSION: 1.7.1
   STRIX_SHA256: c8e836251578baa228afe9e65f4a901ef6ae1116c444f8f0a67f7ae7898c480f
+  STRIX_FAIL_ON: ${{ vars.STRIX_FAIL_ON || 'high' }}
+  STRIX_MAX_BUDGET: ${{ vars.STRIX_MAX_BUDGET || '10' }}
+  SCAN_KIND: ${{ inputs.scan || 'diff' }}
+  DIFF_BASE: ${{ inputs.base || 'origin/main' }}
 
 jobs:
   strix-scan:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    name: Strix ${{ inputs.scan || 'diff' }} scan
     outputs:
       report-uploaded: ${{ steps.upload_report.outputs.artifact-id != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve scan scope
+        id: scope
+        run: |
+          set -euo pipefail
+
+          default_branch="${{ github.event.repository.default_branch }}"
+          if [ "$SCAN_KIND" = "full" ]; then
+            if [ "${GITHUB_REF_NAME}" != "$default_branch" ]; then
+              echo "::error title=Full scan runs from $default_branch::Select '$default_branch' in the 'Use workflow from' dropdown, or run a diff scan instead."
+              exit 1
+            fi
+            {
+              echo "scope=full"
+              echo "should_run=true"
+              echo "scope-label=Full codebase on $default_branch"
+            } >> "$GITHUB_OUTPUT"
+            echo "Resolved a full-codebase scan on $default_branch."
+            exit 0
+          fi
+
+          if [ "$SCAN_KIND" != "diff" ]; then
+            echo "::error title=Unknown scan scope::Expected 'diff' or 'full', got '$SCAN_KIND'."
+            exit 1
+          fi
+          if [ -z "$DIFF_BASE" ]; then
+            echo "::error title=Missing diff base::Set the 'base' input (for example, origin/main)."
+            exit 1
+          fi
+          if ! git rev-parse --verify --quiet "${DIFF_BASE}^{commit}" > /dev/null; then
+            echo "::error title=Unknown diff base::'$DIFF_BASE' is not a fetched branch or commit. Use a ref such as origin/main."
+            exit 1
+          fi
+          if ! merge_base="$(git merge-base "$DIFF_BASE" HEAD 2> "$RUNNER_TEMP/merge-base.err")"; then
+            echo "::error title=Cannot compare with $DIFF_BASE::$(cat "$RUNNER_TEMP/merge-base.err")"
+            exit 1
+          fi
+
+          changed="$(git diff --name-only --diff-filter=d "$merge_base"...HEAD)"
+          if [ -z "$changed" ]; then
+            {
+              echo "scope=diff"
+              echo "should_run=false"
+              echo "scope-label=Diff against $DIFF_BASE (no changes)"
+            } >> "$GITHUB_OUTPUT"
+            echo "::notice title=Strix scan skipped::No analyzable changes between '$DIFF_BASE' and HEAD. Run the full scan from '$default_branch' to cover the whole codebase."
+            {
+              echo "### Strix scan skipped"
+              echo ""
+              echo "No analyzable changes between \`$DIFF_BASE\` and \`HEAD\`."
+              echo "Run this workflow again with **Scan scope: full** from \`$default_branch\` to scan the whole codebase."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          {
+            echo "scope=diff"
+            echo "should_run=true"
+            echo "scope-label=Diff against $DIFF_BASE"
+          } >> "$GITHUB_OUTPUT"
+          changed_count="$(printf '%s\n' "$changed" | wc -l | tr -d ' ')"
+          echo "Resolved a diff scan against $DIFF_BASE with $changed_count changed file(s)."
+          {
+            echo "### Strix diff scope"
+            echo ""
+            echo "Base: \`$DIFF_BASE\`"
+            echo ""
+            echo "$changed_count changed file(s):"
+            echo ""
+            echo '```'
+            printf '%s\n' "$changed" | head -50
+            if [ "$changed_count" -gt 50 ]; then
+              echo "... ($((changed_count - 50)) more)"
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check Strix configuration
+        if: steps.scope.outputs.should_run == 'true'
+        env:
+          LLM_API_BASE: ${{ vars.OMNIROUTE_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.OMNIROUTE_API_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${LLM_API_BASE:-}" ]; then
+            echo "::error title=Missing OMNIROUTE_BASE_URL::Set the repository variable to the HTTPS OpenAI-compatible base URL."
+            exit 1
+          fi
+          case "$LLM_API_BASE" in
+            https://*) ;;
+            *)
+              echo "::error title=Invalid OMNIROUTE_BASE_URL::Use an HTTPS OpenAI-compatible base URL, such as https://router.example/v1."
+              exit 1
+              ;;
+          esac
+          if [ -z "${LLM_API_KEY:-}" ]; then
+            echo "::error title=Missing OMNIROUTE_API_KEY::Set the repository secret used as the bearer token."
+            exit 1
+          fi
+
+          fail_on="$(printf '%s' "$STRIX_FAIL_ON" | tr '[:upper:]' '[:lower:]')"
+          case "$fail_on" in
+            critical | high | medium | low | info) ;;
+            *)
+              echo "::error title=Invalid STRIX_FAIL_ON::Use critical, high, medium, low or info; defaulting to high is not possible for '$STRIX_FAIL_ON'."
+              exit 1
+              ;;
+          esac
+
+          budget="$STRIX_MAX_BUDGET"
+          if ! [[ "$budget" =~ ^[0-9]+([.][0-9]+)?$ ]] ||
+            ! awk -v budget="$budget" 'BEGIN { exit !(budget > 0) }'; then
+            echo "::error title=Invalid STRIX_MAX_BUDGET::Use a finite number of USD greater than 0."
+            exit 1
+          fi
+
+          {
+            echo "STRIX_FAIL_ON=$fail_on"
+            echo "STRIX_MAX_BUDGET=$budget"
+          } >> "$GITHUB_ENV"
+
+          models_url="${LLM_API_BASE%/}/models"
+          models_body="$RUNNER_TEMP/models.json"
+          curl_error="$RUNNER_TEMP/models.err"
+          http_code="$(curl -sS --proto '=https' --tlsv1.2 --retry 3 --retry-all-errors \
+            --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer $LLM_API_KEY" \
+            -o "$models_body" -w '%{http_code}' "$models_url" 2> "$curl_error" || true)"
+          if [ "$http_code" != "200" ]; then
+            echo "::error title=LLM endpoint check failed::GET $models_url returned HTTP ${http_code:-no response}. Check OMNIROUTE_BASE_URL and OMNIROUTE_API_KEY."
+            if [ -s "$curl_error" ]; then
+              echo "curl: $(cat "$curl_error")"
+            fi
+            if [ -s "$models_body" ]; then
+              head -c 500 "$models_body"
+              echo
+            fi
+            exit 1
+          fi
+          echo "LLM endpoint is reachable; fail-on is '$fail_on' with a $budget USD budget."
 
       - name: Install Strix
+        if: steps.scope.outputs.should_run == 'true'
         run: |
+          set -euo pipefail
           archive="strix-$STRIX_VERSION-linux-x86_64"
-          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 \
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-all-errors \
             -o "$RUNNER_TEMP/$archive.tar.gz" \
             "https://github.com/usestrix/strix/releases/download/v$STRIX_VERSION/$archive.tar.gz"
           echo "$STRIX_SHA256  $RUNNER_TEMP/$archive.tar.gz" | sha256sum --check --strict -
@@ -37,43 +201,109 @@ jobs:
           install -m 0755 "$RUNNER_TEMP/strix/$archive" "$RUNNER_TEMP/strix/bin/strix"
           echo "$RUNNER_TEMP/strix/bin" >> "$GITHUB_PATH"
 
-      - name: Run Security Scan
+      - name: Run Strix scan
+        id: scan
+        if: steps.scope.outputs.should_run == 'true'
         env:
           STRIX_LLM: auto
           LLM_API_BASE: ${{ vars.OMNIROUTE_BASE_URL }}
           LLM_API_KEY: ${{ secrets.OMNIROUTE_API_KEY }}
-          STRIX_DIFF_BASE: ${{ inputs.base || format('origin/{0}', github.base_ref) }}
-        run: strix -n -t ./ --scan-mode quick --diff-base "$STRIX_DIFF_BASE"
+          SCOPE_KIND: ${{ steps.scope.outputs.scope }}
+          SCOPE_LABEL: ${{ steps.scope.outputs.scope-label }}
+        run: |
+          set -euo pipefail
+
+          args=(strix -n -t ./ --scan-mode quick --fail-on "$STRIX_FAIL_ON" --max-budget "$STRIX_MAX_BUDGET")
+          if [ "$SCOPE_KIND" = "full" ]; then
+            args+=(--scope-mode full)
+          else
+            args+=(--scope-mode diff --diff-base "$DIFF_BASE")
+          fi
+
+          printf 'Running:'
+          printf ' %q' "${args[@]}"
+          printf '\n'
+
+          set +e
+          "${args[@]}"
+          exit_code=$?
+          set -e
+          echo "exit-code=$exit_code" >> "$GITHUB_OUTPUT"
+
+          run_dir="$(find strix_runs -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
+          if [ -n "$run_dir" ]; then
+            run_dir="${run_dir%/}"
+          fi
+          run_status="missing"
+          findings="unknown"
+          if [ -n "$run_dir" ] && [ -f "$run_dir/run.json" ]; then
+            run_status="$(jq -r '.status // "unknown"' "$run_dir/run.json" 2> /dev/null || echo unreadable)"
+          fi
+          if [ -n "$run_dir" ] && [ -f "$run_dir/vulnerabilities.json" ]; then
+            findings="$(jq 'if type == "array" then length else 0 end' "$run_dir/vulnerabilities.json" 2> /dev/null || echo unreadable)"
+          fi
+
+          {
+            echo "### Strix scan result"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Scope | $SCOPE_LABEL |"
+            echo "| Exit code | $exit_code |"
+            echo "| Run status | $run_status |"
+            echo "| Findings (all severities) | $findings |"
+            echo ""
+            if [ -n "$run_dir" ] && [ -f "$run_dir/vulnerabilities.json" ]; then
+              echo "| Severity | Count |"
+              echo "| --- | ---: |"
+              jq -r 'group_by((.severity // "unknown") | ascii_downcase) | .[] | "| \(.[0].severity // "unknown") | \(length) |"' "$run_dir/vulnerabilities.json" 2> /dev/null || true
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$exit_code" -ne 0 ] && [ "$exit_code" -ne 2 ]; then
+            echo "::error title=Strix scan failed::Strix exited $exit_code. This indicates a setup, scanner, provider or configuration failure, not a finding-threshold result."
+            exit 1
+          fi
+          if [ "$run_status" != "completed" ]; then
+            echo "::error title=Strix scan incomplete::The latest run status is '$run_status', not 'completed'. Treat this as a scanner or provider failure, not a pass or a findings gate."
+            exit 1
+          fi
+          if [ "$exit_code" -eq 2 ]; then
+            echo "::error title=Strix findings at or above $STRIX_FAIL_ON::$findings finding(s) were reported, and at least one meets the configured threshold. Lower-severity findings remain in the strix-report artifact."
+            exit 2
+          fi
+          echo "Strix scan completed with no findings at or above $STRIX_FAIL_ON."
 
       - name: Upload Strix report
         id: upload_report
-        if: always()
-        uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.should_run == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: strix-report
           path: strix_runs/
-          if-no-files-found: ignore
+          if-no-files-found: warn
           retention-days: 14
 
   upload-sarif:
+    name: Upload SARIF to Code Scanning
     needs: strix-scan
     if: >-
       always() &&
+      needs.strix-scan.result != 'cancelled' &&
       needs.strix-scan.outputs.report-uploaded == 'true' &&
       vars.STRIX_SARIF_UPLOAD == 'true'
     permissions:
       contents: read
       security-events: write
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: strix-report
           path: strix_runs
 
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           sarif_file: strix_runs/
           category: strix

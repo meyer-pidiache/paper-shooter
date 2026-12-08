@@ -106,7 +106,9 @@ Chromium and container checks. The SonarCloud workflow generates LCOV before sca
 Same-repository PRs require the configured
 `SONAR_TOKEN` repository secret. External fork PRs skip that secret-bearing analysis.
 
-See [security scanning](docs/security-scanning.md) for workflow details and limitations.
+See [automation workflows](docs/workflows.md) for triggers, permissions and required checks, and
+[security scanning](docs/security-scanning.md) for the manual Strix diff/full scans and their
+failure states.
 
 Protect `main` with pull requests, linear history and required checks. Repository protection rules
 are GitHub settings; committing workflow files alone does not enable them. Do not bypass a failed

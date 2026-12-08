@@ -154,6 +154,8 @@ runtime composition remain JavaScript during the documented incremental migratio
 
 Run `pnpm check` for architecture, types, lint, tests and builds; `pnpm test:coverage` writes LCOV for
 SonarCloud. CI also checks formatting, Chromium gameplay smoke tests and all container targets.
+[Automation workflows](docs/workflows.md) lists each workflow's triggers, permissions and required
+checks; [security scanning](docs/security-scanning.md) documents the manual Strix scans.
 
 ## License and attribution
 
