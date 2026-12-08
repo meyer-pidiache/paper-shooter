@@ -141,3 +141,19 @@ it('caps host arena replenishment and resolves new level spawn points after repl
   app.pickups.updateArenaPickups(0);
   expect(state.pickups[0].mesh.position).toEqual(new Vector3(-100, 2.6, -100));
 });
+
+it('builds and collects jungle coconut health pickups cleanly', () => {
+  fixture = applicationFixture('jungle');
+  const { app, player, hud, resources, state } = fixture;
+  player.hp = 50;
+  const pos = player.center.clone().add(new Vector3(0, -0.6, 0));
+  const kill = vi.spyOn(hud, 'kill');
+  const resourcesBefore = resources.resourceCount;
+  const coconut = app.pickups.spawnPickup('health', pos);
+  expect(coconut.mesh.children.length).toBe(4);
+  app.pickups.updatePickups(0);
+  expect(state.pickups).not.toContain(coconut);
+  expect(player.hp).toBe(85);
+  expect(kill).toHaveBeenLastCalledWith('COCONUT · +35 HP', 0);
+  expect(resources.resourceCount).toBe(resourcesBefore);
+});

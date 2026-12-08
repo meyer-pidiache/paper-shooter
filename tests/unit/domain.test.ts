@@ -36,10 +36,12 @@ describe('game rules', () => {
     expect(lobbyCount(100)).toBe(10);
     expect(lobbyCount(-5)).toBe(0);
   });
-  it('normalizes known maps without losing Mexico', () => {
+  it('normalizes known maps without losing Mexico or Jungle', () => {
     expect(knownMap('mexico')).toBe('mexico');
+    expect(knownMap('jungle')).toBe('jungle');
     expect(knownMap('unknown')).toBe('district');
     expect(mapName('mexico')).toBe('PAPER MEXICO');
+    expect(mapName('jungle')).toBe('PAPER JUNGLE');
     expect(mapName(null)).toBe('PAPER DISTRICT');
   });
   it('formats the match clock and caps combo bonuses', () => {

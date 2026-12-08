@@ -166,4 +166,34 @@ describe('procedural audio', () => {
     audio.dispose();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('plays the jungle theme with finite schedules and cleans up its timer', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('AudioContext', AudioContextModel);
+    const audio = new Sfx();
+    audio.init();
+    const ctx = audio.ctx;
+    audio.setTune('jungle');
+    audio.musicOn(true);
+    audio.setIntensity(1);
+    expect(audio.musicPlaying).toBe(true);
+    for (let time = 0; time < 80; time += 0.5) {
+      ctx.currentTime += 0.5;
+      audio.music.tick();
+    }
+    vi.advanceTimersByTime(100);
+    audio.musicOn(false);
+    expect(audio.musicPlaying).toBe(false);
+    expect(ctx.nodes.filter((node) => node.kind === 'oscillator').length).toBeGreaterThan(50);
+    expect(
+      ctx.parameters.every(({ value, time }) => Number.isFinite(value) && Number.isFinite(time)),
+    ).toBe(true);
+    expect(
+      ctx.nodes
+        .filter((node) => node.started !== undefined)
+        .every((node) => node.stopped >= node.started),
+    ).toBe(true);
+    audio.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

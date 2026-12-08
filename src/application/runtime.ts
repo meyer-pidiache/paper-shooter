@@ -309,12 +309,12 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     state.level = buildLevel(R.scene, world, key, { arena });
     for (const mesh of state.level.meshes) resources.track(mesh);
     state.nav = new NavGrid(world, state.level.bounds, 1).build();
-    audio.setTune(key === 'mexico' ? 'mexico' : 'district');
+    audio.setTune(key);
   }
   const setArena = (arena: boolean) =>
     setLevel(knownMap(net.active ? lobby.map || state.mapKey : state.mapKey), arena);
   const applySettings = () => userSettings.applyLook();
-  audio.setTune(state.mapKey === 'mexico' ? 'mexico' : 'district');
+  audio.setTune(state.mapKey);
   resources.track(R.scene);
   return {
     resources,

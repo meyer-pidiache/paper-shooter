@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import baseline from '../fixtures/maps-baseline.json';
 import { Mesh, Raycaster, Scene, ShaderMaterial, Vector3, type BufferGeometry } from 'three';
 import { makeBody, World } from '../../src/engine/physics.js';
+import { NavGrid } from '../../src/engine/navigation.js';
 import { buildLevel, LEVELS } from '../../src/maps/index.js';
 import { INK } from '../../src/shared/ink.js';
 import { levelFingerprint, seededRandom } from '../support/level-fingerprint';
@@ -18,8 +19,8 @@ describe('recorded map output', () => {
     }
   }
 
-  it('offers both existing maps', () => {
-    expect(LEVELS.map((level) => level.key)).toEqual(['district', 'mexico']);
+  it('offers District, Mexico and Jungle', () => {
+    expect(LEVELS.map((level) => level.key)).toEqual(['district', 'mexico', 'jungle']);
   });
 });
 
@@ -118,6 +119,54 @@ it('keeps District multiplayer spawn points clear of geometry and inside the sha
     expect(point.z).toBeGreaterThan(level.bounds.minZ);
     expect(point.z).toBeLessThan(level.bounds.maxZ);
     expect(world.overlapsBody(body)).toBe(false);
+  }
+});
+
+describe('Paper Jungle map', () => {
+  for (const arena of [false, true]) {
+    it(`builds grounded spawns, navigation, movers and breakables in ${arena ? 'arena' : 'solo'}`, () => {
+      const world = new World();
+      const level = buildLevel(new Scene(), world, 'jungle', { arena });
+      expect(level.key).toBe('jungle');
+      expect(level.spawns.length).toBeGreaterThanOrEqual(8);
+      expect(level.arenaSpawns.length).toBeGreaterThanOrEqual(8);
+      expect(level.pickups.length).toBeGreaterThanOrEqual(8);
+      expect(level.snipers.length).toBeGreaterThanOrEqual(4);
+      expect(level.rings.length).toBeGreaterThan(0);
+      expect(level.grappleMovers.length).toBeGreaterThan(0);
+
+      for (const point of [level.playerStart, ...level.spawns, ...level.arenaSpawns]) {
+        const body = makeBody(point.clone(), 0.35, 1.75, 0.55);
+        expect(world.overlapsBody(body)).toBe(false);
+        const floor = world.groundBelow(point.x, point.y + 0.6, point.z, 5);
+        expect(Math.abs(floor - point.y)).toBeLessThan(0.06);
+      }
+
+      for (const point of [...level.pickups, ...level.snipers]) {
+        const floor = world.groundBelow(point.x, point.y + 0.6, point.z, 5);
+        expect(Math.abs(floor - point.y)).toBeLessThan(0.06);
+      }
+
+      const nav = new NavGrid(world, level.bounds, 1).build();
+      expect(nav.nodes.length).toBeGreaterThan(500);
+      const path = nav.findPath(level.spawns[0], level.playerStart);
+      expect(path).not.toBeNull();
+      expect(path!.length).toBeGreaterThan(2);
+
+      for (const item of level.animated) item.update(1.5);
+      for (const mover of level.grappleMovers) {
+        expect(Number.isFinite(mover.mesh.position.x)).toBe(true);
+        expect(Number.isFinite(mover.mesh.position.y)).toBe(true);
+        expect(Number.isFinite(mover.mesh.position.z)).toBe(true);
+      }
+
+      const kinds = new Set(level.breakables.map((prop) => prop.kind));
+      expect(kinds).toEqual(new Set(['urn', 'crate', 'bamboo', 'totem']));
+      for (const prop of level.breakables) {
+        expect(prop.alive).toBe(true);
+        expect(prop.box.data.breakable).toBe(prop);
+      }
+    });
   }
 });
 

@@ -18,16 +18,19 @@ export interface PickupFeedbackPorts {
     ): void;
   };
 }
+const HEALTH_LABELS: Record<MapKey, string> = {
+  district: '+35 HP',
+  mexico: 'TACO · +35 HP',
+  jungle: 'COCONUT · +35 HP',
+};
+
 export function presentPickup(
   ports: PickupFeedbackPorts,
   kind: PickupKind,
   map: MapKey,
   point: THREE.Vector3,
 ) {
-  ports.hud.kill(
-    kind === 'ammo' ? '+AMMO · +GRENADE' : map === 'mexico' ? 'TACO · +35 HP' : '+35 HP',
-    0,
-  );
+  ports.hud.kill(kind === 'ammo' ? '+AMMO · +GRENADE' : HEALTH_LABELS[map], 0);
   ports.audio.pickup();
   ports.effects.strokeBurst(point, kind === 'ammo' ? INK.BLUE : INK.GREEN, 12, 4, { life: 0.3 });
 }
@@ -66,6 +69,31 @@ export class PickupModels {
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 0.14), pmat.cap);
       m.position.y = 0.1;
       g.add(m);
+    } else if (map === 'jungle') {
+      const shell = new THREE.SphereGeometry(
+        0.32,
+        10,
+        8,
+        0,
+        Math.PI * 2,
+        Math.PI * 0.22,
+        Math.PI * 0.78,
+      );
+      g.add(new THREE.Mesh(shell, pmat.cap));
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.21, 0.04, 6, 12).rotateX(Math.PI / 2),
+        pmat.shell,
+      );
+      rim.position.y = 0.24;
+      g.add(rim);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.14), pmat.health);
+      leaf.position.set(0.14, 0.28, 0);
+      leaf.rotation.z = -0.35;
+      g.add(leaf);
+      const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 6), pmat.shell);
+      straw.position.set(-0.08, 0.36, 0);
+      straw.rotation.z = 0.25;
+      g.add(straw);
     } else {
       g.add(
         new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.2, 0.2), pmat.health),

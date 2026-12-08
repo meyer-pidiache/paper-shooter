@@ -28,6 +28,8 @@ export interface PropEffects {
   bloodPool(point: Vector3, size: number, ink: number): void;
   smoke(point: Vector3, direction: Vector3, count: number): void;
 }
+const HEAVY_PROPS = new Set(['barrel', 'crate', 'cactus', 'totem', 'bamboo']);
+
 /** Owns prop fragment transfer and visual/sound recipes; it cannot change health or award loot. */
 export class PropFeedback {
   private readonly up = new Vector3(0, 1, 0);
@@ -80,9 +82,6 @@ export class PropFeedback {
     }
   }
   finish(prop: PropVisual) {
-    this.audio.smash(
-      prop.pos,
-      prop.kind === 'barrel' || prop.kind === 'crate' || prop.kind === 'cactus',
-    );
+    this.audio.smash(prop.pos, HEAVY_PROPS.has(prop.kind));
   }
 }

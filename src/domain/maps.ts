@@ -1,6 +1,11 @@
 export const LEVELS = [
   { key: 'district', name: 'PAPER DISTRICT', blurb: 'streets, rooftops and fire escapes' },
   { key: 'mexico', name: 'PAPER MEXICO', blurb: 'a sun-baked plaza · piñatas, tacos and mariachi' },
+  {
+    key: 'jungle',
+    name: 'PAPER JUNGLE',
+    blurb: 'overgrown temple · canopy bridges, ruins and vines',
+  },
 ] as const;
 
 export type MapKey = (typeof LEVELS)[number]['key'];

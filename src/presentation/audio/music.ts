@@ -1,6 +1,6 @@
 import { clamp } from '../../engine/math.js';
 import type { AudioOutputPort } from './contracts.js';
-import { SONG, MEXICO } from './scores.js';
+import { SONG, MEXICO, JUNGLE } from './scores.js';
 import {
   districtLead,
   districtBass,
@@ -9,6 +9,7 @@ import {
   districtDrums,
 } from './district-voices.js';
 import { mexicoVoices } from './mexico-voices.js';
+import { jungleVoices } from './jungle-voices.js';
 
 interface Playback {
   step: number;
@@ -60,10 +61,11 @@ export class MusicScheduler {
     const { ctx } = this.synth;
     const playback = this.playback;
     if (!ctx || !playback) return;
-    const mexico = this.tune === 'mexico';
-    const score = mexico ? MEXICO : SONG;
-    const divisions = mexico ? 12 : 16;
-    const step = 60 / (mexico ? MEXICO.bpm : 156) / 4;
+    const tune = this.tune === 'mexico' || this.tune === 'jungle' ? this.tune : 'district';
+    const score = tune === 'mexico' ? MEXICO : tune === 'jungle' ? JUNGLE : SONG;
+    const divisions = tune === 'mexico' ? 12 : 16;
+    const bpm = tune === 'mexico' ? MEXICO.bpm : tune === 'jungle' ? JUNGLE.bpm : 156;
+    const step = 60 / bpm / 4;
     // Throttled tabs skip missed notes instead of replaying an unbounded backlog.
     if (playback.next < ctx.currentTime - 0.8) playback.next = ctx.currentTime + 0.05;
     while (playback.next < ctx.currentTime + 0.7) {
@@ -80,7 +82,8 @@ export class MusicScheduler {
         out: playback.output,
         intensity: this.intensity,
       };
-      if (mexico) mexicoVoices(this.synth, frame);
+      if (tune === 'mexico') mexicoVoices(this.synth, frame);
+      else if (tune === 'jungle') jungleVoices(this.synth, frame);
       else {
         const district = {
           ...frame,

@@ -5,7 +5,7 @@ import { outsideArena, wrapArenaPlayer } from '../../src/gameplay/player/arena-w
 import { RemoteInterpolation } from '../../src/gameplay/remote/interpolation.js';
 import { buildLevel } from '../../src/maps/index.js';
 
-it.each(['district', 'mexico'] as const)(
+it.each(['district', 'mexico', 'jungle'] as const)(
   'finds a grounded landing after crossing each %s edge and corner',
   (map) => {
     const world = new World();

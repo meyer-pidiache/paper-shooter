@@ -297,3 +297,24 @@ test('filled controls stay legible in both themes and Nerd Stats sit under the s
     await expect(page.locator(selector)).toHaveCSS('mix-blend-mode', 'normal');
   }
 });
+
+test('a static deployment selects and starts Jungle without errors', async ({ page }) => {
+  const errors = [];
+  const apiRequests = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/')) apiRequests.push(request.url());
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'PAPER SHOOTER', exact: true })).toBeVisible();
+  await page.locator('[data-map="jungle"]').click();
+  await page.locator('#soloBtn').click();
+  await expect
+    .poll(() => page.evaluate(() => window.__game.inspect()))
+    .toMatchObject({ state: 'play', map: 'jungle', wave: 1, hp: 120 });
+  await page.keyboard.down('Digit2');
+  await expect.poll(() => page.evaluate(() => window.__game.inspect().weapon)).toBe('shotgun');
+  await page.keyboard.up('Digit2');
+  expect(errors).toEqual([]);
+  expect(apiRequests).toEqual([]);
+});
