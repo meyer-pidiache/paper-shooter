@@ -239,8 +239,11 @@ export class Player {
     this.locomotion.sprinting = false;
     this.locomotion.crouching = false;
     this.locomotion.sliding = false;
+    this.locomotion.aiming = false;
+    this.equipment.firing = false;
     this.body.height = STAND_H;
     if ('cancelGuard' in this.weapon) this.weapon.cancelGuard?.();
+    this.equipment.clearSights();
   }
   tryDeflect(projectile: DeflectedProjectile) {
     return this.combat.tryDeflect(projectile);
@@ -423,6 +426,11 @@ export class Player {
       this.dashLock,
       this.grenadePose,
     );
+    // a grenade stepped above can knock the player down before weapons read input
+    if (this.knockdownState.active) {
+      this._presentKnockdown(dt);
+      return;
+    }
     this._updateWeaponInput(dt, motion.sprinting, motion.aiming, speed);
   }
 
@@ -431,8 +439,19 @@ export class Player {
     this.locomotion.fall(dt);
     if (this.locomotion.recoverArena()) this.knockdownState.reset();
     this.grenadeSystem.update(dt);
+    this._presentKnockdown(dt);
+  }
+
+  _presentKnockdown(dt: number) {
     this._updateCamera(dt);
-    this.weapon.animate(dt, this._weaponState(false, false, 0));
+    this.weapon.animate(dt, this._downedWeaponFrame());
+  }
+
+  _downedWeaponFrame() {
+    const frame = this._weaponState(false, false, 0);
+    frame.fire = frame.firePressed = frame.reloadPressed = frame.meleePressed = false;
+    frame.aim = false;
+    return frame;
   }
 
   _updateDead(dt: number) {

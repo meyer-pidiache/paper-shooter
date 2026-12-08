@@ -35,11 +35,13 @@ A new knockdown message would duplicate authority already carried by snapshots a
 issues. Applying remote knockdowns as physics impulses would conflict with owner-authoritative
 replicas. A general status-effect framework would be broader than the single current effect.
 
-The timer adds one pure module and one flag bit. Clients predating the bit ignore it; this fork
-deploys client and server artifacts together. Chained explosions are limited by the immunity
-window rather than diminishing returns.
+The timer adds one pure module and one flag bit. Clients predating the bit do not ignore it: the
+validator rejected flags above 4095, so an alive knocked-down player (flags of at least 4160) makes
+those peers reject the whole snapshot. Deploying client and server artifacts together does not
+update already-open browsers, so peers must reload onto the same client version. Chained explosions
+are limited by the immunity window rather than diminishing returns.
 
-The coordinator grows to 494 physical / 480 code lines with a 110-line constructor. This extends
+The coordinator grows to 513 physical / 496 code lines with a 110-line constructor. This extends
 the composition exception in [ADR 0010](0010-player-state-ownership.md) to the new knockdown
 gate and forwarding methods; no movement, damage or timer calculation moves into the facade, and
 no additional state owner is introduced. `pnpm review:structure` stays advisory and keeps the

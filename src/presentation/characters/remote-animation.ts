@@ -66,7 +66,6 @@ export class RemoteAnimation {
       }
       return;
     }
-    rig.root.rotation.x = damp(rig.root.rotation.x, 0, 8, dt);
     if (rig.face) {
       rig.face.eyes.visible = true;
       rig.face.xeyes.visible = false;
@@ -76,6 +75,7 @@ export class RemoteAnimation {
       this.faceLocal(rig, frame);
       return;
     }
+    rig.root.rotation.x = damp(rig.root.rotation.x, 0, 8, dt);
     J.legL.rotation.x = s * 0.9 * w;
     J.legR.rotation.x = -s * 0.9 * w;
     J.shinL.rotation.x = Math.max(0, c) * 1.1 * w;
@@ -116,6 +116,7 @@ export class RemoteAnimation {
   }
   private poseKnockdown(rig: RemoteAnimationRig, dt: number) {
     const J = rig.joints;
+    // only the knockdown pose owns root pitch here; standing recovery runs after its early return
     rig.root.rotation.x = damp(rig.root.rotation.x, 0.55, 8, dt);
     J.hips.position.y = damp(J.hips.position.y, 0.32, 10, dt);
     J.torso.rotation.x = damp(J.torso.rotation.x, 0.6, 10, dt);

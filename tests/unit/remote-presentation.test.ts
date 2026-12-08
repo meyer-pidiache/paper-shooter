@@ -76,6 +76,28 @@ it('owns remote guard, airborne and slumped poses while leaving the borrowed fra
   }
 });
 
+it('lets the knockdown pose own the root pitch and recovers to standing afterwards', () => {
+  const resources = new SceneResources();
+  const model = buildHumanoid(new MeshBasicMaterial(), new MeshBasicMaterial(), {
+    weapon: 'rifle',
+    scale: 1,
+  });
+  resources.track(model.root);
+  try {
+    const rig = { root: model.root, joints: model.J, face: model.face, tag: new Group() };
+    const frame = remoteAnimationFrame(new Vector3(), new Vector3());
+    frame.knockedDown = true;
+    const animation = new RemoteAnimation();
+    for (let i = 0; i < 60; i++) animation.update(frame, rig, 1 / 60);
+    expect(model.root.rotation.x).toBeCloseTo(0.55, 2);
+    frame.knockedDown = false;
+    for (let i = 0; i < 60; i++) animation.update(frame, rig, 1 / 60);
+    expect(model.root.rotation.x).toBeCloseTo(0, 2);
+  } finally {
+    resources.dispose();
+  }
+});
+
 it('uses the latest snapshot to mount the weapon and raise or lower it while aiming', () => {
   const scene = new Scene();
   const resources = new SceneResources();

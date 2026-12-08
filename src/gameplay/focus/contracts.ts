@@ -34,6 +34,7 @@ export interface FocusMotionPlayer {
 }
 export interface FocusPlayer extends FocusMotionPlayer {
   readonly alive: boolean;
+  readonly knockedDown: boolean;
   readonly forward: Vector3;
   readonly maxHp: number;
   hp: number;

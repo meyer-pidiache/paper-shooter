@@ -114,6 +114,11 @@ export class FocusController<T extends FocusTarget> {
   updateFocus(dt: number) {
     const { state, player, input, marker } = this.ports;
     if (!state.active) return;
+    // a blast cancels the dash and the armed window until the player gets up
+    if (player.knockedDown) {
+      this.endFocus();
+      return;
+    }
     if (state.dash) {
       this.updateFocusDash(dt);
       return;

@@ -64,6 +64,9 @@ export class Equipment<W extends EquippableWeapon = EquippableWeapon> {
   addAmmo(fraction: number) {
     for (const weapon of this.weapons) weapon.addAmmoFraction?.(fraction);
   }
+  clearSights() {
+    this.feedback.sights(false, false);
+  }
   frame(input: EquipmentInput, pose: WeaponPose): WeaponFrame {
     return {
       fire: input.down('fire'),
