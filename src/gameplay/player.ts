@@ -438,6 +438,8 @@ export class Player {
     this.view.look(this.services.input.look, false, false);
     this.locomotion.fall(dt);
     if (this.locomotion.recoverArena()) this.knockdownState.reset();
+    // recovery can relocate the body; grenade blasts must test the current center
+    this.view.refreshCenter();
     this.grenadeSystem.update(dt);
     this._presentKnockdown(dt);
   }

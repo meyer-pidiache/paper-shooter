@@ -113,6 +113,11 @@ export class FirstPersonView {
       c.updateProjectionMatrix();
     }
   }
+  /** Recompute the body center independently of camera damping, e.g. after arena recovery. */
+  refreshCenter() {
+    const b = this.body;
+    this.center.set(b.pos.x, b.pos.y + b.height * 0.55, b.pos.z);
+  }
   updateStride(dt: number, sprinting: boolean, sliding: boolean) {
     const b = this.body;
     const hs2 = Math.hypot(b.vel.x, b.vel.z);
@@ -148,7 +153,7 @@ export class FirstPersonView {
     const bobY = Math.abs(Math.sin(this.bobPhase)) * 0.03 * this.bobAmt,
       bobX = Math.cos(this.bobPhase * 0.5) * 0.018 * this.bobAmt;
     this.eye.set(b.pos.x, b.pos.y + this.eyeH + this.landDip.value * 0.07 + bobY, b.pos.z);
-    this.center.set(b.pos.x, b.pos.y + b.height * 0.55, b.pos.z);
+    this.refreshCenter();
     cam.position
       .copy(this.eye)
       .addScaledVector(this.right, bobX + (Math.random() - 0.5) * shk * 0.07);
