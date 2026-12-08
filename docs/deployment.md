@@ -9,7 +9,7 @@ Cloudflare Tunnel is optional ingress; Cloudflare TURN is a separate optional cr
 | Any static HTTPS host/CDN | `dist/`                                      | Static host only                                          | External endpoint, or none |
 | GitHub Pages              | `dist/`                                      | GitHub Actions and Pages                                  | External endpoint, or none |
 | Vercel frontend and API   | `dist/` and `api/*.ts` functions             | CDN and serverless Node functions                         | Same origin                |
-| Vercel API only           | `api/*.ts` functions; empty `dist/`          | Serverless Node functions                                 | Separate from frontend     |
+| Vercel API only           | `api/*.ts` functions; placeholder `dist/`    | Serverless Node functions                                 | Separate from frontend     |
 | VPS without containers    | `dist/`, optionally `dist-server/server.mjs` | Existing web server, optionally Node                      | Same origin or separate    |
 | VPS Compose               | Docker `app` target                          | One nonroot Node container serving files and optional API | Same origin                |
 | Static container          | Docker `static` target                       | Nonroot nginx, no Node                                    | External endpoint, or none |
@@ -144,9 +144,10 @@ namespace by scoping the override to Production.
 ### Vercel API only
 
 Follow the [manual setup](#manual-vercel-setup) and set `PAPER_SHOOTER_VERCEL_API_ONLY=1` for each
-Vercel environment that should serve only the API. On a clean Git deployment, the build creates
-an empty `dist/` instead of building the client. Use a clean checkout for this profile, without
-leftover frontend files in `dist/`.
+Vercel environment that should serve only the API. On a clean Git deployment, the build copies a
+small API-only placeholder page into `dist/` instead of building the client. Vercel requires a
+nonempty output directory, and the placeholder keeps the site root from serving the game. Use a clean
+checkout for this profile, without leftover frontend files in `dist/`.
 
 Open `https://<your-project>.vercel.app/api/ice-servers` to verify an ICE configuration JSON
 response. The site root does not host the game. Without a TURN provider,

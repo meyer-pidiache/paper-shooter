@@ -43,10 +43,11 @@ or at an online or offline event.
 
 ## Enforcement
 
-If you already have a private way to reach a project maintainer, you may use it to report
-unacceptable behavior. Do not post conduct reports or identifying details in public issues or
-pull requests. Maintainers will review reports they receive promptly and fairly, and respect
-the privacy and security of the person reporting the incident.
+Report unacceptable behavior privately by emailing pidiache@duck.com. If you already have another
+private way to reach a project maintainer, you may use that instead. Do not post conduct reports
+or identifying details in public issues or pull requests. Maintainers will review reports they
+receive promptly and fairly, and respect the privacy and security of the person reporting the
+incident.
 
 ## Enforcement Guidelines
 

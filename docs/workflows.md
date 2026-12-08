@@ -20,8 +20,9 @@ formatting, coverage, production builds and Chromium gameplay smoke tests. It up
 validates both Compose files and builds the `app`, `static` and `development` targets.
 
 CI has read-only repository permissions. Concurrency cancels a superseded pull-request run for the
-same ref; `main` runs are not cancelled, so every merged commit completes its checks. The job
-names and matrix labels are branch-protection contexts and must stay stable.
+same ref. Each non-PR run gets its own group, so a newer `main` push cannot cancel a still-pending
+run for an earlier merged commit. The job names and matrix labels are branch-protection contexts and
+must stay stable.
 
 ## SonarCloud
 

@@ -55,8 +55,8 @@ jobs:
 
           default_branch="${{ github.event.repository.default_branch }}"
           if [ "$SCAN_KIND" = "full" ]; then
-            if [ "${GITHUB_REF_NAME}" != "$default_branch" ]; then
-              echo "::error title=Full scan runs from $default_branch::Select '$default_branch' in the 'Use workflow from' dropdown, or run a diff scan instead."
+            if [ "${GITHUB_REF}" != "refs/heads/$default_branch" ]; then
+              echo "::error title=Full scan runs from $default_branch::Select the '$default_branch' branch in the 'Use workflow from' dropdown, or run a diff scan instead."
               exit 1
             fi
             {
@@ -117,7 +117,7 @@ jobs:
             echo "$changed_count changed file(s):"
             echo ""
             echo '```'
-            printf '%s\n' "$changed" | head -50
+            printf '%s\n' "$changed" | sed -n '1,50p'
             if [ "$changed_count" -gt 50 ]; then
               echo "... ($((changed_count - 50)) more)"
             fi
@@ -233,7 +233,10 @@ jobs:
           set -e
           echo "exit-code=$exit_code" >> "$GITHUB_OUTPUT"
 
-          run_dir="$(find strix_runs -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
+          run_dir=""
+          if [ -d strix_runs ]; then
+            run_dir="$(find strix_runs -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' 2> /dev/null | sort -rn | sed -n '1p' | cut -d' ' -f2-)"
+          fi
           if [ -n "$run_dir" ]; then
             run_dir="${run_dir%/}"
           fi
