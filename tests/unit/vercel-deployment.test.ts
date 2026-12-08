@@ -131,17 +131,23 @@ test('the ignored build fails safe for frontend deployments and missing Git hist
 
 test('the ignore command maps the decision to Vercel exit codes and messages', () => {
   const messages: string[] = [];
-  const code = runVercelIgnore(
-    {
+  const code = runVercelIgnore({
+    env: {
       PAPER_SHOOTER_VERCEL_API_ONLY: '1',
-      VERCEL_GIT_PREVIOUS_SHA: 'old-revision',
-      VERCEL_GIT_COMMIT_SHA: 'new-revision',
+      VERCEL_GIT_PREVIOUS_SHA: 'HEAD',
+      VERCEL_GIT_COMMIT_SHA: 'HEAD',
     },
-    (message) => messages.push(message),
-    (_git: string, args: string[]) => (args[0] === 'diff' ? 'README.md\n' : ''),
-  );
+    log: (message) => messages.push(message),
+  });
   expect(code).toBe(0);
   expect(messages).toEqual(['API-only profile: frontend/docs-only change set; skip build.']);
+
+  const missingRevisionCode = runVercelIgnore({
+    env: { PAPER_SHOOTER_VERCEL_API_ONLY: '1' },
+    log: (message) => messages.push(message),
+  });
+  expect(missingRevisionCode).toBe(1);
+  expect(messages).toContain('API-only profile: deployment revisions are unavailable; build.');
 });
 
 test('the API-only Vercel build publishes a nonempty placeholder artifact', () => {

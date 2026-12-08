@@ -51,7 +51,7 @@ export function getVercelIgnoreDecision({
   return { skip: true, reason: 'api-inputs-unchanged' };
 }
 
-export function runVercelIgnore(env = process.env, log = console.log, runGit) {
+export function runVercelIgnore({ env = process.env, log = console.log, runGit } = {}) {
   const decision = getVercelIgnoreDecision({
     apiOnly: env.PAPER_SHOOTER_VERCEL_API_ONLY === '1',
     previous: env.VERCEL_GIT_PREVIOUS_SHA,
