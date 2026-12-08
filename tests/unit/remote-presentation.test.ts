@@ -338,6 +338,7 @@ it('rebuilds the remote chest heart at the respawn snapshot’s health', () => {
     expect(rebuiltHeart).not.toBe(previousHeart);
     expect(remote.hp).toBe(55);
     expect(rebuiltHeart.material.uniforms.uFill.value).toBe(0.5);
+    expect(previousHeart.material.uniforms.uFill.value).toBe(0);
   });
 });
 

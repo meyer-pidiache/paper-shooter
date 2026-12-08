@@ -228,6 +228,7 @@ export class RemotePlayer {
     this.tagG.visible = false;
     this.ropeView.hide();
     this.death.perform(this.animationRig, this.deathPose, dir, over);
+    this.heart = null;
     this.root = null;
   }
 
