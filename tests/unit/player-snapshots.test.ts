@@ -15,6 +15,7 @@ function source(): LocalSnapshotSource {
     _aiming: false,
     alive: false,
     parryWindow: false,
+    knockedDown: false,
     hp: 88.4,
   };
 }
@@ -45,4 +46,14 @@ it('preserves all existing flags and appends only an active grapple hook', () =>
   player.grapple.state = 'idle';
   expect(encodeLocal(player, 3)).toHaveLength(11);
   expect(encodeLocal(player, 3)[6] & 128).toBe(0);
+});
+it('replicates a knockdown without disturbing the existing flags', () => {
+  const player = source();
+  player.knockedDown = true;
+  expect(encodeLocal(player, 0)[6]).toBe(4096);
+  player.crouching = true;
+  player.alive = true;
+  expect(encodeLocal(player, 0)[6]).toBe(4096 | 1 | 64);
+  player.knockedDown = false;
+  expect(encodeLocal(player, 0)[6] & 4096).toBe(0);
 });

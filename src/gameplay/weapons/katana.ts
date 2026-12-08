@@ -56,6 +56,10 @@ export class Katana extends ViewModel {
       this.services.effects.tracer(pa, pb, INK.BLUE, 0.03 - 0.002 * i, 0.12 + i * 0.01);
     }
   }
+  cancelGuard() {
+    this.mechanics.blocking = false;
+    this.mechanics.blockTime = 0;
+  }
   get blocking() {
     return this.mechanics.blocking;
   }

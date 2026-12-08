@@ -14,6 +14,7 @@ export interface LocalSnapshotSource {
   _aiming: boolean;
   alive: boolean;
   parryWindow: boolean;
+  knockedDown: boolean;
   hp: number;
 }
 export interface LocalSnapshotFlags {
@@ -49,7 +50,8 @@ export function encodeLocal(
       (player.parryWindow ? 256 : 0) |
       (extra.idle ? 512 : 0) |
       (extra.untouched ? 1024 : 0) |
-      (extra.away ? 2048 : 0),
+      (extra.away ? 2048 : 0) |
+      (player.knockedDown ? 4096 : 0),
     Math.round(player.hp),
     +body.vel.x.toFixed(1),
     +body.vel.y.toFixed(1),

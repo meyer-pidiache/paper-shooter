@@ -5,6 +5,7 @@ export interface FirstPersonFrame {
   alive: boolean;
   crouching: boolean;
   sliding: boolean;
+  knockedDown: boolean;
   strafe: number;
   sprinting: boolean;
   aiming: boolean;
@@ -129,14 +130,19 @@ export class FirstPersonView {
   update(dt: number, frame: FirstPersonFrame) {
     const b = this.body,
       cam = this.camera;
-    const targetEye = frame.crouching ? 0.88 : 1.6;
+    const targetEye = frame.knockedDown ? 0.5 : frame.crouching ? 0.88 : 1.6;
     this.eyeH = frame.alive ? damp(this.eyeH, targetEye, 14, dt) : this.eyeH;
     this.recoilPitch.update(dt);
     this.recoilYaw.update(dt);
     this.fovKick.update(dt);
     this.landDip.update(dt);
     if (frame.alive)
-      this.roll = damp(this.roll, -frame.strafe * 0.022 + (frame.sliding ? -0.08 : 0), 9, dt);
+      this.roll = damp(
+        this.roll,
+        frame.knockedDown ? 0.3 : -frame.strafe * 0.022 + (frame.sliding ? -0.08 : 0),
+        9,
+        dt,
+      );
     const sh = this.sampleShake(dt);
     const shk = Math.min(sh, 1.2);
     const bobY = Math.abs(Math.sin(this.bobPhase)) * 0.03 * this.bobAmt,

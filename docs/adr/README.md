@@ -31,6 +31,7 @@
 | [0027](0027-checked-construction-and-adapter-capabilities.md) | Checked application construction and injectable adapter capabilities   | Accepted |
 | [0028](0028-checked-map-kit-and-stable-recipes.md)            | Checked reusable map kit with unchanged procedural recipes             | Accepted |
 | [0029](0029-independent-lobby-namespaces.md)                  | Independent Paper lobby discovery on shared signaling infrastructure   | Accepted |
+| [0030](0030-explosion-knockdown-and-replication.md)           | Explosion knockdown timer, action gating and snapshot replication      | Accepted |
 
 Each decision records context, alternatives, consequences and evidence. Revisit a decision when its
 constraints change; retain superseded records so their reasoning remains available.

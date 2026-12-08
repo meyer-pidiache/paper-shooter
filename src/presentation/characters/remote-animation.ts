@@ -13,6 +13,7 @@ export interface RemoteAnimationFrame {
   pitch: number;
   sliding: boolean;
   crouching: boolean;
+  knockedDown: boolean;
   localEye: Vector3 | null;
 }
 export interface RemoteAnimationRig {
@@ -33,6 +34,7 @@ export function remoteAnimationFrame(velocity: Vector3, position: Vector3): Remo
     pitch: 0,
     sliding: false,
     crouching: false,
+    knockedDown: false,
     localEye: null,
   };
 }
@@ -69,6 +71,11 @@ export class RemoteAnimation {
       rig.face.eyes.visible = true;
       rig.face.xeyes.visible = false;
     }
+    if (frame.knockedDown) {
+      this.poseKnockdown(rig, dt);
+      this.faceLocal(rig, frame);
+      return;
+    }
     J.legL.rotation.x = s * 0.9 * w;
     J.legR.rotation.x = -s * 0.9 * w;
     J.shinL.rotation.x = Math.max(0, c) * 1.1 * w;
@@ -99,9 +106,30 @@ export class RemoteAnimation {
     }
     J.hips.position.y = (frame.crouching ? 0.55 : 0.86) + Math.abs(c) * 0.07 * w;
     J.headG.rotation.x = clamp(-frame.pitch, -0.7, 0.7) * 0.7;
+    this.faceLocal(rig, frame);
+  }
+  private faceLocal(rig: RemoteAnimationRig, frame: RemoteAnimationFrame) {
     const localEye = frame.localEye;
     rig.tag.rotation.y =
       -rig.root.rotation.y +
       (localEye ? Math.atan2(localEye.x - frame.position.x, localEye.z - frame.position.z) : 0);
+  }
+  private poseKnockdown(rig: RemoteAnimationRig, dt: number) {
+    const J = rig.joints;
+    rig.root.rotation.x = damp(rig.root.rotation.x, 0.55, 8, dt);
+    J.hips.position.y = damp(J.hips.position.y, 0.32, 10, dt);
+    J.torso.rotation.x = damp(J.torso.rotation.x, 0.6, 10, dt);
+    J.torso.rotation.y = damp(J.torso.rotation.y, 0, 10, dt);
+    J.legL.rotation.x = damp(J.legL.rotation.x, -1.1, 10, dt);
+    J.legR.rotation.x = damp(J.legR.rotation.x, -0.8, 10, dt);
+    J.shinL.rotation.x = damp(J.shinL.rotation.x, 1.2, 10, dt);
+    J.shinR.rotation.x = damp(J.shinR.rotation.x, 0.9, 10, dt);
+    J.armL.rotation.x = damp(J.armL.rotation.x, 0.9, 10, dt);
+    J.armR.rotation.x = damp(J.armR.rotation.x, 0.7, 10, dt);
+    J.foreL.rotation.x = damp(J.foreL.rotation.x, -0.4, 10, dt);
+    J.foreR.rotation.x = damp(J.foreR.rotation.x, -0.3, 10, dt);
+    J.headG.rotation.x = damp(J.headG.rotation.x, 0.2, 10, dt);
+    J.gun.position.set(0, -0.3, 0);
+    J.gun.rotation.set(0, 0, 0);
   }
 }

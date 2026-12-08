@@ -189,6 +189,17 @@ export class Locomotion {
     const speed = b.vel.length();
     if (speed > 48) b.vel.multiplyScalar(48 / speed);
     world.moveBody(b, dt);
+    if (this.recoverArena() === 'wrap') return;
+    if (b.onGround && !this.lastGround) {
+      const impact = clamp(-b.landVel / 14, 0, 1.5);
+      this.feedback.land(impact);
+      if (Math.hypot(b.vel.x, b.vel.z) > 9) this.landGrace = 0.4;
+    }
+    this.lastGround = b.onGround;
+  }
+  /** Wraps or respawns a body that left the arena; reports how it was recovered. */
+  recoverArena(): 'wrap' | 'respawn' | null {
+    const b = this.body;
     if (b.pos.y >= FALL_HEIGHT && this.environment.wrapArena?.(b)) {
       this.grapple.detach(false);
       b.vel.y = 0;
@@ -196,20 +207,16 @@ export class Locomotion {
       b.hitWall = b.hitCeiling = b.noSnap = false;
       b.wallNormal.set(0, 0, 0);
       b.landVel = 0;
-      return;
+      return 'wrap';
     }
     if (b.pos.y < FALL_HEIGHT || Math.abs(b.pos.x) > 95 || Math.abs(b.pos.z) > 95) {
       this.grapple.detach(false);
       b.pos.copy(this.environment.spawnPoint());
       b.vel.set(0, 0, 0);
       this.feedback.fell();
+      return 'respawn';
     }
-    if (b.onGround && !this.lastGround) {
-      const impact = clamp(-b.landVel / 14, 0, 1.5);
-      this.feedback.land(impact);
-      if (Math.hypot(b.vel.x, b.vel.z) > 9) this.landGrace = 0.4;
-    }
-    this.lastGround = b.onGround;
+    return null;
   }
   private startSlide(speed: number) {
     this.sliding = true;

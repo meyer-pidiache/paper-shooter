@@ -27,6 +27,7 @@ function fixture() {
       _aiming: false,
       alive: true,
       parryWindow: false,
+      knockedDown: false,
       hp: 100,
       weaponIndex: 0,
       firing: true,
@@ -79,6 +80,15 @@ it('orders idle, replicas, snapshots, queued shots and clock, retaining exact sn
     [1.23, 2, 3, 0, 0, 0, 624, 100, 4.6, 5, 6],
     true,
   );
+});
+it('replicates a knockdown in the local snapshot flags', () => {
+  const { owner, ports, transport } = fixture();
+  (ports.player as { knockedDown: boolean }).knockedDown = true;
+  owner.update(0.1);
+  owner.update(0.1);
+  owner.update(0.1);
+  const packet = (vi.mocked(transport.send).mock.calls.at(-1)?.[1] ?? []) as number[];
+  expect(packet[6] & 4096).toBe(4096);
 });
 it('delegates silent guest retirement to the host and suppresses stale cleanup during migration', () => {
   const { owner, ports, peers, events } = fixture();

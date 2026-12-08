@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { makeBody } from '../engine/physics.js';
 import { Rifle, Shotgun, Sniper, Katana } from './weapons.js';
 import { clamp } from '../engine/math.js';
+import { KnockdownTimer } from '../domain/knockdown.js';
 
 const STAND_H = 1.75;
 
@@ -44,6 +45,7 @@ export class Player {
   readonly grappleSystem: Grapple;
   readonly locomotion: Locomotion;
   readonly combat: PlayerCombat;
+  readonly knockdownState = new KnockdownTimer();
   readonly isLocal = true;
   team = 0;
   name = 'you';
@@ -69,6 +71,7 @@ export class Player {
       alive: true,
       crouching: false,
       sliding: false,
+      knockedDown: false,
       strafe: 0,
       sprinting: false,
       aiming: false,
@@ -175,6 +178,7 @@ export class Player {
     b.onGround = false;
     b.height = STAND_H;
     this.combat.reset();
+    this.knockdownState.reset();
     this.view.reset();
     this.locomotion.reset();
     this.grappleSystem.reset();
@@ -225,6 +229,19 @@ export class Player {
   knockback(direction: THREE.Vector3, amount: number) {
     this.combat.knockback(direction, amount);
   }
+  get knockedDown() {
+    return this.alive && this.knockdownState.active;
+  }
+  knockdown() {
+    if (!this.alive || !this.knockdownState.trigger()) return;
+    this.grenadeSystem.cancelCharge();
+    this.detachGrapple(false);
+    this.locomotion.sprinting = false;
+    this.locomotion.crouching = false;
+    this.locomotion.sliding = false;
+    this.body.height = STAND_H;
+    if ('cancelGuard' in this.weapon) this.weapon.cancelGuard?.();
+  }
   tryDeflect(projectile: DeflectedProjectile) {
     return this.combat.tryDeflect(projectile);
   }
@@ -270,6 +287,7 @@ export class Player {
     frame.alive = this.alive;
     frame.crouching = this.crouching;
     frame.sliding = this.sliding;
+    frame.knockedDown = this.knockedDown;
     frame.strafe = this._mv.x;
     frame.sprinting = this._sprinting;
     frame.aiming = this._aiming;
@@ -380,12 +398,17 @@ export class Player {
   }
 
   update(dt: number) {
+    this.knockdownState.update(dt);
     this.combat.age(dt);
     if (!this.alive) {
       this._updateDead(dt);
       return;
     }
     this.rig.visible = true;
+    if (this.knockdownState.active) {
+      this._updateKnockdown(dt);
+      return;
+    }
     if (this._updateLook(dt)) return;
     const motion = this.locomotion.read(dt, this.services.input, this.yaw, !!this.weapon.isGun);
     this.combat.coolBlock(dt);
@@ -401,6 +424,15 @@ export class Player {
       this.grenadePose,
     );
     this._updateWeaponInput(dt, motion.sprinting, motion.aiming, speed);
+  }
+
+  _updateKnockdown(dt: number) {
+    this.view.look(this.services.input.look, false, false);
+    this.locomotion.fall(dt);
+    if (this.locomotion.recoverArena()) this.knockdownState.reset();
+    this.grenadeSystem.update(dt);
+    this._updateCamera(dt);
+    this.weapon.animate(dt, this._weaponState(false, false, 0));
   }
 
   _updateDead(dt: number) {
@@ -456,7 +488,7 @@ export class Player {
     state.bobPhase = this.view.bobPhase;
     state.bobAmt = this.view.bobAmt;
     state.landDip = clamp(-this.view.landDipValue * 0.08, -0.5, 0.5);
-    state.alive = this.alive;
+    state.alive = this.alive && !this.knockdownState.active;
     return state;
   }
 }

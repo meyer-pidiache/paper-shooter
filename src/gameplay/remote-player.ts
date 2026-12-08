@@ -68,6 +68,7 @@ export class RemotePlayer {
   readonly isLocal = false;
   alive = true;
   parryWindow = false;
+  knockedDown = false;
   idle = false;
   idleSince = 0;
   untouched = false;
@@ -254,6 +255,7 @@ export class RemotePlayer {
     this.idle = idle;
     this.untouched = !!(f & 1024);
     this.away = !!(f & 2048);
+    this.knockedDown = !!(f & 4096);
     if (wasAlive && !this.alive) this.deadT = 0;
     if (this.alive && this.corpse) {
       this.model = this.buildModel();
@@ -343,6 +345,7 @@ export class RemotePlayer {
     frame.pitch = this.pitch;
     frame.sliding = this.sliding;
     frame.crouching = this.crouching;
+    frame.knockedDown = this.knockedDown;
     frame.localEye = this.alive ? this.services.localEye() : null;
     this.animation.update(frame, this.animationRig, dt);
   }

@@ -8,6 +8,7 @@ export interface SplashTarget {
 export interface GrenadeBlastPorts {
   local: Pick<SplashTarget, 'alive' | 'center' | 'takeDamage'> & {
     knockback(direction: Vector3, amount: number): void;
+    knockdown(): void;
   };
   targets(): Iterable<SplashTarget>;
   canHurt(target: SplashTarget): boolean;
@@ -29,6 +30,7 @@ export class GrenadeBlast {
     if (harmsLocal && local.alive && distance < radius * 0.95) {
       local.takeDamage(10 + 34 * (1 - distance / (radius * 0.95)), point);
       local.knockback(this.direction.subVectors(local.center, point).normalize(), 9);
+      if (local.alive) local.knockdown();
     }
     if (mine)
       for (const target of this.ports.targets()) {

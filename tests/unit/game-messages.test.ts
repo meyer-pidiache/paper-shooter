@@ -58,6 +58,7 @@ describe('gameplay wire contracts', () => {
     expect(isGamePayload('pdmg', { amount: 0 })).toBe(true);
     expect(isGamePayload('pdead', {})).toBe(true);
     expect(isGamePayload('ps', [0, 1, 0, 0, 0, 0, 192, 100, 0, 0, 0, 2, 3, 4])).toBe(true);
+    expect(isGamePayload('ps', [0, 1, 0, 0, 0, 0, 4096, 100, 0, 0, 0])).toBe(true);
     expect(isGamePayload('refused', { reason: 'closed' })).toBe(true);
   });
   it('rejects invalid map ballots and duplicated voter IDs', () => {
@@ -102,6 +103,7 @@ describe('gameplay wire contracts', () => {
       ['ps', [...valid.ps.slice(0, 6), 128, ...valid.ps.slice(7)]],
       ['ps', [...valid.ps, 1]],
       ['ps', [...valid.ps.slice(0, 7), -1, ...valid.ps.slice(8)]],
+      ['ps', [...valid.ps.slice(0, 6), 8192, ...valid.ps.slice(7)]],
       ['shots', { k: 'rifle', e: [1, 2] }],
       ['shots', { k: 'rifle', e: Array(771).fill(0) }],
       ['clock', { left: 901, on: true }],

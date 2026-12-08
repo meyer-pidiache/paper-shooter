@@ -12,6 +12,7 @@ export interface EquippableWeapon {
   equip(): void;
   unequip(): void;
   animate(dt: number, frame: WeaponFrame): void;
+  cancelGuard?(): void;
   startSlash?(frame: WeaponFrame): void;
   resetAmmo?(): void;
   addAmmoFraction?(fraction: number): void;

@@ -158,7 +158,7 @@ function snapshot(value: unknown): boolean {
     index(value[5]) &&
     value[5] < 4 &&
     integer(value[6]) &&
-    value[6] <= 4095 &&
+    value[6] <= 8191 &&
     integer(value[7]) &&
     ((value[6] & 128) === 0 || value.length === 14)
   );

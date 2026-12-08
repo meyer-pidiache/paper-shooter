@@ -55,6 +55,9 @@ function blastFixture() {
     knockback: vi.fn((_direction: Vector3, _amount: number) => {
       events.push('knockback');
     }),
+    knockdown: vi.fn(() => {
+      events.push('knockdown');
+    }),
   };
   const remote = {
     isLocal: false,
@@ -87,10 +90,19 @@ it('orders owned blast presentation, enemy/prop damage, local impulse and eligib
   const f = blastFixture();
   const point = new Vector3();
   f.blast.explode(point, true);
-  expect(f.events).toEqual(['present', 'enemies', 'props', 'local', 'knockback', 'remote']);
+  expect(f.events).toEqual([
+    'present',
+    'enemies',
+    'props',
+    'local',
+    'knockback',
+    'knockdown',
+    'remote',
+  ]);
   expect(f.ports.enemies).toHaveBeenCalledWith(point, 6.4, 120);
   expect(f.local.takeDamage).toHaveBeenCalledWith(44, point);
   expect(f.local.knockback).toHaveBeenCalledWith(new Vector3(), 9);
+  expect(f.local.knockdown).toHaveBeenCalledOnce();
   expect(vi.mocked(f.remote.takeDamage).mock.calls[0][0]).toBeCloseTo(
     12 + 50 * (1 - 1 / (6.4 * 0.95)),
   );
@@ -102,11 +114,13 @@ it('orders owned blast presentation, enemy/prop damage, local impulse and eligib
 it('applies a foreign grenade only to the local player and skips dead or distant locals', () => {
   const f = blastFixture();
   f.blast.explode(new Vector3(), false);
-  expect(f.events).toEqual(['present', 'local', 'knockback']);
+  expect(f.events).toEqual(['present', 'local', 'knockback', 'knockdown']);
   expect(f.ports.targets).not.toHaveBeenCalled();
   expect(f.ports.enemies).not.toHaveBeenCalled();
   expect(f.ports.props).not.toHaveBeenCalled();
   f.events.length = 0;
+  f.events.length = 0;
+  expect(f.local.knockdown).toHaveBeenCalledOnce();
   f.local.alive = false;
   f.blast.explode(new Vector3(), false);
   expect(f.events).toEqual(['present']);
@@ -123,4 +137,5 @@ it('presents an allied foreign grenade without damaging or knocking back the loc
   expect(f.events).toEqual(['present']);
   expect(f.local.takeDamage).not.toHaveBeenCalled();
   expect(f.local.knockback).not.toHaveBeenCalled();
+  expect(f.local.knockdown).not.toHaveBeenCalled();
 });

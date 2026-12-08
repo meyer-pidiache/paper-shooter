@@ -24,18 +24,18 @@ flowchart TD
 
 ## Responsibilities
 
-| Directory          | Owns                                                                             | Does not import                       |
-| ------------------ | -------------------------------------------------------------------------------- | ------------------------------------- |
-| `src/domain`       | Map metadata, wave plans, scores, match/idle rules, enemy and weapon data        | Application, DOM, HTTP, rendering     |
-| `src/shared`       | ICE validation, palette identifiers                                              | Application and platform services     |
-| `src/engine`       | Collision world, bodies, numeric helpers, springs, navigation, resource disposal | UI, networking, gameplay controllers  |
-| `src/maps`         | Existing map content and a reusable construction kit                             | Application state and enemy AI        |
-| `src/gameplay`     | Stateful player, weapons, enemy behavior, projectiles and remote models          | Screens and application orchestration |
-| `src/presentation` | Ink renderer, reusable models, HUD, effects and audio synthesis                  | Application and network transports    |
-| `src/platform`     | Browser input and persistent preferences                                         | Application and network transports    |
-| `src/network`      | PeerJS lifecycle, lobby transport, ICE caching and wire envelopes                | Gameplay, DOM screens and rendering   |
-| `src/application`  | Composition, shared session state, controller actions and scheduling             | —                                     |
-| `server`           | HTTP handling, runtime configuration, rate limiting and provider adapters        | Browser application and rendering     |
+| Directory          | Owns                                                                                | Does not import                       |
+| ------------------ | ----------------------------------------------------------------------------------- | ------------------------------------- |
+| `src/domain`       | Map metadata, wave plans, scores, match/idle/knockdown rules, enemy and weapon data | Application, DOM, HTTP, rendering     |
+| `src/shared`       | ICE validation, palette identifiers                                                 | Application and platform services     |
+| `src/engine`       | Collision world, bodies, numeric helpers, springs, navigation, resource disposal    | UI, networking, gameplay controllers  |
+| `src/maps`         | Existing map content and a reusable construction kit                                | Application state and enemy AI        |
+| `src/gameplay`     | Stateful player, weapons, enemy behavior, projectiles and remote models             | Screens and application orchestration |
+| `src/presentation` | Ink renderer, reusable models, HUD, effects and audio synthesis                     | Application and network transports    |
+| `src/platform`     | Browser input and persistent preferences                                            | Application and network transports    |
+| `src/network`      | PeerJS lifecycle, lobby transport, ICE caching and wire envelopes                   | Gameplay, DOM screens and rendering   |
+| `src/application`  | Composition, shared session state, controller actions and scheduling                | —                                     |
+| `server`           | HTTP handling, runtime configuration, rate limiting and provider adapters           | Browser application and rendering     |
 
 `pnpm architecture` checks allowed imports, missing relative modules and import cycles across
 browser, server and API modules, including literal dynamic imports and re-exports. It is part of
