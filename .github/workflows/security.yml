@@ -40,16 +40,19 @@ jobs:
       report-uploaded: ${{ steps.upload_report.outputs.artifact-id != '' }}
     runs-on: ubuntu-latest
     # Free OmniRoute models retry heavily, so scans are slow and unpredictable. GitHub caps a job
-    # at 6 hours; the scan step keeps a 10-minute margin so the report still uploads on timeout.
+    # at 6 hours. Pre-scan setup is capped at 10 minutes and the scan at 335, so the scan ends at
+    # least 15 minutes before the job limit and the report still uploads on the normal path.
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 2
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Resolve scan scope
         id: scope
+        timeout-minutes: 2
         run: |
           set -euo pipefail
 
@@ -126,6 +129,7 @@ jobs:
 
       - name: Check Strix configuration
         if: steps.scope.outputs.should_run == 'true'
+        timeout-minutes: 3
         env:
           LLM_API_BASE: ${{ vars.OMNIROUTE_BASE_URL }}
           LLM_API_KEY: ${{ secrets.OMNIROUTE_API_KEY }}
@@ -191,6 +195,7 @@ jobs:
 
       - name: Install Strix
         if: steps.scope.outputs.should_run == 'true'
+        timeout-minutes: 3
         run: |
           set -euo pipefail
           archive="strix-$STRIX_VERSION-linux-x86_64"
@@ -206,7 +211,7 @@ jobs:
       - name: Run Strix scan
         id: scan
         if: steps.scope.outputs.should_run == 'true'
-        timeout-minutes: 350
+        timeout-minutes: 335
         env:
           STRIX_LLM: auto
           LLM_API_BASE: ${{ vars.OMNIROUTE_BASE_URL }}
@@ -283,6 +288,7 @@ jobs:
       - name: Upload Strix report
         id: upload_report
         if: always() && steps.scope.outputs.should_run == 'true'
+        timeout-minutes: 10
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: strix-report

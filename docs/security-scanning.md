@@ -35,9 +35,10 @@ before GitHub can start a run. A new manual run cancels a previous security scan
 avoid paying twice for the same work.
 
 Free OmniRoute models retry heavily, so scans are slow: expect roughly ten minutes for a small diff
-scan and much longer for a full scan. The job runs up to 6 hours (GitHub's maximum) and the scan step
-stops at 350 minutes so the report can still upload. A scan that hits that ceiling has not completed;
-treat it as an incomplete run, not a clean result.
+scan and much longer for a full scan. The job runs up to 6 hours (GitHub's maximum). Pre-scan setup
+is capped at 10 minutes and the scan at 335, leaving at least 15 minutes for the report upload before
+the job limit. A scan that hits its step limit has not completed; treat it as an incomplete run, not
+a clean result.
 
 ## Configuration checks
 
