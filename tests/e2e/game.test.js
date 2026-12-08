@@ -81,7 +81,7 @@ test('Paper settings survive a reload and inherit existing Doodle saves', async 
     input.value = '150';
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  const picker = page.getByRole('group', { name: 'Character ink' });
+  const picker = page.getByRole('group', { name: 'Bandana' });
   const original = picker.getByRole('radio', { name: 'Original red' });
   const graphite = picker.getByRole('radio', { name: 'Graphite' });
   const magenta = picker.getByRole('radio', { name: 'Magenta' });

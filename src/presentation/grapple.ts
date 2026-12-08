@@ -6,11 +6,11 @@ export class GrappleVisuals {
   private readonly rope: THREE.Mesh;
   private readonly hookMesh: THREE.Group;
   constructor(scene: THREE.Scene) {
-    const rm = makeInkMaterial({ ink: INK.BLUE, fill: false, shadeBias: -0.3 });
+    const rm = makeInkMaterial({ ink: INK.BLACK, fill: false, shadeBias: -0.3 });
     this.rope = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6), rm);
     this.rope.visible = false;
     scene.add(this.rope);
-    const hm = makeInkMaterial({ ink: INK.BLUE });
+    const hm = makeInkMaterial({ ink: INK.BLACK });
     this.hookMesh = new THREE.Group();
     this.hookMesh.add(new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 6, 10), hm));
     const hb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, 0.08), hm);

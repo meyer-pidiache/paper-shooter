@@ -20,6 +20,7 @@ import { INK } from '../shared/ink.js';
 import { CHARACTER_INKS, type CharacterColor } from '../shared/character-color.js';
 import { buildHumanoid } from '../presentation/models/humanoid.js';
 import { buildHeldWeapon } from '../presentation/models/held-weapon.js';
+import { buildHeartStamp, type HeartStamp } from '../presentation/models/character-heart-stamp.js';
 import {
   RemoteAnimation,
   remoteAnimationFrame,
@@ -107,6 +108,8 @@ export class RemotePlayer {
   readonly mat: InkMaterial;
   readonly solid: THREE.ShaderMaterial;
   private readonly sight: THREE.ShaderMaterial;
+  private readonly bandana: InkMaterial;
+  private heart: HeartStamp | null = null;
   private readonly releaseMaterials: () => void;
   readonly T: CharacterAppearance & { blockRadius: number } = {
     weapon: 'rifle',
@@ -137,19 +140,26 @@ export class RemotePlayer {
   ) {
     this.displayName = name.slice(0, 14) || 'paper';
     this.death = new RemoteRagdoll(services.scene, services.effects);
-    this.mat = makeInkMaterial({ ink, shadeScale: 0, shadeBias: 1 });
+    this.mat = makeInkMaterial({ ink: INK.BLACK, shadeScale: 0, shadeBias: 1 });
+    this.bandana = makeInkMaterial({ ink, fill: true, shadeScale: 0, shadeBias: 1 });
     this.solid = makeInkMaterial({ ink: INK.BLACK, fill: true, side: THREE.DoubleSide });
     this.sight = makeInkMaterial({ ink: INK.RED, fill: true });
-    this.releaseMaterials = services.resources.retain([this.mat, this.solid, this.sight]);
+    this.releaseMaterials = services.resources.retain([
+      this.mat,
+      this.solid,
+      this.sight,
+      this.bandana,
+    ]);
     this.model = this.buildModel();
     this.root = this.model.root;
     this.ropeView = new RemoteGrapple(services.scene, services.resources);
   }
   get ink() {
-    return this.mat.inkId;
+    return this.bandana.inkId;
   }
   setColor(color: CharacterColor) {
-    setInk(this.mat, CHARACTER_INKS[color]);
+    setInk(this.bandana, CHARACTER_INKS[color]);
+    this.heart?.setInk(CHARACTER_INKS[color]);
   }
   get parts() {
     return this.model.parts;
@@ -174,9 +184,20 @@ export class RemotePlayer {
   }
   private buildModel(): RemoteModel {
     const weapon = this.buildWeapon();
-    const model = buildHumanoid(this.mat, this.solid, this.T, (gun) => {
-      gun.add(weapon);
-    });
+    const model = buildHumanoid(
+      this.mat,
+      this.solid,
+      this.T,
+      (gun) => {
+        gun.add(weapon);
+      },
+      this.bandana,
+    );
+    const heart = buildHeartStamp(this.bandana.inkId);
+    heart.setHealth(this.hp, this.maxHp);
+    heart.mesh.position.set(0.085, 0.3, 0.196);
+    model.J.torso.add(heart.mesh);
+    this.heart = heart;
     model.root.visible = false;
     this.services.scene.add(model.root);
     const tagG = new THREE.Group();
@@ -245,6 +266,7 @@ export class RemotePlayer {
     const wasAlive = this.alive;
     this.alive = !!(f & 64);
     this.hp = snap[7];
+    this.heart?.setHealth(this.hp, this.maxHp);
     if (snap.length > 10) this.vel.set(snap[8], snap[9], snap[10]);
     else this.vel.set(0, 0, 0);
     this.grappling = !!(f & 128) && snap.length > 13;

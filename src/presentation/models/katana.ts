@@ -15,7 +15,7 @@ export function buildKatanaBody(g: THREE.Group, mat: THREE.Material, dark: THREE
 }
 export function buildKatana(g: THREE.Group): KatanaModel {
   const model: Partial<KatanaModel> = {};
-  const mat = makeInkMaterial({ ink: INK.BLUE }),
+  const mat = makeInkMaterial({ ink: INK.BLACK }),
     dark = makeInkMaterial({ ink: INK.BLACK });
   model.blade = buildKatanaBody(g, mat, dark);
   hand(mat, [0, -0.005, 0.05], g, { direction: [0.5, -0.5, 1] });

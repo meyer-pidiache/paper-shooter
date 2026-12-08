@@ -50,14 +50,14 @@ export function buildDistrict(B, arena = false) {
       const g = new THREE.TorusGeometry(R, 0.5, 5, 80, Math.PI);
       g.rotateY((k * Math.PI) / 6);
       g.translate(0, C, 0);
-      addGeo(g, INK.BLUE);
+      addGeo(g, INK.BLACK);
     }
     for (const h of [30, 46, 60, 70]) {
       const r = Math.sqrt(R * R - (h - C) * (h - C));
       const g = new THREE.TorusGeometry(r, 0.4, 5, 96);
       g.rotateX(Math.PI / 2);
       g.translate(0, h, 0);
-      addGeo(g, INK.BLUE);
+      addGeo(g, INK.BLACK);
     }
   }
   // ledges / balconies on the perimeter (grapple + stand)
@@ -154,14 +154,14 @@ export function buildDistrict(B, arena = false) {
       const g = new THREE.TorusGeometry(R, 0.6, 5, 96, Math.PI);
       g.rotateY((k * Math.PI) / 8);
       g.translate(0, C, 0);
-      addGeo(g, INK.BLUE);
+      addGeo(g, INK.BLACK);
     }
     for (const h of [38, 54, 68, 80, 88]) {
       const r = Math.sqrt(R * R - (h - C) * (h - C));
       const g = new THREE.TorusGeometry(r, 0.5, 5, 128);
       g.rotateX(Math.PI / 2);
       g.translate(0, h, 0);
-      addGeo(g, INK.BLUE);
+      addGeo(g, INK.BLACK);
     }
     addGeo(new THREE.SphereGeometry(2.4, 10, 8).translate(0, R + C, 0), INK.RED);
     const NG = { noNav: true, noGrapple: true };
@@ -192,7 +192,7 @@ export function buildDistrict(B, arena = false) {
     ])
       pad(x, y, z, w, d);
     // paper planes big enough to hook: they loop around the map at different heights
-    planes(4, 30, 26, { scale: 1.7, rStep: 9, hStep: 6, speed: 0.11, ink: INK.BLUE });
+    planes(4, 30, 26, { scale: 1.7, rStep: 9, hStep: 6, speed: 0.11, ink: INK.BLACK });
   }
 
   // ---------------- central tower (solo only: a match wants the field open) ----------------

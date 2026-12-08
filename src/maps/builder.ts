@@ -58,7 +58,7 @@ export function createBuilder(scene: THREE.Scene, world: MapWorld) {
   ) {
     const g = new THREE.BoxGeometry(w, h, d);
     g.translate(x, y + h / 2, z);
-    addGeo(g, o.ink ?? INK.BLUE);
+    addGeo(g, o.ink ?? INK.BLACK);
     if (!o.noCollide) collider(x, y, z, w, h, d, o);
   }
   const slab = (
@@ -138,13 +138,13 @@ export function createBuilder(scene: THREE.Scene, world: MapWorld) {
   function cyl(x: number, y: number, z: number, r: number, h: number, o: CylinderOptions = {}) {
     const g = new THREE.CylinderGeometry(r, r, h, o.seg ?? 12);
     g.translate(x, y + h / 2, z);
-    addGeo(g, o.ink ?? INK.BLUE);
+    addGeo(g, o.ink ?? INK.BLACK);
     if (!o.noCollide) collider(x, y, z, r * 1.6, h, r * 1.6, o);
   }
   function sphere(x: number, y: number, z: number, r: number, o: SphereOptions = {}) {
     const g = new THREE.SphereGeometry(r, o.seg ?? 10, o.seg ?? 8);
     g.translate(x, y, z);
-    addGeo(g, o.ink ?? INK.BLUE);
+    addGeo(g, o.ink ?? INK.BLACK);
   }
   function ring(x: number, y: number, z: number, axis: 'x' | 'y' | 'z' = 'z') {
     const g = new THREE.TorusGeometry(0.6, 0.1, 8, 20);
@@ -176,7 +176,7 @@ export function createBuilder(scene: THREE.Scene, world: MapWorld) {
     for (let i = 0; i < n; i++) {
       const g = new THREE.ConeGeometry(1.2 * sc, 4 * sc, 3);
       g.rotateX(Math.PI / 2);
-      const m = new THREE.Mesh(g, makeInkMaterial({ ink: o.ink ?? INK.BLUE }));
+      const m = new THREE.Mesh(g, makeInkMaterial({ ink: o.ink ?? INK.BLACK }));
       scene.add(m);
       L.meshes.push(m);
       L.grappleMovers.push({ mesh: m, radius: 2.2 * sc });

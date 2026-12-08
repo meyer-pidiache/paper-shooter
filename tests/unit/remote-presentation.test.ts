@@ -19,6 +19,7 @@ import {
   remoteAnimationFrame,
 } from '../../src/presentation/characters/remote-animation.js';
 import { buildHumanoid } from '../../src/presentation/models/humanoid.js';
+import { buildHeartStamp } from '../../src/presentation/models/character-heart-stamp.js';
 import { RemotePlayer } from '../../src/gameplay/remote-player.js';
 import { INK } from '../../src/shared/ink.js';
 it('projects and retires remote ropes independently without changing borrowed endpoints', () => {
@@ -239,6 +240,62 @@ it('redraws confirmed player names and releases their textures when the avatar r
     expect(resources.resourceCount).toBe(0);
   } finally {
     resources.dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps the avatar base ink black and paints the bandana with the selected color', () => {
+  const scene = new Scene(),
+    resources = new SceneResources();
+  const remote = new RemotePlayer(
+    {
+      scene,
+      resources,
+      effects: { debris() {}, blood() {}, bloodPool() {} },
+      localEye: () => null,
+    },
+    'peer',
+    'paper',
+    0,
+    INK.BLUE,
+  );
+  try {
+    expect(remote.mat.inkId).toBe(INK.BLACK);
+    expect(remote.ink).toBe(INK.BLUE);
+    remote.setColor('green');
+    expect(remote.mat.inkId).toBe(INK.BLACK);
+    expect(remote.ink).toBe(INK.GREEN);
+  } finally {
+    remote.dispose();
+    resources.dispose();
+  }
+});
+
+it('fills the chest heart stamp with health and the bandana ink', () => {
+  const context = {
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    bezierCurveTo: vi.fn(),
+    closePath: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+  };
+  const canvas = { width: 0, height: 0, getContext: () => context };
+  vi.stubGlobal('CanvasRenderingContext2D', class {});
+  vi.stubGlobal('document', { createElement: () => canvas });
+  try {
+    const heart = buildHeartStamp(INK.GREEN);
+    const uniforms = (heart.mesh.material as ShaderMaterial).uniforms;
+    expect(uniforms.uInk.value).toBe(INK.GREEN);
+    heart.setHealth(25, 100);
+    expect(uniforms.uFill.value).toBeCloseTo(0.25);
+    heart.setHealth(0, 100);
+    expect(uniforms.uFill.value).toBe(0);
+    heart.setHealth(120, 100);
+    expect(uniforms.uFill.value).toBe(1);
+    heart.setInk(INK.AMBER);
+    expect(uniforms.uInk.value).toBe(INK.AMBER);
+  } finally {
     vi.unstubAllGlobals();
   }
 });

@@ -43,7 +43,7 @@ function bindFrame(this: ShaderMaterial, renderer: WebGLRenderer): void {
 export function makeInkMaterial(opts: InkOptions = {}): InkMaterial {
   const material = new ShaderMaterial({
     uniforms: {
-      uInk: { value: opts.ink ?? INK.BLUE },
+      uInk: { value: opts.ink ?? INK.BLACK },
       uFill: { value: opts.fill ? 1 : 0 },
       uShadeScale: { value: opts.shadeScale ?? 1 },
       uShadeBias: { value: opts.shadeBias ?? 0 },
@@ -54,7 +54,7 @@ export function makeInkMaterial(opts: InkOptions = {}): InkMaterial {
     fragmentShader: inkFrag,
     side: opts.side ?? FrontSide,
   }) as InkMaterial;
-  material.inkId = opts.ink ?? INK.BLUE;
+  material.inkId = opts.ink ?? INK.BLACK;
   material.onBeforeRender = bindFrame;
   return material;
 }

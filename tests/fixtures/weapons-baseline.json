@@ -1,22 +1,22 @@
 {
   "rifle": {
     "geometry": "6f48f2ca9554fbd099d98ef6e3090f38542017ce6e460dcf1f05ea22c82f4bc7",
-    "animation": "c555d1528bdd67173c272647d575b9a3469264f42c9165f6b73ae8edf24c20fe"
+    "animation": "a75bd2ff0fd899a92be7a0b1ee988c507469816c3a2d3e6c4830c645b2de5c6b"
   },
   "shotgun": {
     "geometry": "39460eb956e601890f30fe5da5173bcbc874662431934fcfc6a8749e12d1b2d4",
-    "animation": "a8918919fcdc3886a67bd1904681b0af507444993166c6c2ea2e1073072a81b9"
+    "animation": "d5b10b562a4558594791f4a327d66f15feb2ecf59d2d76ba0f730bfe4997771f"
   },
   "sniper": {
     "geometry": "34a32083b2f9db27ad69ce0fe69c3fd1f7d9038dc3ad24c0bd59f4d52e253570",
-    "animation": "fd32fcd25bd0d95ea674522e216ebf96d454a23c0c488d05f90510255f8ff61b"
+    "animation": "664060fe8bb8f5af54c9d3d36b649305b9ce34221a73419ee95266f956490e38"
   },
   "revolver": {
     "geometry": "a253a57b891b95fe56e9b167afc904c822b7430f8725f16035b5a83e6d5efcdb",
-    "animation": "1ff6e4cb5bb0d56d2356623612772c64729017d3064cf2d546992575e382f62d"
+    "animation": "e563452499358abb23e130ab0911af824e792e960050de994c8a451de3577e01"
   },
   "katana": {
     "geometry": "1ea2aceb90fc2759332546cc27da18ddc2ee97f42e8ce87f72de300285f24917",
-    "animation": "fea287cf367ae9236a2dc6ca9ca7ccd928646a2ff1b665e463ea9882ed1b2645"
+    "animation": "e9a7849ffd428def57de5002c359aee6ee621541e0f1f3b27b7a70d976869fdf"
   }
 }

@@ -26,7 +26,7 @@ export function buildMexico(B, arena = false) {
     GR = INK.GREEN,
     PK = INK.PINK,
     BK = INK.BLACK,
-    BL = INK.BLUE;
+    MAIN = INK.BLACK;
   L.key = 'mexico';
   L.playerStart.set(0, 0, 16);
   const P = 62;
@@ -96,13 +96,13 @@ export function buildMexico(B, arena = false) {
       1.1,
       1.1,
       (g) => {
-        g.add(mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1).translate(0, 0.55, 0), BL));
+        g.add(mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1).translate(0, 0.55, 0), MAIN));
         for (const k of [-1, 1])
           g.add(
             mesh(new THREE.BoxGeometry(1.14, 0.12, 0.12).translate(0, 0.55 + k * 0.35, 0.56), BK),
           );
       },
-      { hp: 30, ink: BL },
+      { hp: 30, ink: MAIN },
     );
   const barrel = (x, z) =>
     breakable(
@@ -217,9 +217,9 @@ export function buildMexico(B, arena = false) {
   cyl(0, 0, 0, 5.5, 1.1);
   cyl(0, 1.1, 0, 1.2, 2.6);
   cyl(0, 3.7, 0, 2.4, 0.5);
-  sphere(0, 5.4, 0, 0.7, { ink: BL });
+  sphere(0, 5.4, 0, 0.7, { ink: MAIN });
   ring(0, 7.2, 0, 'y');
-  addGeo(new THREE.CylinderGeometry(5.1, 5.1, 0.08, 20).translate(0, 1.1, 0), BL);
+  addGeo(new THREE.CylinderGeometry(5.1, 5.1, 0.08, 20).translate(0, 1.1, 0), MAIN);
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * TAU;
     addGeo(
@@ -227,7 +227,7 @@ export function buildMexico(B, arena = false) {
         .rotateZ(0.35)
         .rotateY(a)
         .translate(Math.cos(a) * 1.7, 5.0, Math.sin(a) * 1.7),
-      BL,
+      MAIN,
     );
   }
   cyl(0, 13, 0, 8, 0.45, { ink: OR });
@@ -248,7 +248,7 @@ export function buildMexico(B, arena = false) {
   }
   addGeo(new THREE.ConeGeometry(7.6, 3.2, 8).translate(0, 7.0, -26), OR);
   collider(0, 5.4, -26, 9, 0.5, 9, { noNav: true });
-  addGeo(new THREE.CylinderGeometry(7.6, 7.6, 0.3, 8).translate(0, 5.55, -26), BL);
+  addGeo(new THREE.CylinderGeometry(7.6, 7.6, 0.3, 8).translate(0, 5.55, -26), MAIN);
   ring(0, 9.4, -26, 'y');
   const mariachi = (x, z, yaw, guitar) => {
     const m = buildHumanoid(
@@ -488,7 +488,7 @@ export function buildMexico(B, arena = false) {
 
   // ---------------- the taco cart: the best tacos on the page, and where the healing comes from ----------------
   box(24, 0, 4, 3.2, 1.3, 1.6, { ink: OR });
-  box(24, 1.3, 4, 3.4, 0.9, 1.8, { ink: BL });
+  box(24, 1.3, 4, 3.4, 0.9, 1.8, { ink: MAIN });
   box(22.5, 0, 4, 0.14, 3.6, 0.14, { noCollide: true, ink: BK });
   box(25.5, 0, 4, 0.14, 3.6, 0.14, { noCollide: true, ink: BK });
   for (let i = 0; i < 4; i++)
@@ -550,7 +550,7 @@ export function buildMexico(B, arena = false) {
     [0, -52, 1.6],
     [0, 52, 1.6],
   ]) {
-    sphere(x, r * 0.55, z, r, { ink: BL });
+    sphere(x, r * 0.55, z, r, { ink: MAIN });
     collider(x, 0, z, r * 1.5, r * 1.2, r * 1.5);
   }
   // a few low walls and a well for cover between the plaza and the market
@@ -619,8 +619,8 @@ export function buildMexico(B, arena = false) {
     [160, 90, 80, 30],
     [-60, 190, 100, 34],
   ]) {
-    addGeo(new THREE.BoxGeometry(w, h, 30).translate(x, h / 2, z), BL);
-    addGeo(new THREE.BoxGeometry(w * 0.6, h * 0.5, 22).translate(x, h + h * 0.25, z), BL);
+    addGeo(new THREE.BoxGeometry(w, h, 30).translate(x, h / 2, z), MAIN);
+    addGeo(new THREE.BoxGeometry(w * 0.6, h * 0.5, 22).translate(x, h + h * 0.25, z), MAIN);
   }
   planes(3, 30, 26, { rStep: 8, hStep: 6, scale: 1.4 });
   B.finish();

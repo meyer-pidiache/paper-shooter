@@ -4,6 +4,7 @@ import { bx, blob, noodle, mitten, shoe } from './character-kit.js';
 import { doodleFace } from './character-face.js';
 import { rand } from '../../engine/math.js';
 import { buildHat } from './character-hats.js';
+import { buildBandana } from './character-bandana.js';
 import { buildWeaponProp } from './character-weapons.js';
 import type { Triple } from './weapon-contracts.js';
 export function buildHumanoid(
@@ -11,9 +12,10 @@ export function buildHumanoid(
   solid: THREE.Material,
   T: CharacterAppearance,
   buildWeapon: (gun: THREE.Group) => Triple | void = (gun) => buildWeaponProp(gun, mat, solid, T),
+  bandana?: THREE.Material,
 ) {
   const { root, hips, torso, headG, hipsPoint, torsoPoint, headPoint, fc, bodyW, limbR } =
-    buildBody(mat, solid, T);
+    buildBody(mat, solid, T, bandana);
   const shY = 0.46,
     shX = 0.26 * bodyW;
   const armL = noodle([0.3, limbR], mat, torso, [-shX, shY, 0]),
@@ -78,7 +80,12 @@ export function buildHumanoid(
   };
 }
 
-function buildBody(mat: THREE.Material, solid: THREE.Material, T: CharacterAppearance) {
+function buildBody(
+  mat: THREE.Material,
+  solid: THREE.Material,
+  T: CharacterAppearance,
+  bandana?: THREE.Material,
+) {
   const root = new THREE.Group();
   const build = T.build || {};
   const bodyW = build.bodyW ?? 1,
@@ -112,6 +119,7 @@ function buildBody(mat: THREE.Material, solid: THREE.Material, T: CharacterAppea
   faceG.scale.setScalar(headS);
   headG.add(faceG);
   const fc = doodleFace(faceG, solid, { ez: 0.2 * headS + 0.06, smile: T.weapon === 'blade' });
+  if (bandana) buildBandana(bandana, headG, headS);
   const hatG = new THREE.Group();
   hatG.position.y = 0.26;
   hatG.scale.setScalar(headS);

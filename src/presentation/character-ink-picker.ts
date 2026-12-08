@@ -23,7 +23,7 @@ export function characterInkPickerHTML(selected: CharacterColor, locked = false)
     </label>`,
   );
   return `<fieldset class="character-ink" id="characterInk"${locked ? ' disabled' : ''}>
-    <legend>Character ink${locked ? ' <small>(fixed by team)</small>' : ''}</legend>
+    <legend>Bandana${locked ? ' <small>(fixed by team)</small>' : ''}</legend>
     <div class="ink-options">
       ${options.join('')}
     </div>

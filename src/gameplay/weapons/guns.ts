@@ -49,7 +49,7 @@ export class Gun extends ViewModel {
     this.mechanics = new GunMechanics(this.definition);
     this.autoReloadTimer = null;
     this.disposed = false;
-    this.mat = makeInkMaterial({ ink: INK.BLUE });
+    this.mat = makeInkMaterial({ ink: INK.BLACK });
     this.dark = makeInkMaterial({ ink: INK.BLACK });
     this.red = makeInkMaterial({ ink: INK.RED, fill: true });
     this.model = gunBuilders[type](this.root, { mat: this.mat, dark: this.dark, red: this.red });
