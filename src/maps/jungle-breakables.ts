@@ -129,7 +129,7 @@ export function buildBamboo(kit: MapKit, x: number, z: number, stalks = 3, heigh
         const angle = i * 2.4 + x;
         const ox = Math.cos(angle) * 0.4;
         const oz = Math.sin(angle) * 0.4;
-        const stalkHeight = height * (0.75 + ((i * 3) % 3) * 0.12);
+        const stalkHeight = height * (0.75 + (i % 3) * 0.125);
         const segmentHeight = stalkHeight / 3;
         for (let segment = 0; segment < 3; segment++) {
           group.add(
@@ -144,7 +144,7 @@ export function buildBamboo(kit: MapKit, x: number, z: number, stalks = 3, heigh
           );
           group.add(
             part(
-              new THREE.CylinderGeometry(0.15, 0.15, 0.07, 6).translate(
+              new THREE.CylinderGeometry(0.15, 0.15, 0.06, 6).translate(
                 ox,
                 (segment + 1) * segmentHeight - 0.03,
                 oz,

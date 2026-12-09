@@ -2,6 +2,7 @@ import { Group, Scene, Vector3 } from 'three';
 import { expect, it, vi } from 'vitest';
 import { MovablePropSync } from '../../src/application/movable-prop-sync.js';
 import { World } from '../../src/engine/physics.js';
+import { updateMovableProps } from '../../src/gameplay/movable-props.js';
 import { createBuilder } from '../../src/maps/builder.js';
 
 function fixture(isHost = false) {
@@ -73,4 +74,32 @@ it('applies host snapshots and includes the complete deterministic state for lat
   expect(prop.position.toArray()).toEqual([-2, 1, 4]);
   expect(prop.velocity.toArray()).toEqual([-3, 2, 1]);
   expect(sync.snapshot().s).toHaveLength(15);
+});
+
+it('preserves an unsent local impact when an earlier host state arrives', () => {
+  const { prop, transport, sync } = fixture();
+  prop.hit(new Vector3(1, 0, 0), 20);
+  const revision = prop.revision;
+
+  sync.receiveHost({ s: [0, 8, 8, 8, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0] });
+
+  expect(prop.position.toArray()).not.toEqual([8, 8, 8]);
+  expect(prop.revision).toBe(revision);
+  sync.update(0.1);
+  expect(transport.send).toHaveBeenCalledOnce();
+});
+
+it('does not rewind local physics when the host echoes the last sent state', () => {
+  const { world, prop, transport, sync } = fixture();
+  prop.hit(new Vector3(1, 0, 0), 20);
+  sync.update(0.1);
+  const sent = vi.mocked(transport.send).mock.calls[0][1];
+
+  updateMovableProps(world, [prop], 0.05);
+  const advancedPosition = prop.position.toArray();
+  const advancedVelocity = prop.velocity.toArray();
+  sync.receiveHost(sent);
+
+  expect(prop.position.toArray()).toEqual(advancedPosition);
+  expect(prop.velocity.toArray()).toEqual(advancedVelocity);
 });

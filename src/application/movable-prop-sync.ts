@@ -127,7 +127,18 @@ export class MovablePropSync {
     const { transport, inMatch } = this.ports;
     if (transport.isHost || !transport.active || !inMatch()) return;
     this.refreshProps();
-    this.apply(data.s);
+    for (let offset = 0; offset < data.s.length; offset += STATE_SIZE) {
+      const state = data.s.slice(offset, offset + STATE_SIZE);
+      const prop = this.byId.get(state[0]);
+      if (
+        !prop ||
+        prop.revision !== this.lastRevision.get(prop.id) ||
+        sameState(this.lastState.get(prop.id), state)
+      )
+        continue;
+      applyMovablePropState(this.ports.world, prop, state);
+      this.lastState.set(prop.id, state);
+    }
   }
 
   private apply(states: readonly number[]) {
@@ -138,7 +149,6 @@ export class MovablePropSync {
       if (!prop) continue;
       applyMovablePropState(this.ports.world, prop, state);
       this.lastState.set(prop.id, state);
-      this.lastRevision.set(prop.id, prop.revision);
       applied.push(...state);
     }
     return applied;

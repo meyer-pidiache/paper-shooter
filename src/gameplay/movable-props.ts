@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { MovableProp, World } from '../engine/physics.js';
+import type { Collider, MovableProp, World } from '../engine/physics.js';
 
 const EPS = 1e-4;
 const _matrix = new THREE.Matrix4();
@@ -7,6 +7,9 @@ const _extents = new THREE.Vector3();
 const _axis = new THREE.Vector3();
 const _spin = new THREE.Quaternion();
 const _euler = new THREE.Euler();
+const _supportMin = new THREE.Vector3();
+const _supportMax = new THREE.Vector3();
+const _supportBoxes: Collider[] = [];
 
 function rotatedExtents(prop: MovableProp, target: THREE.Vector3) {
   const m = _matrix.makeRotationFromQuaternion(prop.rotation).elements;
@@ -74,7 +77,7 @@ function moveAxis(world: World, prop: MovableProp, axis: 'x' | 'y' | 'z', distan
       distance > 0
         ? box.min[axis] - prop.box.max[axis] - EPS
         : box.max[axis] - prop.box.min[axis] + EPS;
-    if (correction === null || (distance > 0 ? candidate > correction : candidate < correction))
+    if (correction === null || (distance > 0 ? candidate < correction : candidate > correction))
       correction = candidate;
   }
   prop.position[axis] = start + distance + (correction ?? 0);
@@ -129,6 +132,14 @@ function updateRestingProp(world: World, prop: MovableProp, dt: number) {
   }
   syncMesh(prop);
   updateCollider(world, prop);
+}
+
+function hasSupport(world: World, prop: MovableProp) {
+  _supportMin.set(prop.box.min.x, prop.box.min.y - EPS * 4, prop.box.min.z);
+  _supportMax.set(prop.box.max.x, prop.box.min.y + EPS, prop.box.max.z);
+  return world
+    .query(_supportMin, _supportMax, _supportBoxes)
+    .some((box) => box !== prop.box && Math.abs(box.max.y - prop.box.min.y) <= EPS * 4);
 }
 
 function integrateRotation(prop: MovableProp, dt: number) {
@@ -186,8 +197,14 @@ export function updateMovableProps(world: World, props: readonly MovableProp[], 
   if (dt <= 0) return;
   for (const prop of props) {
     if (prop.rest) {
-      updateRestingProp(world, prop, dt);
-      continue;
+      if (hasSupport(world, prop)) {
+        updateRestingProp(world, prop, dt);
+        continue;
+      }
+      prop.rest = false;
+      prop.onGround = false;
+      prop.restTimer = 0;
+      prop.snapRotation = null;
     }
     prop.velocity.y -= 20 * dt;
     prop.velocity.multiplyScalar(Math.max(0, 1 - 0.15 * dt));

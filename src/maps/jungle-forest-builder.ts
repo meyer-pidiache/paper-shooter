@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { ColliderData } from '../engine/physics.js';
 import { INK } from '../shared/ink.js';
 import type { MapKit } from './builder.js';
 import { canopyTrees } from './jungle-canopy-layout.js';
@@ -119,9 +120,142 @@ function addTree(kit: MapKit, tree: Tree) {
   addFruit(kit, tree);
 }
 
+function addOrientedBox(
+  kit: MapKit,
+  x: number,
+  z: number,
+  centerY: number,
+  width: number,
+  height: number,
+  depth: number,
+  yaw: number,
+  ink: number,
+  colliderData?: ColliderData,
+) {
+  const geometry = new THREE.BoxGeometry(width, height, depth)
+    .rotateY(yaw)
+    .translate(x, centerY, z);
+  kit.addGeo(geometry, ink);
+  if (!colliderData) return;
+
+  const xExtent = (Math.abs(Math.cos(yaw)) * width) / 2 + (Math.abs(Math.sin(yaw)) * depth) / 2;
+  const zExtent = (Math.abs(Math.sin(yaw)) * width) / 2 + (Math.abs(Math.cos(yaw)) * depth) / 2;
+  kit.world.addBox(
+    { x: x - xExtent, y: centerY - height / 2, z: z - zExtent },
+    { x: x + xExtent, y: centerY + height / 2, z: z + zExtent },
+    colliderData,
+  );
+}
+
+function addDiagonalCanopyBridge(kit: MapKit, start: Point, end: Point, y: number) {
+  const [x1, z1] = start;
+  const [x2, z2] = end;
+  const dx = x2 - x1;
+  const dz = z2 - z1;
+  const length = Math.hypot(dx, dz);
+  const yaw = Math.atan2(dx, dz);
+  const nx = -dz / length;
+  const nz = dx / length;
+  const deckSegments = Math.ceil(length / 1.8);
+  const segmentLength = length / deckSegments + 0.08;
+
+  for (let i = 0; i < deckSegments; i++) {
+    const t = (i + 0.5) / deckSegments;
+    addOrientedBox(
+      kit,
+      x1 + dx * t,
+      z1 + dz * t,
+      y - 0.125,
+      2.4,
+      0.25,
+      segmentLength,
+      yaw,
+      INK.ORANGE,
+      { tag: 'canopy-bridge' },
+    );
+  }
+
+  const plankCount = Math.ceil(length);
+  const plankLength = (length / plankCount) * 0.8;
+  for (let i = 0; i <= plankCount; i++) {
+    const t = i / plankCount;
+    addOrientedBox(
+      kit,
+      x1 + dx * t,
+      z1 + dz * t,
+      y + 0.015,
+      2.2,
+      0.03,
+      plankLength,
+      yaw,
+      INK.BLACK,
+    );
+  }
+
+  for (const side of [-1, 1]) {
+    const offsetX = nx * side * 1.2;
+    const offsetZ = nz * side * 1.2;
+    const railLength = length + 0.1;
+    const railSegments = Math.ceil(railLength / 1.8);
+    const railSegmentLength = railLength / railSegments + 0.08;
+    addOrientedBox(
+      kit,
+      (x1 + x2) / 2 + offsetX,
+      (z1 + z2) / 2 + offsetZ,
+      y + 0.9,
+      0.12,
+      0.12,
+      railLength,
+      yaw,
+      INK.BLACK,
+    );
+    for (let i = 0; i < railSegments; i++) {
+      const t = (i + 0.5) / railSegments;
+      addOrientedBox(
+        kit,
+        x1 + dx * t + offsetX,
+        z1 + dz * t + offsetZ,
+        y + 0.5,
+        0.12,
+        1,
+        railSegmentLength,
+        yaw,
+        INK.BLACK,
+        { noNav: true, noShoot: true },
+      );
+    }
+    const postCount = Math.ceil(length / 2);
+    for (let i = 0; i <= postCount; i++) {
+      const t = i / postCount;
+      addOrientedBox(
+        kit,
+        x1 + dx * t + offsetX,
+        z1 + dz * t + offsetZ,
+        y + 0.45,
+        0.1,
+        0.9,
+        0.1,
+        yaw,
+        INK.BLACK,
+      );
+    }
+  }
+
+  const cx = (x1 + x2) / 2;
+  const cz = (z1 + z2) / 2;
+  kit.ring(cx, y - 1.4, cz, 'y');
+  if (length > 36) {
+    for (const t of [0.25, 0.75]) kit.ring(x1 + dx * t, y - 1.4, z1 + dz * t, 'y');
+  }
+}
+
 function addCanopyBridge(kit: MapKit, start: Point, end: Point, y: number) {
   const [x1, z1] = start;
   const [x2, z2] = end;
+  if (Math.abs(x2 - x1) > 1e-4 && Math.abs(z2 - z1) > 1e-4) {
+    addDiagonalCanopyBridge(kit, start, end, y);
+    return;
+  }
   const alongX = Math.abs(x2 - x1) > Math.abs(z2 - z1);
   const length = Math.hypot(x2 - x1, z2 - z1);
   const cx = (x1 + x2) / 2;

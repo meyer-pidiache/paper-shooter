@@ -72,4 +72,50 @@ describe('movable map props', () => {
     expect(wheel.onGround).toBe(true);
     expect(world.query(wheel.box.min, wheel.box.max)).toContain(wheel.box);
   });
+
+  it('resolves downward motion against the highest of overlapping surfaces', () => {
+    const world = new World();
+    world.addBox(new Vector3(-2, -1, -2), new Vector3(2, 0, 2));
+    world.addBox(new Vector3(-0.5, 0, -0.5), new Vector3(0.5, 0.12, 0.5));
+    const kit = createBuilder(new Scene(), world);
+    const wheel = kit.movable('wheel', new Group(), 0, 0.13, 0, 1, 0.2, 1, 1);
+    kit.finish();
+    wheel.velocity.y = -2;
+
+    updateMovableProps(world, [wheel], 0.05);
+
+    expect(wheel.box.min.y).toBeGreaterThanOrEqual(0.12);
+    expect(wheel.onGround).toBe(true);
+  });
+
+  it('resolves positive motion using the smallest correction across overlapping walls', () => {
+    const world = new World();
+    world.addBox(new Vector3(0.2, -1, -1), new Vector3(0.7, 2, 1));
+    world.addBox(new Vector3(0.5, -1, -1), new Vector3(1, 2, 1));
+    const kit = createBuilder(new Scene(), world);
+    const wheel = kit.movable('wheel', new Group(), -0.5, 0, 0, 1, 1, 1, 1);
+    kit.finish();
+    wheel.velocity.x = 6;
+
+    updateMovableProps(world, [wheel], 0.1);
+
+    expect(wheel.box.max.x).toBeLessThan(0.2);
+    expect(
+      world.query(wheel.box.min, wheel.box.max).filter((box) => box !== wheel.box),
+    ).toHaveLength(0);
+  });
+
+  it('wakes a resting prop when its supporting collider is removed', () => {
+    const world = new World();
+    const support = world.addBox(new Vector3(-1, 0, -1), new Vector3(1, 0.5, 1));
+    const kit = createBuilder(new Scene(), world);
+    const wheel = kit.movable('wheel', new Group(), 0, 0.5, 0, 1, 1, 1, 1);
+    kit.finish();
+    world.removeBox(support);
+
+    updateMovableProps(world, [wheel], 0.1);
+
+    expect(wheel.rest).toBe(false);
+    expect(wheel.position.y).toBeLessThan(0.5);
+  });
 });

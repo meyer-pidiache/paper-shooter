@@ -5,15 +5,30 @@ import { INK } from '../shared/ink.js';
 import type { MapKit } from './builder.js';
 
 type PropPart = (x: number, y: number, z: number, yaw?: number) => void;
+type CylinderOptions = { height?: number; radius?: number; horizontal?: boolean };
+type CylinderPart = (
+  x: number,
+  y: number,
+  z: number,
+  yaw?: number,
+  options?: CylinderOptions,
+) => void;
 
 function addProp(
   kit: MapKit,
   position: readonly [x: number, y: number, z: number],
   bounds: readonly [width: number, height: number, depth: number],
-  build: (box: PropPart, cylinder: PropPart, sphere: PropPart, ring: PropPart) => void,
+  build: (
+    box: PropPart,
+    cylinder: CylinderPart,
+    sphere: PropPart,
+    ring: PropPart,
+    endRing: PropPart,
+  ) => void,
   kind: string,
   mass: number,
   snap: 'cube' | 'yaw' | 'free',
+  yaw = 0,
 ) {
   const [x, y, z] = position;
   const [width, height, depth] = bounds;
@@ -36,12 +51,23 @@ function addProp(
       .translate(px, py - bounds[1] / 2, pz);
     addGeometry(geometry, INK.BLUE);
   };
-  const cylinder: PropPart = (px, py, pz, yaw = 0) => {
-    const geometry = new THREE.CylinderGeometry(width * 0.3, width * 0.3, height, 8);
-    geometry
-      .translate(0, height / 2, 0)
-      .rotateY(yaw)
-      .translate(px, py - bounds[1] / 2, pz);
+  const cylinder: CylinderPart = (px, py, pz, partYaw = 0, options = {}) => {
+    const horizontal = options.horizontal ?? false;
+    const partHeight = horizontal ? width : (options.height ?? height);
+    const radius = options.radius ?? (horizontal ? Math.min(height, depth) / 2 : width * 0.3);
+    const geometry = new THREE.CylinderGeometry(radius, radius, partHeight, 8);
+    if (horizontal) {
+      geometry
+        .rotateZ(Math.PI / 2)
+        .translate(0, height / 2, 0)
+        .rotateY(partYaw)
+        .translate(px, py - height / 2, pz);
+    } else {
+      geometry
+        .translate(0, partHeight / 2, 0)
+        .rotateY(partYaw)
+        .translate(px, py - height / 2, pz);
+    }
     addGeometry(geometry, INK.ORANGE);
   };
   const sphere: PropPart = (px, py, pz, yaw = 0) => {
@@ -57,15 +83,22 @@ function addProp(
       .translate(px, py - bounds[1] / 2, pz);
     addGeometry(geometry, INK.BLACK);
   };
+  const endRing: PropPart = (px, py, pz) => {
+    const radius = Math.min(height, depth) / 2 - 0.04;
+    const geometry = new THREE.TorusGeometry(radius, 0.04, 5, 10)
+      .rotateY(Math.PI / 2)
+      .translate(px, py - height / 2, pz);
+    addGeometry(geometry, INK.BLACK);
+  };
 
-  build(box, cylinder, sphere, ring);
+  build(box, cylinder, sphere, ring, endRing);
   for (const [ink, parts] of geometries) {
     const merged = mergeGeometries(parts, false);
     for (const part of parts) part.dispose();
     if (!merged) throw new Error(`Jungle ${kind} geometry has incompatible attributes`);
     group.add(new THREE.Mesh(merged, makeInkMaterial({ ink })));
   }
-  kit.movable(kind, group, x, y, z, width, height, depth, mass, snap);
+  kit.movable(kind, group, x, y, z, width, height, depth, mass, snap, yaw);
 }
 
 /** Adds the paper props scattered around the original Jungle layout. */
@@ -92,11 +125,12 @@ function addCratesAndBarrels(kit: MapKit) {
       [x, y, z],
       [1.3, 1.3, 1.3],
       (box) => {
-        box(0, 0, 0, yaw);
+        box(0, 0, 0);
       },
       'crate',
       1,
       'cube',
+      yaw,
     );
   }
 
@@ -188,14 +222,15 @@ function addNaturalProps(kit: MapKit) {
       kit,
       [x, y, z],
       [3.2, 0.55, 0.7],
-      (_box, cylinder, _sphere, ring) => {
-        cylinder(0, 0, 0, Math.PI / 2 + yaw);
-        ring(-1.3, 0.27, 0, yaw);
-        ring(1.3, 0.27, 0, yaw);
+      (_box, cylinder, _sphere, _ring, endRing) => {
+        cylinder(0, 0, 0, 0, { horizontal: true });
+        endRing(-1.56, 0.275, 0);
+        endRing(1.56, 0.275, 0);
       },
       'log',
       1.6,
       'yaw',
+      yaw,
     );
 }
 
@@ -357,7 +392,7 @@ function addArtifacts(kit: MapKit) {
       [0.85, 1.2, 0.85],
       (_box, cylinder, sphere) => {
         sphere(0, 0.55, 0);
-        cylinder(0, 1, 0);
+        cylinder(0, 1, 0, 0, { height: 0.2, radius: 0.12 });
       },
       'gourd',
       0.35,
