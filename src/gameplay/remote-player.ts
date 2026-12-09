@@ -52,11 +52,6 @@ type RemoteModel = ReturnType<typeof buildHumanoid> & {
 };
 export class RemotePlayer {
   private displayName = 'paper';
-  private teamLabel = '';
-  setTeamLabel(team: 'red' | 'blue' | undefined) {
-    this.teamLabel = team ? `[${team.toUpperCase()}] ` : '';
-    if (this.root) this.model.nameTag.setName(this.teamLabel + this.displayName);
-  }
   get name() {
     return this.displayName;
   }
@@ -64,7 +59,7 @@ export class RemotePlayer {
     const next = name.slice(0, 14) || 'paper';
     if (next === this.displayName) return;
     this.displayName = next;
-    if (this.root) this.model.nameTag.setName(this.teamLabel + next);
+    if (this.root) this.model.nameTag.setName(next);
   }
   readonly isLocal = false;
   alive = true;
@@ -151,7 +146,7 @@ export class RemotePlayer {
     ]);
     this.model = this.buildModel();
     this.root = this.model.root;
-    this.ropeView = new RemoteGrapple(services.scene, services.resources);
+    this.ropeView = new RemoteGrapple(services.scene, services.resources, ink);
   }
   get ink() {
     return this.bandana.inkId;
@@ -159,6 +154,7 @@ export class RemotePlayer {
   setColor(color: CharacterColor) {
     const ink = CHARACTER_INKS[color];
     setInk(this.bandana, ink);
+    this.ropeView.setInk(ink);
     if (this.root) this.model.nameTag.setHealthInk(ink);
   }
   get parts() {
@@ -199,7 +195,7 @@ export class RemotePlayer {
     model.root.add(tagG);
     tagG.position.y = 2.25;
     const nameTag = buildRemoteNameTag(this.ink);
-    nameTag.setName(this.teamLabel + this.name);
+    nameTag.setName(this.name);
     nameTag.setHealth(this.hp, this.maxHp);
     tagG.add(nameTag.mesh);
     const animation = { root: model.root, joints: model.J, tag: tagG, face: model.face };
@@ -222,7 +218,7 @@ export class RemotePlayer {
     this.corpse = true;
     this.tagG.visible = false;
     this.ropeView.hide();
-    this.death.perform(this.animationRig, this.deathPose, dir, over);
+    this.death.perform(this.animationRig, this.deathPose, dir, over, this.ink);
     this.root = null;
   }
 

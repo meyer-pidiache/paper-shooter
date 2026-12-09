@@ -1,5 +1,4 @@
 import { Vector3, type Object3D, type Scene } from 'three';
-import { INK } from '../../shared/ink.js';
 import type { RemoteAnimationRig } from './remote-animation.js';
 export interface RemoteDeathEffects {
   debris(
@@ -7,9 +6,9 @@ export interface RemoteDeathEffects {
     position: Vector3,
     velocity: Vector3,
     angularVelocity: Vector3,
-    options: { radius: number; blood: boolean; life: number },
+    options: { radius: number; blood: boolean; bloodInk: number; life: number },
   ): void;
-  blood(point: Vector3, direction: Vector3, amount: number): void;
+  blood(point: Vector3, direction: Vector3, amount: number, options: { ink: number }): void;
   bloodPool(point: Vector3, size: number, ink: number): void;
 }
 export interface RemoteDeathPose {
@@ -30,6 +29,7 @@ export class RemoteRagdoll {
     pose: RemoteDeathPose,
     dir: Vector3 | null,
     over: boolean,
+    ink: number,
   ) {
     const J = rig.joints;
     const d = (dir && dir.lengthSq() > 0.01 ? dir.clone() : new Vector3(0, 0.4, -1)).normalize();
@@ -39,6 +39,7 @@ export class RemoteRagdoll {
         this.extra.set((Math.random() - 0.5) * 4, 3, (Math.random() - 0.5) * 4),
         0.25,
         d,
+        ink,
       );
       if (Math.random() < 0.5)
         this.fragment(
@@ -46,6 +47,7 @@ export class RemoteRagdoll {
           this.extra.set((Math.random() - 0.5) * 6, 2, (Math.random() - 0.5) * 6),
           0.12,
           d,
+          ink,
         );
     }
     // limp joints, then the body flies as one piece
@@ -68,12 +70,18 @@ export class RemoteRagdoll {
       rig.root.position,
       this.impulse,
       new Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 9),
-      { radius: 0.55, blood: true, life: 8 },
+      { radius: 0.55, blood: true, bloodInk: ink, life: 8 },
     );
-    this.effects.blood(pose.center, d, 1.3);
-    this.effects.bloodPool(pose.position, 1.2 + Math.random() * 0.6, INK.RED);
+    this.effects.blood(pose.center, d, 1.3, { ink });
+    this.effects.bloodPool(pose.position, 1.2 + Math.random() * 0.6, ink);
   }
-  private fragment(obj: Object3D | null, extraVel: Vector3, radius: number, d: Vector3) {
+  private fragment(
+    obj: Object3D | null,
+    extraVel: Vector3,
+    radius: number,
+    d: Vector3,
+    ink: number,
+  ) {
     if (!obj || !obj.parent) return;
     obj.updateWorldMatrix(true, false);
     this.scene.attach(obj);
@@ -91,7 +99,7 @@ export class RemoteRagdoll {
         (Math.random() - 0.5) * 16,
         (Math.random() - 0.5) * 16,
       ),
-      { radius, blood: true, life: 7 + Math.random() * 3 },
+      { radius, blood: true, bloodInk: ink, life: 7 + Math.random() * 3 },
     );
   }
 }

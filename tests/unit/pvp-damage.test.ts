@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
 import { PvpDamage, type PvpDamagePorts } from '../../src/gameplay/combat/pvp-damage.js';
+import { INK } from '../../src/shared/ink.js';
 import type { WeaponImpact } from '../../src/gameplay/weapons/impact-contracts.js';
 afterEach(() => vi.restoreAllMocks());
 function fixture() {
@@ -11,6 +12,7 @@ function fixture() {
     });
   const target = {
     id: 'guest',
+    ink: INK.BLUE,
     alive: true,
     center: new Vector3(0, 0, -2),
     forward: new Vector3(0, 0, 1),
@@ -49,6 +51,12 @@ it('publishes eligible body hit feedback before reporting damage to its owner', 
   const f = fixture();
   f.damage.hit(f.target, 25.7, f.impact);
   expect(f.events).toEqual(['blood', 'marker', 'hit', 'flash', 'damage-report']);
+  expect(f.ports.effects.blood).toHaveBeenCalledWith(
+    f.impact.point,
+    f.impact.dir,
+    expect.any(Number),
+    { ink: INK.BLUE },
+  );
   expect(f.ports.reportDamage).toHaveBeenCalledWith(
     'guest',
     25.7,

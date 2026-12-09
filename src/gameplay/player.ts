@@ -131,7 +131,7 @@ export class Player {
       {
         world: environment.world,
         queries: services.grappleQueries,
-        view: new GrappleVisuals(environment.scene),
+        view: new GrappleVisuals(environment.scene, services.ropeInk),
         feedback: makeGrappleFeedback(feedback, this.view, weaponFeedback),
       },
     );
@@ -297,6 +297,7 @@ export class Player {
     frame.adsFov = this.weapon.adsFov;
     frame.grappling = this.grapple.state === 'on';
     this.view.update(dt, frame);
+    this.grappleSystem.present();
   }
   get crouching() {
     return this.locomotion.crouching;

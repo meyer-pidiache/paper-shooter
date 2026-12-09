@@ -5,6 +5,7 @@ import { BoxGeometry, Mesh, MeshBasicMaterial, Scene, Vector3 } from 'three';
 import { Effects } from '../../src/presentation/effects.js';
 import { SceneResources } from '../../src/engine/resources.js';
 import { World } from '../../src/engine/physics.js';
+import { INK } from '../../src/shared/ink.js';
 import baseline from '../fixtures/effects-baseline.json';
 
 function frame(scene, effects) {
@@ -82,4 +83,37 @@ describe('effect simulation baseline', () => {
     resources.dispose();
     expect(scene.children).toHaveLength(0);
   });
+});
+
+it('uses the character ink for both drops and contact stains from debris', () => {
+  const scene = new Scene();
+  const resources = new SceneResources();
+  const world = new World();
+  world.addBox(new Vector3(-10, -1, -10), new Vector3(10, 0, 10));
+  world.finalize();
+  const effects = new Effects(scene, world, resources);
+  const stain = vi.spyOn(effects.decals, 'splat');
+  try {
+    effects.debris(
+      new Mesh(new BoxGeometry(), new MeshBasicMaterial()),
+      new Vector3(0, 0.1, 0),
+      new Vector3(6, -6, 0),
+      new Vector3(),
+      { blood: true, bloodInk: INK.BLUE },
+    );
+    effects.update(0.02);
+    expect(stain).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Vector3),
+      expect.any(Vector3),
+      INK.BLUE,
+      expect.any(Number),
+      null,
+      2,
+    );
+    expect(effects.particles).toHaveLength(1);
+    expect(effects.particles[0].ink).toBe(INK.BLUE);
+  } finally {
+    effects.dispose();
+    resources.dispose();
+  }
 });

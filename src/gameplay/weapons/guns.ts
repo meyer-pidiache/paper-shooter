@@ -173,9 +173,10 @@ export class Gun extends ViewModel {
     const services = this.services,
       P = services.player();
     const spreadNow = this.mechanics.beginShot();
+    const ink = services.shotInk();
     let hits = 0;
     for (let i = 0; i < this.definition.pellets; i++)
-      if (this.fireRay(P.eye, P.aimDir(spreadNow))) hits++;
+      if (this.fireRay(P.eye, P.aimDir(spreadNow), ink)) hits++;
     // fx
     this.animation.showFlash(this.definition.flashScale);
     this.model.muzzle.getWorldPosition(_v);
@@ -192,7 +193,7 @@ export class Gun extends ViewModel {
         drag: 8,
       },
     );
-    services.effects.smoke(_v, _v2, this.kind === 'shotgun' ? 5 : 2);
+    services.effects.smoke(_v, _v2, this.kind === 'shotgun' ? 5 : 2, ink);
     if (this.definition.shell && this.definition.reloadType !== 'shells') this.ejection.eject();
     if (this.mechanics.armCycle()) this.animation.resetPump();
     const k = this.definition.modelKick;
@@ -219,8 +220,8 @@ export class Gun extends ViewModel {
       }, 250);
     }
   }
-  fireRay(origin: THREE.Vector3, dir: THREE.Vector3) {
-    return this.services.impacts.fire(this.definition, origin, dir, this.readMuzzle);
+  fireRay(origin: THREE.Vector3, dir: THREE.Vector3, ink = this.services.shotInk()) {
+    return this.services.impacts.fire(this.definition, origin, dir, this.readMuzzle, ink);
   }
 }
 export class Rifle extends Gun {

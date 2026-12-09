@@ -138,8 +138,10 @@ export class MatchController {
     return rankScores(this.ports.scores);
   }
   private view() {
+    const localId = this.ports.transport.id;
     return {
-      localId: this.ports.transport.id,
+      localId,
+      localColor: localId === null ? undefined : this.ports.colorFor(localId),
       rows: this.sortedScores(),
       remaining: this.ports.remainingTime(),
       lobbyCode: this.ports.lobbyCode(),

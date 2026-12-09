@@ -35,15 +35,17 @@ function clients() {
 
 function fireTestShot(client) {
   const raycast = vi.spyOn(client.world, 'raycast').mockReturnValue(null);
-  const muzzle = new Vector3(1, 2, 3);
-  const hit = client.gunServices.impacts.fire(
-    { kind: 'rifle', damage: 24, headMul: 2, falloff: null, tracer: 0.02 },
-    new Vector3(0, 100, 0),
-    new Vector3(0, 0, -1),
-    (out) => out.copy(muzzle),
-  );
-  raycast.mockRestore();
-  expect(hit).toBe(false);
+  const { player } = client;
+  const eye = player.eye.clone();
+  const aim = vi.spyOn(player, 'aimDir').mockReturnValue(new Vector3(0, 0, -1));
+  player.eye.set(0, 100, 0);
+  try {
+    player.weapon.fire(player._weaponState(false, false, 0));
+  } finally {
+    player.eye.copy(eye);
+    aim.mockRestore();
+    raycast.mockRestore();
+  }
 }
 
 // The multiplayer cases start two full clients with real arena rebuilds.
@@ -78,9 +80,12 @@ describe('shooter ink', { timeout: 10_000 }, () => {
       const expected = inks[mode === 'teams' ? member.team : role];
       const actor = viewer.remote.get(shooter.net.id);
       expect(actor.ink).toBe(expected);
+      expect(actor.rope.material.inkId).toBe(expected);
       const remoteTag = actor.tagG.children[0].material.uniforms;
       const outgoing = vi.spyOn(shooter.effects, 'tracer');
       const incoming = vi.spyOn(viewer.effects, 'tracer');
+      const localSmoke = vi.spyOn(shooter.effects, 'smoke');
+      const remoteSmoke = vi.spyOn(viewer.effects, 'smoke');
       const wire = vi.spyOn(shooter.net, 'broadcast');
       const hp = [shooter.player.hp, viewer.player.hp];
       fireTestShot(shooter);
@@ -89,11 +94,20 @@ describe('shooter ink', { timeout: 10_000 }, () => {
 
       expect
         .soft(outgoing)
-        .toHaveBeenCalledExactlyOnceWith(new Vector3(1, 2, 3), endpoint, expected, 0.02, 0.05);
+        .toHaveBeenCalledExactlyOnceWith(expect.any(Vector3), endpoint, expected, 0.02, 0.05);
       expect(wire).toHaveBeenCalledExactlyOnceWith('shots', { k: 'rifle', e: endpoint.toArray() });
       expect
         .soft(incoming)
         .toHaveBeenCalledExactlyOnceWith(expect.any(Vector3), endpoint, expected, 0.02, 0.06);
+      for (const smoke of [localSmoke, remoteSmoke]) {
+        expect(smoke).toHaveBeenCalledExactlyOnceWith(
+          expect.any(Vector3),
+          expect.any(Vector3),
+          2,
+          expected,
+        );
+        smoke.mockRestore();
+      }
       expect.soft(remoteTag.uHealthInk?.value).toBe(expected);
       expect([shooter.player.hp, viewer.player.hp]).toEqual(hp);
       outgoing.mockRestore();
@@ -102,19 +116,45 @@ describe('shooter ink', { timeout: 10_000 }, () => {
     }
   });
 
-  it('preserves the solo tracer and does not queue a network shot with a non-blue preference', () => {
+  it('uses the selected color for solo shots and wall impacts without queuing a network shot', () => {
     const client = clients()();
     client.app.runtime.userSettings.setPlayerColor('magenta');
     client.app.session.begin();
     const tracer = vi.spyOn(client.effects, 'tracer');
-    fireTestShot(client);
+    const smoke = vi.spyOn(client.effects, 'smoke');
+    const decal = vi.spyOn(client.effects, 'decal');
+    const sparks = vi.spyOn(client.effects, 'sparks');
+    const point = new Vector3(0, 100, -3);
+    const normal = new Vector3(0, 0, 1);
+    const raycast = vi.spyOn(client.world, 'raycast').mockReturnValue({ dist: 3, point, normal });
+    const { player } = client;
+    player.eye.set(0, 100, 0);
+    try {
+      player.weapon.fire(player._weaponState(false, false, 0));
+    } finally {
+      raycast.mockRestore();
+    }
     expect(tracer).toHaveBeenCalledExactlyOnceWith(
-      new Vector3(1, 2, 3),
-      new Vector3(0, 100, -300),
-      INK.BLUE,
+      expect.any(Vector3),
+      point,
+      INK.MAGENTA,
       0.02,
       0.05,
     );
+    expect(smoke).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Vector3),
+      expect.any(Vector3),
+      2,
+      INK.MAGENTA,
+    );
+    expect(decal).toHaveBeenCalledExactlyOnceWith(
+      point,
+      normal,
+      INK.MAGENTA,
+      expect.any(Number),
+      'hole',
+    );
+    expect(sparks).toHaveBeenCalledExactlyOnceWith(point, normal, INK.MAGENTA, 5);
     expect(client.shotQueue).toEqual([]);
   });
 });
@@ -151,18 +191,21 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
       await flushMessages();
       expect(host.remote.get(guest.net.id).ink).toBe(INK.MAGENTA);
       expect(guestReplica.ink).toBe(INK.MAGENTA);
+      expect(guest.hud.el.pvpscore.querySelector('.me .name')?.dataset.ink).toBe('magenta');
 
       guest.app.runtime.userSettings.setPlayerColor('blue');
       await flushMessages();
       expect(host.remote.get(guest.net.id).ink).toBe(INK.BLUE);
       expect(observer.remote.get(guest.net.id)).toBe(guestReplica);
       expect(guestReplica.ink).toBe(INK.BLUE);
+      expect(guest.hud.el.pvpscore.querySelector('.me .name')?.dataset.ink).toBe('blue');
 
       const emit = vi.spyOn(observer.net, '_emit');
       for (const invalid of [null, undefined, 'x'.repeat(200), { color: 'green' }, '#ffffff']) {
         guest.net.broadcast('player-color', 'blue');
         await flushMessages();
         expect(guestReplica.ink).toBe(INK.BLUE);
+        expect(guest.hud.el.pvpscore.querySelector('.me .name')?.dataset.ink).toBe('blue');
         guest.net.broadcast('player-color', invalid);
         await flushMessages();
         expect(host.remote.get(guest.net.id).ink).toBe(INK.RED);
@@ -357,7 +400,7 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
       expect(guest.state.clockRunning).toBe(true);
       expect(guest.state.matchLeft).toBeGreaterThan(898);
       expect(guest.state.matchLeft).toBeLessThan(900);
-      expect(guest.hud.el.timer.closest('.hud-tr')).toBeTruthy();
+      expect(guest.hud.el.timer.parentElement).toBe(guest.hud.root.querySelector('.hud-top'));
       const late = make();
       host.state.matchLeft = 9.5;
       await late.app.multiplayer.joinLobby(host.net.code);
@@ -368,8 +411,8 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
       expect(late.lobby.duration).toBe(900);
       late.app.multiplayer.netUpdate(0);
       expect(late.hud.el.timer.textContent).toBe('0:10');
-      expect(late.hud.el.timer.parentElement).toBe(late.hud.root);
-      expect(late.hud.el.timer.nextElementSibling).toBe(late.hud.el.screen);
+      expect(late.hud.el.timer.parentElement).toBe(late.hud.root.querySelector('.hud-top'));
+      expect(late.hud.el.timer.nextElementSibling).toBe(late.hud.el.pvpscore.parentElement);
       expect(late.hud.el.timer.classList.contains('urgent')).toBe(true);
       host.scores.get(host.net.id).kills = 20;
       host.app.match.checkWin();
@@ -378,7 +421,7 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
       expect(guest.game.over.id).toBe(host.net.id);
       expect(late.hud.el.timer.classList.contains('urgent')).toBe(false);
       expect(late.hud.el.timer.textContent).toBe('');
-      expect(late.hud.el.timer.closest('.hud-tr')).toBeTruthy();
+      expect(late.hud.el.timer.parentElement).toBe(late.hud.root.querySelector('.hud-top'));
       host.app.session.screenClick();
       host.app.session.returnFromResults();
       expect(host.game.state).toBe('over');

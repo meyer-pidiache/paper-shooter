@@ -165,7 +165,13 @@ export function shell(
     drag: 0.5,
   });
 }
-export function smoke(particles: ParticleSink, pos: THREE.Vector3, dir: THREE.Vector3, n = 3) {
+export function smoke(
+  particles: ParticleSink,
+  pos: THREE.Vector3,
+  dir: THREE.Vector3,
+  n = 3,
+  ink = INK.BLUE,
+) {
   for (let i = 0; i < n; i++) {
     _v.copy(dir)
       .multiplyScalar(rand(0.6, 1.8))
@@ -173,7 +179,7 @@ export function smoke(particles: ParticleSink, pos: THREE.Vector3, dir: THREE.Ve
     particles.spawn('drop', pos, _v, {
       size: rand(0.04, 0.07),
       life: rand(0.45, 0.8),
-      ink: INK.BLUE,
+      ink,
       fill: false,
       gravity: -1.2,
       drag: 3,

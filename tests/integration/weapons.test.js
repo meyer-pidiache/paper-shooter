@@ -5,6 +5,7 @@ import { applicationFixture } from '../support/application.js';
 import { Rifle, Shotgun, Sniper, Revolver } from '../../src/gameplay/weapons.js';
 import { encodeLocal, RemotePlayer } from '../../src/gameplay/remote-player.js';
 import { INK } from '../../src/shared/ink.js';
+import { GrappleVisuals } from '../../src/presentation/grapple.js';
 
 let fixture;
 afterEach(() => {
@@ -142,9 +143,50 @@ describe('weapons and multiplayer models', () => {
     expect(player.aimDir(0.1).length()).toBeCloseTo(1);
   });
 
+  it('draws the local rope from the current eye pose during fast changes of direction', () => {
+    fixture = applicationFixture();
+    const { app, player, world } = fixture;
+    app.session.begin();
+    world.clear();
+    world.finalize();
+    player.body.pos.set(0, 20, 0);
+    player._updateCamera(0);
+    Object.assign(player.grapple, { state: 'on', len: 50 });
+    const anchor = new Vector3(0, 28, -15);
+    player.grapple.anchor.copy(anchor);
+    player.grapple.hook.copy(anchor);
+    const draw = vi.spyOn(GrappleVisuals.prototype, 'draw');
+    try {
+      for (const [dt, x, z] of [
+        [1 / 60, 36, 0],
+        [1 / 60, 0, 36],
+        [1 / 30, -36, 0],
+        [1 / 30, 0, -36],
+      ]) {
+        player.body.vel.set(x, 0, z);
+        const priorEye = player.eye.clone();
+        draw.mockClear();
+        player.update(dt);
+        expect(player.eye.distanceTo(priorEye)).toBeGreaterThan(0.45);
+        const hand = player.eye
+          .clone()
+          .addScaledVector(player.right, -0.55)
+          .addScaledVector(player.forward, 0.9);
+        hand.y -= 0.42;
+        expect(draw).toHaveBeenCalledExactlyOnceWith(hand, anchor);
+      }
+      player.detachGrapple(false);
+      draw.mockClear();
+      player.update(1 / 60);
+      expect(draw).not.toHaveBeenCalled();
+    } finally {
+      draw.mockRestore();
+    }
+  });
+
   it('round trips snapshots, animates remote states and reconstructs a respawned model', () => {
     fixture = applicationFixture();
-    const { remoteServices, player } = fixture;
+    const { remoteServices, player, effects } = fixture;
     const remote = new RemotePlayer(remoteServices, 'other', 'other', 0, INK.RED);
     player.body.pos.set(2, 0, 3);
     player.body.vel.set(2, 1, 0);
@@ -173,7 +215,18 @@ describe('weapons and multiplayer models', () => {
     remote.tryBlockMelee({ center: remote.eye.clone().add(remote.forward) });
     expect(remote.tryDeflect()).toBe(false);
     remote.knockback();
+    remote.setColor('blue');
+    const blood = vi.spyOn(effects, 'blood');
+    const pool = vi.spyOn(effects, 'bloodPool');
     remote.ragdoll(new Vector3(0, 1, 0), true);
+    expect(blood).toHaveBeenCalledExactlyOnceWith(remote.center, new Vector3(0, 1, 0), 1.3, {
+      ink: INK.BLUE,
+    });
+    expect(pool).toHaveBeenCalledExactlyOnceWith(remote.body.pos, expect.any(Number), INK.BLUE);
+    expect(effects.debrisList.length).toBeGreaterThan(0);
+    expect(effects.debrisList.every((fragment) => fragment.bloodInk === INK.BLUE)).toBe(true);
+    blood.mockRestore();
+    pool.mockRestore();
     remote.alive = false;
     remote.update(0.1, 2);
     player.grapple.state = 'idle';

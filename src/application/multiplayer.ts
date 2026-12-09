@@ -159,6 +159,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     if (!net.active || net.id === null || lobby.mode === 'teams') return;
     roster.setColor(net.id, color);
     net.broadcast('player-color', color);
+    if (inMatch()) refreshScoreHud();
   }
 
   net.onPeerLeave = (id, reason) => roster.peerLeave(id, reason);

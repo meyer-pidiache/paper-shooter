@@ -28,6 +28,7 @@ export interface PlayerServices {
   feedback: PlayerPresentation;
   weapons: { gun: GunServices; blade: BladeServices };
   grappleQueries: GrappleQueries;
+  ropeInk(): number;
   died(): void;
 }
 export interface PlayerHitReceipt {

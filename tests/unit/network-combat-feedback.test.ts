@@ -19,7 +19,7 @@ it('projects parry and rope feedback without changing actor vectors', () => {
   const ports: NetworkCombatFeedbackPorts = {
     player: { eye, center, forward },
     opponents: new Map(),
-    effects: { strokeBurst: burst, tracer: vi.fn() },
+    effects: { strokeBurst: burst, tracer: vi.fn(), smoke: vi.fn() },
     audio: { shieldHit: record('sound'), remoteShot: vi.fn() },
     input: { rumble: record('rumble') },
     hud: { kill: record('feed'), tip: record('tip') },

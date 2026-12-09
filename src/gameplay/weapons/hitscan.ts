@@ -14,6 +14,7 @@ export class Hitscan<E, P> {
     origin: Vector3,
     direction: Vector3,
     readMuzzle: (out: Vector3) => void,
+    ink = INK.BLUE,
   ): boolean {
     const enemy = this.ports.enemies.raycast(origin, direction, 300);
     const world = this.ports.world.raycast(origin, direction, 300, SEE_THROUGH);
@@ -31,11 +32,11 @@ export class Hitscan<E, P> {
       hit = true;
     } else if (target === 'world' && world) {
       end = world.point;
-      hit = this.impactWorld(spec, world, enemy, direction);
+      hit = this.impactWorld(spec, world, enemy, direction, ink);
     } else end = origin.clone().addScaledVector(direction, 300);
     // The muzzle is sampled after impact callbacks, just as in the original weapon code.
     readMuzzle(this.muzzle);
-    this.ports.feedback.tracer(this.muzzle, end, INK.BLUE, spec.tracer, 0.05);
+    this.ports.feedback.tracer(this.muzzle, end, ink, spec.tracer, 0.05);
     this.ports.feedback.shot(end);
     return hit;
   }
@@ -68,6 +69,7 @@ export class Hitscan<E, P> {
     hit: RaycastHit,
     enemy: EnemyRayHit<E> | null,
     direction: Vector3,
+    ink: number,
   ): boolean {
     // A wall/enemy tie draws the wall impact without breaking a prop at that same distance.
     if (
@@ -76,7 +78,7 @@ export class Hitscan<E, P> {
       this.ports.breakableHit(hit.box.data.breakable, spec.damage, hit.point, direction)
     )
       return true;
-    this.ports.feedback.bulletImpact(hit.point, hit.normal, INK.BLUE);
+    this.ports.feedback.bulletImpact(hit.point, hit.normal, ink);
     if (Math.random() < 0.25) this.ports.feedback.ricochet(hit.point);
     return false;
   }

@@ -113,8 +113,8 @@ export class Effects {
   shell(pos: Vector3, vel: Vector3, ink = INK.ORANGE, size = 0.02) {
     return recipes.shell(this.simulation, pos, vel, ink, size);
   }
-  smoke(pos: Vector3, dir: Vector3, n = 3) {
-    return recipes.smoke(this.simulation, pos, dir, n);
+  smoke(pos: Vector3, dir: Vector3, n = 3, ink = INK.BLUE) {
+    return recipes.smoke(this.simulation, pos, dir, n, ink);
   }
   boom(pos: Vector3, radius = 5) {
     this.shakeAmt += blasts.boom(this.simulation, this.decals, pos, radius);

@@ -15,8 +15,12 @@ export class HUD {
       <div class="grapple-ret" id="gret"></div><div class="gstam" id="gstam" hidden><i id="gstamfill"></i></div>
       <div class="hitmarker" id="hitmarker"><i></i><i></i></div>
       <div class="dmg-ind" id="dmg"></div>
-      <div class="hud-tl"><div class="score">SCORE <b id="score">0</b></div><div class="nerd-stats" id="nerdStats" hidden aria-live="off"></div><div class="combo" id="combo"></div></div>
-      <div class="hud-tr"><div class="wave">WAVE <b id="wave">1</b></div><div class="modifier" id="modifier"></div><div class="left"><b id="left">0</b> enemies left</div><div class="timer" id="timer"></div><div class="pvpscore" id="pvpscore" hidden></div></div><div class="board" id="board" hidden></div>
+      <div class="hud-top">
+        <div class="hud-tl"><div class="score">SCORE <b id="score">0</b></div><div class="nerd-stats" id="nerdStats" hidden aria-live="off"></div><div class="combo" id="combo"></div></div>
+        <div class="timer" id="timer"></div>
+        <div class="hud-tr"><div class="wave">WAVE <b id="wave">1</b></div><div class="modifier" id="modifier"></div><div class="left"><b id="left">0</b> enemies left</div><div class="pvpscore" id="pvpscore" hidden></div></div>
+      </div>
+      <div class="board" id="board" hidden></div>
       <div class="bossbar" id="bossbar"><div class="bossname" id="bossname"></div><div class="bar big"><div class="fill red" id="bossfill"></div></div></div>
       <div class="hud-bl">
         <div class="health"><span>HP</span><div class="bar"><div class="fill" id="hpfill"></div></div><span id="hpnum">100</span></div>
@@ -246,6 +250,7 @@ export class HUD {
       screen.before(killfeed);
     }
     this.el.wave.parentElement.hidden = on;
+    this.el.modifier.hidden = on;
     this.el.left.parentElement.hidden = on;
   }
   updateScoreboardHint() {
@@ -286,10 +291,7 @@ export class HUD {
   setTimer(text, urgent = false) {
     const timer = this.el.timer;
     if (timer.textContent !== (text || '')) timer.textContent = text || '';
-    if (timer.classList.contains('urgent') === urgent) return;
     timer.classList.toggle('urgent', urgent);
-    if (urgent) this.el.screen.before(timer);
-    else this.el.pvpscore.before(timer);
   }
   setScore(score, combo) {
     this.el.score.textContent = score;

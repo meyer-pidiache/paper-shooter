@@ -19,6 +19,7 @@ export interface NetworkCombatFeedbackPorts {
       speed: number,
       options: { life: number; size: number },
     ): void;
+    smoke(point: Vector3, direction: Vector3, count: number, ink: number): void;
     tracer(from: Vector3, to: Vector3, ink: number, width: number, life: number): void;
   };
   audio: { shieldHit(point: Vector3): void; remoteShot(kind: string, point: Vector3): void };
@@ -66,6 +67,7 @@ export class NetworkCombatFeedback {
       this.endpoint.set(endpoints[i], endpoints[i + 1], endpoints[i + 2]);
       effects.tracer(muzzle, this.endpoint, ink, thickness, 0.06);
     }
+    effects.smoke(muzzle, actor.forward, kind === 'shotgun' ? 5 : 2, ink);
     actor.flash();
     audio.remoteShot(kind, muzzle);
   }

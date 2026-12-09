@@ -12,12 +12,14 @@ interface GunShooter extends WeaponPose {
 }
 export interface GunServices {
   player: () => GunShooter;
+  shotInk(): number;
   impacts: {
     fire(
       spec: GunImpactSpec,
       origin: Vector3,
       direction: Vector3,
       readMuzzle: (out: Vector3) => void,
+      ink: number,
     ): boolean;
   };
   audio: {
@@ -41,7 +43,7 @@ export interface GunServices {
       speed: number,
       options: { life: number; size: number; gravity: number; drag: number },
     ): void;
-    smoke(point: Vector3, direction: Vector3, count: number): void;
+    smoke(point: Vector3, direction: Vector3, count: number, ink: number): void;
   };
   input: { rumble(strong: number, weak: number, milliseconds: number): void };
   hitstop(duration: number, scale: number): void;

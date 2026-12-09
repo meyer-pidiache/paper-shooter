@@ -5,6 +5,7 @@ import type { WeaponImpact } from '../weapons/impact-contracts.js';
 import type { PlayerHitReceipt } from '../player/services.js';
 export interface PvpOpponent {
   readonly id: string;
+  readonly ink: number;
   readonly alive: boolean;
   readonly center: Vector3;
   readonly forward: Vector3;
@@ -71,7 +72,7 @@ export class PvpDamage<T extends PvpOpponent> {
       return;
     }
     this.ports.effects.blood(impact.point, impact.dir, clamp(0.4 + amount / 80, 0.4, 1.6), {
-      ink: INK.RED,
+      ink: target.ink,
     });
     this.ports.hud.hitmarker(false, impact.crit);
     this.ports.audio.hitEnemy(target.center);

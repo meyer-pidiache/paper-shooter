@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { makeInkMaterial } from './ink/materials.js';
+import { makeInkMaterial, setInk, type InkMaterial } from './ink/materials.js';
 import { INK } from '../shared/ink.js';
 import type { SceneResourcePort } from '../engine/ports.js';
 /** Owns the remote rope/hook geometry, projection and retirement; it has no player/network access. */
 export class RemoteGrapple {
-  readonly rope: THREE.Mesh;
+  readonly rope: THREE.Mesh<THREE.CylinderGeometry, InkMaterial>;
   readonly hook: THREE.Mesh;
   private readonly hand = new THREE.Vector3();
   private readonly direction = new THREE.Vector3();
@@ -12,10 +12,11 @@ export class RemoteGrapple {
   constructor(
     scene: THREE.Scene,
     private readonly resources: SceneResourcePort,
+    ink = INK.BLACK,
   ) {
     this.rope = new THREE.Mesh(
       new THREE.CylinderGeometry(0.03, 0.03, 1, 5),
-      makeInkMaterial({ ink: INK.BLACK }),
+      makeInkMaterial({ ink }),
     );
     this.rope.visible = false;
     scene.add(this.rope);
@@ -27,6 +28,9 @@ export class RemoteGrapple {
     this.hook.visible = false;
     scene.add(this.hook);
     resources.track(this.hook);
+  }
+  setInk(ink: number) {
+    setInk(this.rope.material, ink);
   }
   hide() {
     this.rope.visible = false;

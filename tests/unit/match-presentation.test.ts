@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { matchBoard, matchLeaders } from '../../src/presentation/match.js';
+import { matchBoard, matchLeaders, scoreRows } from '../../src/presentation/match.js';
 import type { MatchView } from '../../src/presentation/match.js';
 
 function view(rows: MatchView['rows'], localId = 'r1'): MatchView {
@@ -54,4 +54,35 @@ it('keeps the free-for-all compact board unchanged', () => {
   expect(html).not.toContain('player 4');
   expect(html).toContain('player 5');
   expect(html).toContain('6.');
+});
+
+it('colors team headers and player rows, including a local blue player', () => {
+  for (const html of [matchLeaders(view(rows, 'b1')), matchBoard(view(rows, 'b1'), 'TEAM MATCH')]) {
+    expect(html).toContain('team-head team-red');
+    expect(html).toContain('team-head team-blue');
+    expect(html).toContain('member team-red"><span class="name">red one');
+    expect(html).toContain('member team-blue me"><span class="name">blue one (you)');
+  }
+  const html = scoreRows(rows, 'b1');
+  expect(html).toContain('team-red"><span>red one</span>');
+  expect(html).toContain('me team-blue"><span>blue one</span>');
+  expect(html).not.toMatch(/\[(RED|BLUE)\]/);
+});
+
+it('colors only the local name with the selected FFA ink in both leaderboards', () => {
+  const ffa: MatchView = {
+    ...view(
+      [
+        ['local', { name: '<ink>', kills: 2, deaths: 0 }],
+        ['other', { name: 'rival', kills: 0, deaths: 2 }],
+      ],
+      'local',
+    ),
+    mode: 'ffa',
+    localColor: 'green',
+  };
+  for (const html of [matchLeaders(ffa), matchBoard(ffa, 'FREE FOR ALL')]) {
+    expect(html).toContain('<span class="name" data-ink="green">&lt;ink&gt; (you)</span>');
+    expect(html).toContain('<span class="name">rival</span>');
+  }
 });

@@ -209,6 +209,32 @@ test('the compact online leaderboard fits above the kill feed and Tab shows all 
   await expect(leaders.locator('.row')).toHaveCount(5);
   await expect(leaders.locator('.row.me')).toContainText('7.');
   await expect(leaders).toContainText('Hold Tab for full scoreboard');
+  const alignment = await page.evaluate(() => {
+    const hud = window.__game.hud;
+    const baseline = (element) => {
+      const marker = document.createElement('span');
+      marker.style.display = 'inline-block';
+      element.append(marker);
+      const y = marker.getBoundingClientRect().bottom;
+      marker.remove();
+      return y;
+    };
+    return [false, true].map((urgent) => {
+      hud.setTimer(urgent ? '0:08' : '0:29', urgent);
+      const score = baseline(hud.el.score.parentElement);
+      const timer = baseline(hud.el.timer);
+      const leader = baseline(hud.el.pvpscore.querySelector('.row .name'));
+      const rect = hud.el.timer.getBoundingClientRect();
+      return {
+        baselineOffset: Math.max(score, timer, leader) - Math.min(score, timer, leader),
+        centerOffset: Math.abs(rect.left + rect.width / 2 - innerWidth / 2),
+      };
+    });
+  });
+  for (const row of alignment) {
+    expect(row.baselineOffset).toBeLessThanOrEqual(1);
+    expect(row.centerOffset).toBeLessThanOrEqual(1);
+  }
   const scoreBox = await leaders.boundingBox();
   const feedBox = await page.locator('#killfeed').boundingBox();
   expect(feedBox.y).toBeGreaterThanOrEqual(scoreBox.y + scoreBox.height);

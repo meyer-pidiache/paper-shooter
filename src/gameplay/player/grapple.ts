@@ -132,7 +132,10 @@ export class Grapple {
       }
     } else if (g.state === 'fly') this.advanceHook(dt);
     else this.swing(dt, pressed, held, forwardInput);
-    if (g.state !== 'idle') this.view.draw(this.handPosition(this.hand), g.hook);
+  }
+  present() {
+    // The hand uses the final eye pose, after movement and camera updates.
+    if (this.state.state !== 'idle') this.view.draw(this.handPosition(this.hand), this.state.hook);
   }
   private advanceHook(dt: number) {
     const g = this.state;

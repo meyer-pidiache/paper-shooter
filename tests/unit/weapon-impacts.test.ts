@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
+import { INK } from '../../src/shared/ink.js';
 import { World } from '../../src/engine/physics.js';
 import { Hitscan } from '../../src/gameplay/weapons/hitscan.js';
 import { MeleeImpacts } from '../../src/gameplay/weapons/melee-impacts.js';
@@ -99,10 +100,14 @@ describe('weapon impact policy', () => {
       part: 'torso',
       dist: 3,
     });
-    expect(f.hitscan.fire(spec, origin, direction, f.muzzle)).toBe(false);
+    expect(f.hitscan.fire(spec, origin, direction, f.muzzle, INK.RED)).toBe(false);
     expect(f.ports.breakableHit).toHaveBeenCalledTimes(1);
     expect(f.ports.enemies.damage).not.toHaveBeenCalled();
-    expect(f.ports.feedback.bulletImpact).toHaveBeenCalledOnce();
+    expect(f.ports.feedback.bulletImpact).toHaveBeenCalledExactlyOnceWith(
+      wall.point,
+      wall.normal,
+      INK.RED,
+    );
     expect(f.ports.feedback.ricochet).toHaveBeenCalledOnce();
     expect(random).toHaveBeenCalledOnce();
   });

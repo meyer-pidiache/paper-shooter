@@ -13,7 +13,6 @@ export interface RosterPeer {
   name: string;
   setColor(color: CharacterColor): void;
   dispose(): void;
-  setTeamLabel?(team: 'red' | 'blue' | undefined): void;
 }
 export interface RosterPorts<Peer extends RosterPeer> {
   peers: Map<string, Peer>;
@@ -209,7 +208,6 @@ export class RemoteRoster<Peer extends RosterPeer> {
       });
     for (const [peerId, peer] of this.ports.peers) {
       const player = lobby.players.get(peerId);
-      peer.setTeamLabel?.(lobby.mode === 'teams' ? player?.team : undefined);
       if (player) peer.setColor(this.effectiveColor(player));
     }
     render();
@@ -307,8 +305,7 @@ export class RemoteRoster<Peer extends RosterPeer> {
       const color = characterColor(selection);
       lobby.players.set(id, { name, color, ...(team ? { team } : {}) });
       if (id !== transport.id) {
-        const peer = this.add(id, name, lobby.mode === 'teams' && team ? teamColor(team) : color);
-        peer.setTeamLabel?.(lobby.mode === 'teams' ? team : undefined);
+        this.add(id, name, lobby.mode === 'teams' && team ? teamColor(team) : color);
       }
     }
     const departed: string[] = [];

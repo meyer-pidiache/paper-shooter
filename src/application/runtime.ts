@@ -149,8 +149,7 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
       return true;
     },
     feedback: {
-      tracer: (from, to, ink, width, life) =>
-        effects.tracer(from, to, online() ? localShotInk() : ink, width, life),
+      tracer: (...args) => effects.tracer(...args),
       bulletImpact: (...args) => effects.bulletImpact(...args),
       ricochet: (...args) => audio.ricochet(...args),
       shot: (point) => combat?.onShot(point),
@@ -168,6 +167,7 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
   const gunServices: GunServices = {
     player: () => player,
     impacts: hitscan,
+    shotInk: localPlayerInk,
     effects,
     audio,
     input,
@@ -212,6 +212,7 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
       hitstop: (duration, scale) => game.hitstop(duration, scale),
     },
     weapons: { gun: gunServices, blade: bladeServices },
+    ropeInk: localPlayerInk,
     grappleQueries: {
       raycastEnemy: (...args) => enemies.raycast(...args),
       enemies: () => enemies.enemies,
@@ -252,8 +253,9 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     code: '',
     map: null,
   };
-  function localShotInk() {
-    const team = lobby.mode === 'teams' && net.id ? lobby.players.get(net.id)?.team : undefined;
+  function localPlayerInk() {
+    const team =
+      online() && lobby.mode === 'teams' && net.id ? lobby.players.get(net.id)?.team : undefined;
     return CHARACTER_INKS[team ? teamColor(team) : state.playerColor];
   }
   const scores = new Map<string, Score>();

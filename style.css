@@ -74,9 +74,8 @@ canvas#c {
 .killfeed {
   mix-blend-mode: var(--hud-blend);
 }
-#hud.nogame .hud-tl,
-#hud.nogame .hud-tr,
-#hud.nogame .timer.urgent,
+#hud.nogame .hud-top,
+.timer:empty,
 #hud.nogame .hud-bl,
 #hud.nogame .hud-br,
 #hud.nogame .crosshair,
@@ -90,20 +89,25 @@ canvas#c {
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
 }
-.hud-tl {
+.hud-top {
   position: absolute;
-  left: 9%;
-  top: 3%;
-  font-size: 30px;
-  transform: rotate(-1.5deg);
+  inset: 3% 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: first baseline;
+  column-gap: 0.4em;
+  font-size: clamp(16px, 4.5vw, 30px);
+}
+.hud-tl {
+  grid-column: 1;
+  margin-inline-start: 9vw;
 }
 .hud-tr {
-  position: absolute;
-  right: 4%;
-  top: 3%;
+  grid-column: 3;
+  margin-inline-end: 4vw;
+  justify-self: end;
+  max-inline-size: calc(100% - 4vw);
   text-align: right;
-  font-size: 30px;
-  transform: rotate(1deg);
 }
 .hud-bl {
   position: absolute;
@@ -372,19 +376,27 @@ canvas#c {
     0 -1px var(--paper),
     0 1px var(--paper);
 }
-.killfeed .killer[data-ink='blue'] {
+:is(.pvpscore, .board) .name[data-ink='original'] {
+  color: var(--red);
+}
+.killfeed .killer[data-ink='blue'],
+:is(.pvpscore, .board) .name[data-ink='blue'] {
   color: var(--killfeed-blue);
 }
-.killfeed .killer[data-ink='graphite'] {
+.killfeed .killer[data-ink='graphite'],
+:is(.pvpscore, .board) .name[data-ink='graphite'] {
   color: var(--killfeed-graphite);
 }
-.killfeed .killer[data-ink='green'] {
+.killfeed .killer[data-ink='green'],
+:is(.pvpscore, .board) .name[data-ink='green'] {
   color: var(--killfeed-green);
 }
-.killfeed .killer[data-ink='magenta'] {
+.killfeed .killer[data-ink='magenta'],
+:is(.pvpscore, .board) .name[data-ink='magenta'] {
   color: var(--killfeed-magenta);
 }
-.killfeed .killer[data-ink='amber'] {
+.killfeed .killer[data-ink='amber'],
+:is(.pvpscore, .board) .name[data-ink='amber'] {
   color: var(--killfeed-amber);
 }
 .killfeed .pts {
@@ -516,24 +528,23 @@ canvas#c {
   min-height: 30px;
 }
 .timer {
-  font-size: 24px;
-  color: var(--red);
-}
-.timer.urgent {
-  position: absolute;
-  top: 3%;
-  left: 50%;
-  translate: -50% 0;
-  font-size: clamp(40px, 7vw, 72px);
-  font-weight: 700;
+  grid-column: 2;
+  max-inline-size: min(38vw, 22ch);
+  color: #000;
+  text-shadow: 0 0 4px var(--on-accent);
+  font-size: clamp(16px, 4.5vw, 24px);
+  text-align: center;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  mix-blend-mode: var(--hud-blend);
 }
-@media (max-width: 760px) {
-  #hud:has(> .timer.urgent) :is(.hud-tl, .hud-tr) {
-    top: calc(3% + clamp(52px, 9vw, 76px));
-  }
+html[data-theme='dark'] .timer {
+  background: #f6f3e6;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+.timer.urgent {
+  font-size: clamp(24px, 7vw, 48px);
+  font-weight: 700;
 }
 @media (prefers-reduced-motion: no-preference) {
   .timer.urgent {
@@ -1664,7 +1675,15 @@ html[data-theme='dark'] .ink-option span {
   text-align: right;
 }
 .pvpscore .row.me {
-  color: var(--red);
+  color: var(--team-score-color, var(--red));
+}
+:is(.pvpscore, .board, .scoreboard) .team-red {
+  --team-score-color: var(--red);
+  color: var(--team-score-color);
+}
+:is(.pvpscore, .board, .scoreboard) .team-blue {
+  --team-score-color: var(--killfeed-blue);
+  color: var(--team-score-color);
 }
 .pvpscore .row .rank {
   opacity: 0.6;

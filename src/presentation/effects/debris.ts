@@ -6,6 +6,7 @@ interface FragmentOptions {
   life?: number;
   radius?: number;
   blood?: boolean;
+  bloodInk?: number;
 }
 interface Fragment {
   mesh: THREE.Object3D;
@@ -14,6 +15,7 @@ interface Fragment {
   life: number;
   radius: number;
   blood: boolean;
+  bloodInk: number;
   rest: boolean;
   bloodT: number;
   bounces: number;
@@ -34,7 +36,14 @@ interface FragmentParticles {
     kind: 'drop',
     point: THREE.Vector3,
     velocity: THREE.Vector3,
-    options: { size: number; life: number; collide: 'decal'; gravity: number; decalSize: number },
+    options: {
+      size: number;
+      life: number;
+      ink: number;
+      collide: 'decal';
+      gravity: number;
+      decalSize: number;
+    },
   ): unknown;
 }
 
@@ -69,6 +78,7 @@ export class DebrisSimulation {
       life: o.life ?? 10,
       radius: o.radius ?? 0.18,
       blood: o.blood ?? false,
+      bloodInk: o.bloodInk ?? INK.RED,
       rest: false,
       bloodT: 0,
       bounces: 0,
@@ -109,7 +119,7 @@ export class DebrisSimulation {
             }
             d.bounces++;
             if (d.blood && d.bounces <= 3)
-              this.decals.splat(hit.point, hit.normal, INK.RED, rand(0.4, 0.85), null, 2);
+              this.decals.splat(hit.point, hit.normal, d.bloodInk, rand(0.4, 0.85), null, 2);
             if (d.vel.length() < 1.0 && hit.normal.y > 0.5) {
               d.rest = true;
               d.vel.set(0, 0, 0);
@@ -142,6 +152,7 @@ export class DebrisSimulation {
         this.particles.spawn('drop', d.mesh.position, _v, {
           size: rand(0.02, 0.045),
           life: 1.5,
+          ink: d.bloodInk,
           collide: 'decal',
           gravity: 22,
           decalSize: 6,

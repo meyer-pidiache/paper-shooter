@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Object3D, Scene, Vector3 } from 'three';
+import { Object3D, Scene, Vector3, type CylinderGeometry, type Mesh } from 'three';
 import { makeBody, World } from '../../src/engine/physics.js';
 import { Grapple } from '../../src/gameplay/player/grapple.js';
 import { findGrappleTarget } from '../../src/gameplay/player/grapple-target.js';
 import { GrappleVisuals } from '../../src/presentation/grapple.js';
+import type { InkMaterial } from '../../src/presentation/ink/materials.js';
+import { INK } from '../../src/shared/ink.js';
 import type {
   GrappleEnemy,
   GrappleFeedback,
@@ -119,10 +121,16 @@ describe('independent grapple state and targeting', () => {
     expect(findGrappleTarget(f.pose, f.world, f.queries)?.dist).toBe(8);
   });
   it('adapts rope geometry to a narrow draw/hide port', () => {
-    const scene = new Scene(),
-      view: GrappleVisualPort = new GrappleVisuals(scene);
+    const scene = new Scene();
+    let ink: number = INK.RED;
+    const view: GrappleVisualPort = new GrappleVisuals(scene, () => ink);
+    const rope = scene.children[0] as Mesh<CylinderGeometry, InkMaterial>;
     view.draw(new Vector3(), new Vector3(0, 5, 0));
     expect(scene.children.every((mesh) => mesh.visible)).toBe(true);
+    expect(rope.material.uniforms.uInk.value).toBe(INK.RED);
+    ink = INK.BLUE;
+    view.draw(new Vector3(), new Vector3(0, 5, 0));
+    expect(rope.material.uniforms.uInk.value).toBe(INK.BLUE);
     view.hide();
     expect(scene.children.every((mesh) => !mesh.visible)).toBe(true);
     scene.traverse((node) => {
