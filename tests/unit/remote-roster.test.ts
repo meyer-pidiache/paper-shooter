@@ -72,6 +72,19 @@ it('accepts unknown handshake metadata through guarded fields without map actor 
   });
 });
 
+it('sends a non-empty movable-prop snapshot after the late-join match start', () => {
+  const { owner, ports } = fixture();
+  ports.phase = () => 'play';
+  ports.inMatch = () => true;
+  ports.movablePropStates = () => ({ s: [0, 1, 2, 3] });
+
+  owner.join('late', { name: 'late' });
+
+  const calls = vi.mocked(ports.transport.sendTo).mock.calls;
+  expect(calls[0][1]).toBe('start');
+  expect(calls[1]).toEqual(['late', 'pstate', { s: [0, 1, 2, 3] }]);
+});
+
 it('keeps legacy and invalid color fields from breaking the roster', () => {
   const { owner, peers, lobby, ports } = fixture();
   owner.receive({

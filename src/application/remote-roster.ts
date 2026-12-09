@@ -289,7 +289,7 @@ export class RemoteRoster<Peer extends RosterPeer> {
         broken: brokenIds(),
       });
       const movablePropStates = this.ports.movablePropStates?.();
-      if (movablePropStates) transport.sendTo(id, 'pstate', movablePropStates);
+      if (movablePropStates?.s.length) transport.sendTo(id, 'pstate', movablePropStates);
       sendScores();
       feed(name + (previous ? ' rejoined' : ' joined'));
     }

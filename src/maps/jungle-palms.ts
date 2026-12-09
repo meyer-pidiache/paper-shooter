@@ -42,11 +42,7 @@ function addPalm(kit: MapKit, [x, z, height, bend, direction]: Palm) {
       7,
     );
     trunk.applyQuaternion(orientation);
-    trunk.translate(
-      (start.x + end.x) / 2,
-      (start.y + end.y) / 2,
-      (start.z + end.z) / 2,
-    );
+    trunk.translate((start.x + end.x) / 2, (start.y + end.y) / 2, (start.z + end.z) / 2);
     kit.addGeo(trunk, INK.BLACK);
 
     if (i > 0) {
