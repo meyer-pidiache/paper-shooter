@@ -63,6 +63,7 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     pickupClock: 0,
   };
   const level = buildLevel(R.scene, world, profile.mapKey, { arena: false });
+  R.setMapStyle?.(level.style);
   const state: RuntimeState = {
     ...profile,
     level,
@@ -307,6 +308,7 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     state.loadedKey = key;
     state.arenaLoaded = arena;
     state.level = buildLevel(R.scene, world, key, { arena });
+    R.setMapStyle?.(state.level.style);
     for (const mesh of state.level.meshes) resources.track(mesh);
     state.nav = new NavGrid(world, state.level.bounds, 1).build();
     audio.setTune(key);

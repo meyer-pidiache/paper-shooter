@@ -20,6 +20,7 @@ import { MapVoteView } from '../presentation/map-vote.js';
 import { createMultiplayer } from './multiplayer.js';
 import { createControls } from './controls.js';
 import { createLoop } from './frame-composition.js';
+import { updateMovableProps } from '../gameplay/movable-props.js';
 
 // Callbacks connect controllers explicitly; factories register callbacks but do not start the loop.
 export function createApplication(options: ApplicationOptions) {
@@ -382,6 +383,8 @@ export function createApplication(options: ApplicationOptions) {
       updateFocus: (...args) => focus.updateFocus(...args),
       endFocus: (...args) => focus.endFocus(...args),
       updatePickups: (...args) => pickups.updatePickups(...args),
+      updateMovableProps: (dt) =>
+        updateMovableProps(runtime.world, runtime.state.level.movableProps, dt),
       netUpdate: (...args) => multiplayer.netUpdate(...args),
       updateWaves: (...args) => waves.updateWaves(...args),
       updateArenaPickups: (...args) => pickups.updateArenaPickups(...args),

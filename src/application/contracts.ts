@@ -6,6 +6,7 @@ import type {
 } from './adapter-ports.js';
 import type { PerspectiveCamera, Scene } from 'three';
 import type { PreferencePort } from '../platform/preferences.js';
+import type { MapStyle } from '../maps/map-contracts.js';
 
 export interface RenderingPort {
   scene: Scene;
@@ -15,6 +16,7 @@ export interface RenderingPort {
     effects?: { hurt?: number; flash?: number; slow?: number; lowHp?: number },
   ): void;
   setDarkMode?(enabled: boolean): void;
+  setMapStyle?(style?: MapStyle): void;
   dispose(): void;
 }
 

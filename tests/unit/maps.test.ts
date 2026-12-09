@@ -134,17 +134,27 @@ describe('Paper Jungle map', () => {
       expect(level.snipers.length).toBeGreaterThanOrEqual(4);
       expect(level.rings.length).toBeGreaterThan(0);
       expect(level.grappleMovers.length).toBeGreaterThan(0);
+      expect(level.movableProps.length).toBeGreaterThan(80);
+      expect(level.movableProps.filter((prop) => prop.kind === 'wheel')).toHaveLength(3);
+      expect(level.movableProps.filter((prop) => prop.kind === 'barrel').length).toBeGreaterThan(3);
+      for (const prop of level.movableProps) {
+        expect(prop.rest).toBe(true);
+        expect(prop.mass).toBeGreaterThan(0);
+        expect(prop.box.data.movable).toBe(prop);
+      }
 
       for (const point of [level.playerStart, ...level.spawns, ...level.arenaSpawns]) {
         const body = makeBody(point.clone(), 0.35, 1.75, 0.55);
-        expect(world.overlapsBody(body)).toBe(false);
+        expect(world.overlapsBody(body), `spawn at ${point.toArray()}`).toBe(false);
         const floor = world.groundBelow(point.x, point.y + 0.6, point.z, 5);
         expect(Math.abs(floor - point.y)).toBeLessThan(0.06);
       }
 
       for (const point of [...level.pickups, ...level.snipers]) {
         const floor = world.groundBelow(point.x, point.y + 0.6, point.z, 5);
-        expect(Math.abs(floor - point.y)).toBeLessThan(0.06);
+        expect(Math.abs(floor - point.y), `point ${point.toArray()}, floor ${floor}`).toBeLessThan(
+          0.06,
+        );
       }
 
       const nav = new NavGrid(world, level.bounds, 1).build();
@@ -161,7 +171,7 @@ describe('Paper Jungle map', () => {
       }
 
       const kinds = new Set(level.breakables.map((prop) => prop.kind));
-      expect(kinds).toEqual(new Set(['urn', 'crate', 'bamboo', 'totem']));
+      expect(kinds).toEqual(new Set(['urn', 'crateB', 'bamboo', 'totem', 'sign', 'nest']));
       for (const prop of level.breakables) {
         expect(prop.alive).toBe(true);
         expect(prop.box.data.breakable).toBe(prop);

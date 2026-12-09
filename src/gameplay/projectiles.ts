@@ -136,6 +136,7 @@ export class Projectiles<E extends ProjectileEnemy = ProjectileEnemy> {
   private hitWorld(p: Projectile<E>, distance: number) {
     const hit = this.ports.world.raycast(p.prev, this.direction, distance, SEE_THROUGH);
     if (!hit) return false;
+    hit.box.data.movable?.hit(this.direction, p.dmg);
     if (p.blast) this._burst(p, hit.point);
     else {
       this.ports.effects.bulletImpact(hit.point, hit.normal, p.ink);

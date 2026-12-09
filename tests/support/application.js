@@ -10,6 +10,7 @@ export function applicationFixture(map = 'district', options = {}) {
     camera: new PerspectiveCamera(82, 1, 0.1, 300),
     render: vi.fn(),
     setDarkMode: vi.fn(),
+    setMapStyle: vi.fn(),
     dispose: vi.fn(),
   };
   const values = new Map([

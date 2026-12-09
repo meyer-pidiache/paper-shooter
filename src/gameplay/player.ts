@@ -57,6 +57,7 @@ export class Player {
     const { environment, input, feedback } = services;
     this.camera = environment.camera;
     this.body = makeBody(environment.spawnPoint(), 0.35, STAND_H, 0.55);
+    this.body.pushProps = true;
     this.view = new FirstPersonView(
       this.camera,
       this.body,

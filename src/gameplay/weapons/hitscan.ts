@@ -78,6 +78,12 @@ export class Hitscan<E, P> {
       this.ports.breakableHit(hit.box.data.breakable, spec.damage, hit.point, direction)
     )
       return true;
+    if (hit.box?.data.movable) {
+      hit.box.data.movable.hit(direction, spec.damage);
+      this.ports.feedback.bulletImpact(hit.point, hit.normal, ink);
+      if (Math.random() < 0.25) this.ports.feedback.ricochet(hit.point);
+      return true;
+    }
     this.ports.feedback.bulletImpact(hit.point, hit.normal, ink);
     if (Math.random() < 0.25) this.ports.feedback.ricochet(hit.point);
     return false;

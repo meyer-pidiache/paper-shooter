@@ -52,6 +52,7 @@ export class InkRenderer {
         uLowHp: { value: 0 },
         uDarkMode: { value: 0 },
         uLineSpacing: { value: 60 },
+        uLineMode: { value: 0 },
         uPaper: { value: new THREE.Vector3(0.965, 0.955, 0.905) },
         uDarkPaper: { value: new THREE.Vector3(0.09, 0.105, 0.14) },
         uInks: { value: createInkColors() },
@@ -89,6 +90,14 @@ export class InkRenderer {
   }
   setDarkMode(enabled) {
     this.post.uniforms.uDarkMode.value = enabled ? 1 : 0;
+  }
+  setMapStyle(style) {
+    const uniforms = this.post.uniforms;
+    uniforms.uPaper.value.fromArray(style?.paper ?? [0.965, 0.955, 0.905]);
+    uniforms.uLineMode.value = style?.lines ?? 0;
+    const inks = createInkColors();
+    style?.inks?.forEach((color, index) => inks[index]?.fromArray(color));
+    uniforms.uInks.value = inks;
   }
   render(time, fx = {}) {
     if (this.disposed) return;

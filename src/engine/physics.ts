@@ -13,13 +13,70 @@ export interface ColliderData {
   noGrapple?: boolean;
   tag?: string;
   breakable?: { id: number };
+  movable?: MovableProp;
 }
 export interface Collider {
-  min: THREE.Vector3Like;
-  max: THREE.Vector3Like;
+  min: { x: number; y: number; z: number };
+  max: { x: number; y: number; z: number };
   data: ColliderData;
   id: number;
   _q: number;
+}
+export interface MovableProp {
+  id: number;
+  kind: string;
+  mesh: THREE.Object3D;
+  position: THREE.Vector3;
+  velocity: THREE.Vector3;
+  halfWidth: number;
+  halfDepth: number;
+  halfHeight: number;
+  height: number;
+  mass: number;
+  snap: 'cube' | 'yaw' | 'free';
+  rotation: THREE.Quaternion;
+  start: { position: THREE.Vector3; rotation: THREE.Quaternion };
+  snapRotation: THREE.Quaternion | null;
+  angularVelocity: THREE.Vector3;
+  onGround: boolean;
+  rest: boolean;
+  restTimer: number;
+  lostTimer: number;
+  hitAt: number;
+  box: Collider;
+  push(axis: 'x' | 'z', impact: number): void;
+  hit(direction: THREE.Vector3Like, damage: number): void;
+}
+
+export function pushMovableProp(prop: MovableProp, axis: 'x' | 'z', impact: number) {
+  prop.velocity[axis] += (impact * 0.35) / prop.mass;
+  prop.angularVelocity[axis === 'x' ? 'z' : 'x'] += impact * 0.04;
+  prop.onGround = false;
+  prop.rest = false;
+  prop.snapRotation = null;
+}
+
+export function hitMovableProp(prop: MovableProp, direction: THREE.Vector3Like, damage: number) {
+  const now = performance.now();
+  const repeated = now - prop.hitAt < 60;
+  prop.hitAt = now;
+  const inverseMass = Math.pow(prop.mass, 0.6);
+  const impulse = ((3 + damage * 0.12) / inverseMass) * (repeated ? 0.25 : 1);
+  const horizontal = new THREE.Vector3(direction.x, 0, direction.z);
+  if (horizontal.length() > 0.05) prop.velocity.add(horizontal.normalize().multiplyScalar(impulse));
+  prop.velocity.y += impulse * 0.4 + (repeated ? 0.15 : 1) / inverseMass;
+  const spin = (impulse * 1.6) / (0.6 + prop.mass);
+  if (prop.snap === 'yaw') prop.angularVelocity.y += (Math.random() * 2 - 1) * spin;
+  else
+    prop.angularVelocity.set(
+      prop.angularVelocity.x + (Math.random() * 2 - 1) * spin,
+      prop.angularVelocity.y + (Math.random() * 2 - 1) * spin,
+      prop.angularVelocity.z + (Math.random() * 2 - 1) * spin,
+    );
+  prop.position.y += 0.03;
+  prop.onGround = false;
+  prop.rest = false;
+  prop.snapRotation = null;
 }
 export interface Body {
   pos: THREE.Vector3;
@@ -34,6 +91,7 @@ export interface Body {
   landVel: number;
   noSnap: boolean;
   alwaysStep: boolean;
+  pushProps?: boolean;
   _bx: number;
   _bz: number;
 }
@@ -77,6 +135,31 @@ export class World {
     if (i < 0) return;
     this.boxes.splice(i, 1);
     this.finalize();
+  }
+  moveBox(b: Collider, min: THREE.Vector3Like, max: THREE.Vector3Like) {
+    if (!this.boxes.includes(b)) return;
+    const c = this.cell;
+    const x0 = Math.floor(b.min.x / c),
+      x1 = Math.floor(b.max.x / c),
+      z0 = Math.floor(b.min.z / c),
+      z1 = Math.floor(b.max.z / c);
+    for (let ix = x0; ix <= x1; ix++)
+      for (let iz = z0; iz <= z1; iz++) {
+        const key = this._key(ix, iz);
+        const cells = this.grid.get(key);
+        if (!cells) continue;
+        const index = cells.indexOf(b);
+        if (index >= 0) cells.splice(index, 1);
+        if (cells.length === 0) this.grid.delete(key);
+      }
+    b.min.x = min.x;
+    b.min.y = min.y;
+    b.min.z = min.z;
+    b.max.x = max.x;
+    b.max.y = max.y;
+    b.max.z = max.z;
+    b._q = -1;
+    this._insert(b);
   }
   _key(ix: number, iz: number) {
     return (ix + 4096) * 8192 + (iz + 4096);
@@ -157,6 +240,8 @@ export class World {
       let best = 0;
       for (let i = 0; i < _out.length; i++) {
         const b = _out[i];
+        if (iter === 0 && body.pushProps && axis !== 1)
+          b.data.movable?.push(axis === 0 ? 'x' : 'z', body.vel[ax]);
         const cNeg = b.min[ax] - _max[ax] - EPS; // move back (negative)
         const cPos = b.max[ax] - _min[ax] + EPS; // move forward (positive)
         let corr;

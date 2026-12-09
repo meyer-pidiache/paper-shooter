@@ -23,7 +23,7 @@ describe('Paper Jungle integration', () => {
   it('selects Jungle from the menu, advances solo waves and resets breakables cleanly', () => {
     const fixture = applicationFixture('district');
     fixtures.push(fixture);
-    const { app, state, game, enemies, world, hud } = fixture;
+    const { app, state, game, enemies, world, hud, renderer } = fixture;
 
     const jungleBtn = hud.el.panel.querySelector('[data-map="jungle"]');
     expect(jungleBtn).toBeTruthy();
@@ -32,6 +32,7 @@ describe('Paper Jungle integration', () => {
 
     app.session.begin();
     expect(state.level.key).toBe('jungle');
+    expect(renderer.setMapStyle).toHaveBeenLastCalledWith(state.level.style);
     expect(game).toMatchObject({ state: 'play', mode: 'solo', wave: 1 });
 
     app.waves.updateWaves(3);

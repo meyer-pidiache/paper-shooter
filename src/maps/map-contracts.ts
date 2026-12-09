@@ -1,5 +1,5 @@
 import type { Object3D, Vector3, Vector3Like } from 'three';
-import type { Collider, ColliderData } from '../engine/physics.js';
+import type { Collider, ColliderData, MovableProp } from '../engine/physics.js';
 import type { PropVisual } from '../presentation/prop-feedback.js';
 import type { MapKey } from '../domain/maps.js';
 export interface MapWorld {
@@ -11,6 +11,11 @@ export interface MapBreakable extends PropVisual {
   alive: boolean;
   hp: number;
   box: Collider;
+}
+export interface MapStyle {
+  paper?: readonly [number, number, number];
+  lines?: number;
+  inks?: readonly (readonly [number, number, number])[];
 }
 export interface Level {
   key: MapKey;
@@ -25,12 +30,15 @@ export interface Level {
   arenaSpawns: Vector3[];
   grappleMovers: { mesh: Object3D; radius: number }[];
   breakables: MapBreakable[];
+  movableProps: MovableProp[];
+  style?: MapStyle;
 }
 export type WallGap = readonly [start: number, end: number, bottom?: number, top?: number];
 export type WallPiece = [start: number, end: number, bottom: number, top: number];
 export interface BoxOptions extends Pick<ColliderData, 'noNav' | 'noShoot' | 'noGrapple' | 'tag'> {
   noCollide?: boolean;
   ink?: number;
+  fill?: boolean;
 }
 export interface StairOptions extends BoxOptions {
   rise?: number;
@@ -42,6 +50,7 @@ export interface CylinderOptions extends BoxOptions {
 export interface SphereOptions {
   ink?: number;
   seg?: number;
+  fill?: boolean;
 }
 export interface PlaneOptions {
   scale?: number;

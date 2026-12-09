@@ -16,6 +16,7 @@ uniform float uHurt;
 uniform float uFlash;
 uniform float uSlow;
 uniform float uLineSpacing;
+uniform float uLineMode;
 uniform float uLowHp;
 uniform float uDarkMode;
 uniform vec3 uPaper;
@@ -135,11 +136,20 @@ void main() {
   vec3 paperBase = mix(uPaper, uDarkPaper, uDarkMode);
   vec3 paper = paperBase * (0.95 + 0.06 * grain);
   float ls = uLineSpacing;
-  float ly = mod(pp.y + ls * 0.5, ls);
-  float rule = 1.0 - smoothstep(0.5 * sc, 1.7 * sc, abs(ly - ls * 0.5));
-  paper = mix(paper, mix(vec3(0.58, 0.70, 0.92), vec3(0.16, 0.19, 0.25), uDarkMode), rule * 0.5);
-  float margin = 1.0 - smoothstep(0.9 * sc, 2.3 * sc, abs(pp.x - uRes.x * 0.07));
-  paper = mix(paper, mix(vec3(0.92, 0.48, 0.55), vec3(0.29, 0.18, 0.22), uDarkMode), margin * 0.55);
+  if (uLineMode < 0.5) {
+    float ly = mod(pp.y + ls * 0.5, ls);
+    float rule = 1.0 - smoothstep(0.5 * sc, 1.7 * sc, abs(ly - ls * 0.5));
+    paper = mix(paper, mix(vec3(0.58, 0.70, 0.92), vec3(0.16, 0.19, 0.25), uDarkMode), rule * 0.5);
+    float margin = 1.0 - smoothstep(0.9 * sc, 2.3 * sc, abs(pp.x - uRes.x * 0.07));
+    paper = mix(paper, mix(vec3(0.92, 0.48, 0.55), vec3(0.29, 0.18, 0.22), uDarkMode), margin * 0.55);
+  } else {
+    float gs = ls * 0.62;
+    float gx = mod(pp.x + gs * 0.5, gs), gy = mod(pp.y + gs * 0.5, gs);
+    float g1 = 1.0 - smoothstep(0.35 * sc, 1.15 * sc, abs(gx - gs * 0.5));
+    float g2 = 1.0 - smoothstep(0.35 * sc, 1.15 * sc, abs(gy - gs * 0.5));
+    vec3 grid = mix(vec3(0.58, 0.76, 0.63), vec3(0.16, 0.24, 0.19), uDarkMode);
+    paper = mix(paper, grid, max(g1, g2) * 0.19);
+  }
 
   vec3 col = paper;
   col = mix(col, inkColor(s.g), hatch * 0.72 * fade);

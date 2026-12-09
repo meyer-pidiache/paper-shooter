@@ -131,6 +131,7 @@ export class GameLoop {
     this.recoverMusic(phase, dt);
     this.enforceBounds();
     player.update(scaled);
+    actions.updateMovableProps(scaled);
     enemies.update(scaled);
     effects.update(scaled);
     actions.updatePickups(scaled);

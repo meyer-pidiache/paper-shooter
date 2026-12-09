@@ -86,3 +86,25 @@ it('changes the dark paper palette without rebuilding the post-processing pass',
   expect(uniforms.uDarkMode.value).toBe(0);
   renderer.dispose();
 });
+
+it('applies and resets a map paper palette and graph-paper mode', () => {
+  const renderer = new InkRenderer(document.createElement('canvas'));
+  const uniforms = renderer.post.uniforms;
+  try {
+    renderer.setMapStyle({
+      paper: [0.955, 0.948, 0.865],
+      lines: 1,
+      inks: [[0.06, 0.3, 0.52]],
+    });
+    expect(uniforms.uPaper.value.toArray()).toEqual([0.955, 0.948, 0.865]);
+    expect(uniforms.uLineMode.value).toBe(1);
+    expect(uniforms.uInks.value[0].toArray()).toEqual([0.06, 0.3, 0.52]);
+
+    renderer.setMapStyle();
+    expect(uniforms.uPaper.value.toArray()).toEqual([0.965, 0.955, 0.905]);
+    expect(uniforms.uLineMode.value).toBe(0);
+    expect(uniforms.uInks.value[0].toArray()).toEqual([0.1, 0.19, 0.76]);
+  } finally {
+    renderer.dispose();
+  }
+});

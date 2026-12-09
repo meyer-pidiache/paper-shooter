@@ -26,6 +26,18 @@ describe('collision world', () => {
     expect(world.grid.size).toBe(0);
   });
 
+  it('updates a moving collider in the spatial hash without rebuilding other cells', () => {
+    const world = floorWorld();
+    const box = world.addBox(vector(0, 1, 0), vector(1, 2, 1));
+    world.finalize();
+
+    world.moveBox(box, vector(5, 1, 5), vector(6, 2, 6));
+
+    expect(world.query(vector(0, 1, 0), vector(1, 2, 1))).toHaveLength(0);
+    expect(world.query(vector(5, 1, 5), vector(6, 2, 6))).toEqual([box]);
+    expect(world.query(vector(-1, -1, -1), vector(11, 3, 11))).toHaveLength(2);
+  });
+
   it('finds ray distances, normals, ignored surfaces and unobstructed lines', () => {
     const world = floorWorld();
     expect(world.raycast(vector(0, 3), vector(0, -1))).toMatchObject({ dist: 3 });

@@ -11,13 +11,17 @@ import type {
   PlaneOptions,
   WallGap,
 } from './map-contracts.js';
+import { hitMovableProp, pushMovableProp, type MovableProp } from '../engine/physics.js';
 export type { Level } from './map-contracts.js';
 
 import { wallPieces } from './wall-gaps.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function createBuilder(scene: THREE.Scene, world: MapWorld) {
-  const geos: Record<string, THREE.BufferGeometry[]> = {};
+  const geos = new Map<
+    string,
+    { ink: number; fill: boolean; geometries: THREE.BufferGeometry[] }
+  >();
   const L: Level = {
     rings: [],
     spawns: [],
@@ -30,9 +34,18 @@ export function createBuilder(scene: THREE.Scene, world: MapWorld) {
     arenaSpawns: [],
     grappleMovers: [],
     breakables: [],
+    movableProps: [],
     key: 'district',
   };
-  const addGeo = (g: THREE.BufferGeometry, ink: number) => (geos[ink] || (geos[ink] = [])).push(g);
+  const addGeo = (geometry: THREE.BufferGeometry, ink: number, fill = false) => {
+    const key = `${ink}:${Number(fill)}`;
+    let group = geos.get(key);
+    if (!group) {
+      group = { ink, fill, geometries: [] };
+      geos.set(key, group);
+    }
+    group.geometries.push(geometry);
+  };
   const collider = (
     x: number,
     y: number,
@@ -47,6 +60,64 @@ export function createBuilder(scene: THREE.Scene, world: MapWorld) {
       { x: x + w / 2, y: y + h, z: z + d / 2 },
       { noNav: !!o.noNav, noShoot: !!o.noShoot, noGrapple: !!o.noGrapple, tag: o.tag },
     );
+  function movable(
+    kind: string,
+    mesh: THREE.Object3D,
+    x: number,
+    y: number,
+    z: number,
+    width: number,
+    height: number,
+    depth: number,
+    mass: number,
+    snap: MovableProp['snap'] = 'cube',
+    yaw = 0,
+  ): MovableProp {
+    mesh.position.set(x, y + height / 2, z);
+    mesh.rotation.y = yaw;
+    scene.add(mesh);
+    L.meshes.push(mesh);
+    const halfWidth = width / 2;
+    const halfDepth = depth / 2;
+    const xExtent = Math.abs(Math.cos(yaw)) * halfWidth + Math.abs(Math.sin(yaw)) * halfDepth;
+    const zExtent = Math.abs(Math.sin(yaw)) * halfWidth + Math.abs(Math.cos(yaw)) * halfDepth;
+    const box = world.addBox(
+      { x: x - xExtent, y, z: z - zExtent },
+      { x: x + xExtent, y: y + height, z: z + zExtent },
+      { noNav: true, tag: 'movable' },
+    );
+    const prop: MovableProp = {
+      id: L.movableProps.length,
+      kind,
+      mesh,
+      position: new THREE.Vector3(x, y, z),
+      velocity: new THREE.Vector3(),
+      halfWidth,
+      halfDepth,
+      halfHeight: height / 2,
+      height,
+      mass,
+      snap,
+      rotation: mesh.quaternion.clone(),
+      start: {
+        position: new THREE.Vector3(x, y, z),
+        rotation: mesh.quaternion.clone(),
+      },
+      snapRotation: null,
+      angularVelocity: new THREE.Vector3(),
+      onGround: false,
+      rest: true,
+      restTimer: 0,
+      lostTimer: 0,
+      hitAt: Number.NEGATIVE_INFINITY,
+      box,
+      push: (axis, impact) => pushMovableProp(prop, axis, impact),
+      hit: (direction, damage) => hitMovableProp(prop, direction, damage),
+    };
+    box.data.movable = prop;
+    L.movableProps.push(prop);
+    return prop;
+  }
   function box(
     x: number,
     y: number,
@@ -58,7 +129,7 @@ export function createBuilder(scene: THREE.Scene, world: MapWorld) {
   ) {
     const g = new THREE.BoxGeometry(w, h, d);
     g.translate(x, y + h / 2, z);
-    addGeo(g, o.ink ?? INK.BLACK);
+    addGeo(g, o.ink ?? INK.BLACK, o.fill);
     if (!o.noCollide) collider(x, y, z, w, h, d, o);
   }
   const slab = (
@@ -138,13 +209,13 @@ export function createBuilder(scene: THREE.Scene, world: MapWorld) {
   function cyl(x: number, y: number, z: number, r: number, h: number, o: CylinderOptions = {}) {
     const g = new THREE.CylinderGeometry(r, r, h, o.seg ?? 12);
     g.translate(x, y + h / 2, z);
-    addGeo(g, o.ink ?? INK.BLACK);
+    addGeo(g, o.ink ?? INK.BLACK, o.fill);
     if (!o.noCollide) collider(x, y, z, r * 1.6, h, r * 1.6, o);
   }
   function sphere(x: number, y: number, z: number, r: number, o: SphereOptions = {}) {
     const g = new THREE.SphereGeometry(r, o.seg ?? 10, o.seg ?? 8);
     g.translate(x, y, z);
-    addGeo(g, o.ink ?? INK.BLACK);
+    addGeo(g, o.ink ?? INK.BLACK, o.fill);
   }
   function ring(x: number, y: number, z: number, axis: 'x' | 'y' | 'z' = 'z') {
     const g = new THREE.TorusGeometry(0.6, 0.1, 8, 20);
@@ -159,10 +230,13 @@ export function createBuilder(scene: THREE.Scene, world: MapWorld) {
   const pickup = (x: number, y: number, z: number) => L.pickups.push(new THREE.Vector3(x, y, z));
   // ---------------- shared finish ----------------
   function finish() {
-    for (const ink in geos) {
-      const merged = mergeGeometries(geos[ink], false);
+    const groups = [...geos.values()].sort(
+      (a, b) => a.ink - b.ink || Number(a.fill) - Number(b.fill),
+    );
+    for (const { ink, fill, geometries } of groups) {
+      const merged = mergeGeometries(geometries, false);
       if (!merged) throw new Error('Map geometry has incompatible attributes');
-      const mesh = new THREE.Mesh(merged, makeInkMaterial({ ink: Number(ink) }));
+      const mesh = new THREE.Mesh(merged, makeInkMaterial({ ink, fill }));
       mesh.matrixAutoUpdate = false;
       scene.add(mesh);
       L.meshes.push(mesh);
@@ -203,6 +277,7 @@ export function createBuilder(scene: THREE.Scene, world: MapWorld) {
     L,
     addGeo,
     collider,
+    movable,
     box,
     slab,
     wallX,
