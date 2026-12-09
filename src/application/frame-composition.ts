@@ -16,6 +16,7 @@ interface FrameServices {
       emoteWheelOpen?: boolean;
       startEmote?(id: EmoteId): void;
       stopEmote?(): void;
+      setEmoteWheelOpen?(open: boolean): void;
     };
   input: LoopPorts['input'] & InteractionPorts['input'];
   hud: LoopPorts['hud'] & FrameDisplayPorts['hud'] & InteractionPorts['hud'];
@@ -53,9 +54,7 @@ export function createLoop(ports: FrameServices, actions: FrameActions) {
           active: () => Boolean(player.emote),
           start: (id) => player.startEmote?.(id),
           stop: () => player.stopEmote?.(),
-          setWheelOpen: (open) => {
-            player.emoteWheelOpen = open;
-          },
+          setWheelOpen: (open) => player.setEmoteWheelOpen?.(open),
         }
       : undefined,
     online,

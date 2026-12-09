@@ -67,4 +67,15 @@ describe('independent grenade ownership', () => {
     expect(grenades.projectiles).toHaveLength(0);
     expect(scene.children.every((node) => !node.visible)).toBe(true);
   });
+
+  it('cancels a held charge without throwing when input is locked', () => {
+    const { grenades, pose, feedback } = fixture();
+    grenades.updateInput(0.5, true, true, false, pose);
+    expect(grenades.charge).toBeGreaterThan(0);
+    grenades.cancelCharge();
+    grenades.updateInput(0.01, false, true, true, pose);
+    expect(feedback.thrown).not.toHaveBeenCalled();
+    expect(grenades.stock).toBe(3);
+    expect(grenades.charge).toBe(0);
+  });
 });

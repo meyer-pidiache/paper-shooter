@@ -189,10 +189,17 @@ export class Player {
   setColor(color: CharacterColor) {
     this.emoteBody.setColor(color);
   }
+  setEmoteWheelOpen(open: boolean) {
+    this.emoteWheelOpen = open;
+    if (open) this.equipment.clearSights();
+  }
   startEmote(id: EmoteId) {
     if (!this.alive || this.knockedDown || !emoteById(id)) return;
+    if (this.emote === id) return;
     this.grenadeSystem.cancelCharge();
     this.detachGrapple(false);
+    if ('cancelGuard' in this.weapon) this.weapon.cancelGuard?.();
+    this.equipment.clearSights();
     this.emote = id;
     this.emoteT = 0;
     this.emoteFacingYaw = this.yaw;
@@ -463,13 +470,17 @@ export class Player {
     this.locomotion.jump(dt, this.services.input, motion);
     this.locomotion.integrate(dt, this.services.input, motion);
     const speed = this._recoverMovement(dt, motion.sprinting);
-    this.grenadeSystem.updateInput(
-      dt,
-      this.emoteWheelOpen ? false : this.services.input.down('grenade'),
-      this.alive,
-      this.dashLock,
-      this.grenadePose,
-    );
+    if (this.emoteWheelOpen) {
+      this.grenadeSystem.cancelCharge();
+      this.grenadeSystem.updateInput(dt, false, this.alive, true, this.grenadePose);
+    } else
+      this.grenadeSystem.updateInput(
+        dt,
+        this.services.input.down('grenade'),
+        this.alive,
+        this.dashLock,
+        this.grenadePose,
+      );
     // a grenade stepped above can knock the player down before weapons read input
     if (this.knockdownState.active) {
       this._presentKnockdown(dt);
@@ -507,6 +518,7 @@ export class Player {
     this.body.vel.x = damp(this.body.vel.x, 0, 14, dt);
     this.body.vel.z = damp(this.body.vel.z, 0, 14, dt);
     this.locomotion.fall(dt);
+    if (this.locomotion.recoverArena()) this.view.refreshCenter();
     this.combat.coolBlock(dt);
     this.combat.recover(dt, false, true);
     this.grappleSystem.recover(dt);

@@ -78,6 +78,7 @@ export interface MultiplayerPorts {
     NetworkSyncPorts['player'] &
     NetworkCombatFeedbackPorts['player'] & {
       onFall: (() => void) | null;
+      setColor(color: CharacterColor): void;
     };
   input: NetworkCombatFeedbackPorts['input'] & { readonly idleSeconds: number };
   effects: NetworkCombatFeedbackPorts['effects'];

@@ -46,6 +46,37 @@ describe('composed application without the GPU transport', () => {
     expect(renderer.render).toHaveBeenCalled();
   });
 
+  it('cancels combat state and grenade charges when emotes take control', () => {
+    fixture = applicationFixture();
+    const { app, player, input, frame } = fixture;
+    app.session.begin();
+    player.switchTo(3);
+    input.keys.aim = true;
+    frame();
+    frame();
+    expect(player.weapon.blocking).toBe(true);
+    const guard = player.tryDeflect({
+      vel: new Vector3(0, 0, 1),
+      pos: player.eye.clone().add(player.forward),
+    });
+    expect(guard.perfect).toBe(true);
+
+    player.startEmote('wave');
+    expect(player.weapon.blocking).toBe(false);
+    player.emoteT = 0.5;
+    player.startEmote('wave');
+    expect(player.emoteT).toBe(0.5);
+
+    player.stopEmote();
+    player.grenadeSystem.updateInput(0.5, true, true, false, player.grenadePose);
+    expect(player.grenadeSystem.charge).toBeGreaterThan(0);
+    const grenades = player.grenades;
+    player.setEmoteWheelOpen(true);
+    player.update(0.01);
+    expect(player.grenadeSystem.charge).toBe(0);
+    expect(player.grenades).toBe(grenades);
+  });
+
   it('retains Mexico, collects pickups and rebuilds broken props on reset', () => {
     fixture = applicationFixture('mexico');
     const { app, state, world, player, frame, game } = fixture;

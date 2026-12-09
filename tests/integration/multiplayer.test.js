@@ -69,6 +69,12 @@ describe('shooter ink', { timeout: 10_000 }, () => {
       expect(
         [host, guest].map((client) => host.lobby.players.get(client.net.id).team).sort(),
       ).toEqual(['blue', 'red']);
+      const localInk = vi.spyOn(host.player, 'setColor');
+      host.app.multiplayer.broadcastLobby();
+      expect(localInk).toHaveBeenCalledWith(
+        host.lobby.players.get(host.net.id).team === 'red' ? 'red' : 'blue',
+      );
+      localInk.mockRestore();
     }
 
     const endpoint = new Vector3(0, 100, -300);

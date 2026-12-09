@@ -12,8 +12,10 @@ import {
 import { encodeLocal, type LocalSnapshotSource } from '../../src/domain/player-snapshots.js';
 import { isGamePayload } from '../../src/network/game-messages.js';
 import { applyEmotePose } from '../../src/presentation/characters/emote-animation.js';
+import { LocalEmoteBody } from '../../src/presentation/characters/local-emote-body.js';
 import { FrameInteraction } from '../../src/application/frame-interaction.js';
 import { DEFAULT_KEY_BINDINGS, normalizeKeyBindings } from '../../src/shared/key-bindings.js';
+import { INK } from '../../src/shared/ink.js';
 
 function snapshotSource(): LocalSnapshotSource {
   return {
@@ -56,6 +58,17 @@ describe('emotes', () => {
     expect(normalizeKeyBindings(DEFAULT_KEY_BINDINGS).emote.keys).toEqual(['KeyE']);
   });
 
+  it('migrates the legacy Katana slot without replacing the new emote binding', () => {
+    const bindings = normalizeKeyBindings({
+      ...DEFAULT_KEY_BINDINGS,
+      emote: undefined,
+      slot4: { keys: ['Digit4'], mouse: [] },
+      slot5: { keys: ['KeyH'], mouse: [] },
+    });
+    expect(bindings.slot4.keys).toEqual(['Digit4', 'KeyH']);
+    expect(bindings.emote.keys).toEqual(['KeyE']);
+  });
+
   it('round-trips every emote through player snapshot flags and wire validation', () => {
     for (const emote of EMOTES) {
       expect(emoteById(emote.id)).toBe(emote);
@@ -92,6 +105,36 @@ describe('emotes', () => {
       expect(Number.isFinite(joints.hips.position.y)).toBe(true);
       expect(Number.isFinite(joints.armR.rotation.x)).toBe(true);
     }
+  });
+
+  it('uses the selected color only on the local emote neckerchief', () => {
+    const scene = new THREE.Scene();
+    const resources = { track: vi.fn(), release: vi.fn() };
+    const body = new LocalEmoteBody(scene, resources, 'blue');
+    let bibInk: unknown;
+    const bodyInks: number[] = [];
+    const inspect = () => {
+      bibInk = undefined;
+      bodyInks.length = 0;
+      scene.traverse((object) => {
+        if (!(object instanceof THREE.Mesh) || !(object.material instanceof THREE.ShaderMaterial))
+          return;
+        if (object.material.uniforms.uFill?.value === 0)
+          bodyInks.push(object.material.uniforms.uInk.value);
+        if (object.geometry instanceof THREE.ShapeGeometry)
+          bibInk = object.material.uniforms.uInk.value;
+      });
+    };
+
+    body.update('wave', 0, new THREE.Vector3(), 0, true);
+    inspect();
+    expect(new Set(bodyInks)).toEqual(new Set([INK.BLACK]));
+    expect(bibInk).toBe(INK.BLUE);
+    body.setColor('green');
+    inspect();
+    expect(new Set(bodyInks)).toEqual(new Set([INK.BLACK]));
+    expect(bibInk).toBe(INK.GREEN);
+    body.dispose();
   });
 
   it('opens the emote wheel while holding E and triggers the selected emote on release', () => {
@@ -131,18 +174,55 @@ describe('emotes', () => {
 
     holdingEmote = true;
     look.x = 0;
-    look.y = 0.25; // negative dy -> top slice (wave)
+    look.y = 0;
     interaction.update('play', true, 0.016);
     expect(setWheelOpen).toHaveBeenCalledWith(true);
-    expect(setEmoteWheel).toHaveBeenLastCalledWith(true, 0, expect.any(Number), expect.any(Number));
+    expect(setEmoteWheel).toHaveBeenLastCalledWith(true, -1, 0, 0);
 
     holdingEmote = false;
     look.x = 0;
-    look.y = 0;
+    look.y = 0.25;
     interaction.update('play', true, 0.016);
     expect(setWheelOpen).toHaveBeenLastCalledWith(false);
     expect(setEmoteWheel).toHaveBeenLastCalledWith(false, -1, 0, 0);
     expect(start).toHaveBeenCalledWith('wave');
     expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('stops an active emote when menu or settings blocks interaction', () => {
+    const stop = vi.fn();
+    let menuOpen = true;
+    const interaction = new FrameInteraction({
+      input: {
+        usingGamepad: false,
+        pointerLocked: true,
+        pressed: () => false,
+        down: () => false,
+        exitLock: () => {},
+      },
+      hud: { tip: () => {}, setBoard: () => {} },
+      emote: {
+        alive: () => true,
+        active: () => true,
+        start: () => {},
+        stop,
+        setWheelOpen: () => {},
+      },
+      online: () => false,
+      menuOpen: () => menuOpen,
+      settingsOpen: () => false,
+      screenClick: () => {},
+      resume: () => {},
+      pause: () => {},
+      toggleMusic: () => true,
+      boardVisible: () => false,
+      boardHTML: () => '',
+    });
+
+    interaction.update('play', true, 0.016);
+    expect(stop).toHaveBeenCalledOnce();
+    menuOpen = false;
+    interaction.update('play', true, 0.016);
+    expect(stop).toHaveBeenCalledOnce();
   });
 });

@@ -59,6 +59,7 @@ export class FrameInteraction {
     const allowed = phase === 'play' && !menuOpen() && !settingsOpen() && emote.alive();
     if (!allowed) {
       if (this.wheelOpen) this.closeWheel();
+      if (emote.active()) emote.stop();
       return;
     }
     if (input.down('emote')) {
@@ -69,21 +70,14 @@ export class FrameInteraction {
         this.wheelSelected = -1;
         emote.setWheelOpen(true);
       }
-      const look = input.look;
-      if (look) {
-        this.wheelX -= look.x * 240;
-        this.wheelY -= look.y * 240;
-        const r = Math.hypot(this.wheelX, this.wheelY);
-        if (r > 92) {
-          this.wheelX = (this.wheelX / r) * 92;
-          this.wheelY = (this.wheelY / r) * 92;
-        }
-      }
+      this.updateWheelCursor(input.look);
       this.wheelSelected = pickEmoteSlice(this.wheelX, this.wheelY, 18);
       hud.setEmoteWheel?.(true, this.wheelSelected, this.wheelX, this.wheelY);
       return;
     }
     if (this.wheelOpen) {
+      this.updateWheelCursor(input.look);
+      this.wheelSelected = pickEmoteSlice(this.wheelX, this.wheelY, 18);
       const picked = this.wheelSelected >= 0 ? EMOTES[this.wheelSelected] : null;
       this.closeWheel();
       if (picked) {
@@ -91,6 +85,16 @@ export class FrameInteraction {
       } else if (emote.active()) {
         emote.stop();
       }
+    }
+  }
+  private updateWheelCursor(look?: { x: number; y: number }) {
+    if (!look) return;
+    this.wheelX -= look.x * 240;
+    this.wheelY -= look.y * 240;
+    const r = Math.hypot(this.wheelX, this.wheelY);
+    if (r > 92) {
+      this.wheelX = (this.wheelX / r) * 92;
+      this.wheelY = (this.wheelY / r) * 92;
     }
   }
   private closeWheel() {

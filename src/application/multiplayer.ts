@@ -163,9 +163,19 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   }
   function broadcastLobby() {
     roster.broadcast();
+    syncLocalPlayerColor();
+  }
+  function syncLocalPlayerColor() {
+    if (net.id === null) return;
+    const color = actions.colorFor(net.id);
+    if (color) player.setColor(color);
   }
   function setPlayerColor(color: CharacterColor) {
-    if (!net.active || net.id === null || lobby.mode === 'teams') return;
+    if (!net.active || net.id === null) return;
+    if (lobby.mode === 'teams') {
+      syncLocalPlayerColor();
+      return;
+    }
     roster.setColor(net.id, color);
     net.broadcast('player-color', color);
     if (inMatch()) refreshScoreHud();
@@ -184,6 +194,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   net.canSeatPeer = (id, previous) => roster.canSeat(id, previous);
   net.onHost('lobby', (data) => {
     roster.receive(data);
+    syncLocalPlayerColor();
     // Settings can change while a join or migration handshake is in flight.
     const member = net.id === null ? undefined : lobby.players.get(net.id);
     if (lobby.mode !== 'teams' && member && member.color !== ports.local.playerColor)

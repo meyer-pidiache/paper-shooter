@@ -101,6 +101,31 @@ it('lets the knockdown pose own the root pitch and recovers to standing afterwar
   }
 });
 
+it('clears emote-only joint transforms before applying knockdown', () => {
+  const resources = new SceneResources();
+  const model = buildHumanoid(new MeshBasicMaterial(), new MeshBasicMaterial(), {
+    weapon: 'rifle',
+    scale: 1,
+  });
+  resources.track(model.root);
+  try {
+    const rig = { root: model.root, joints: model.J, face: model.face, tag: new Group() };
+    const frame = remoteAnimationFrame(new Vector3(), new Vector3());
+    frame.emote = 'floss';
+    frame.knockedDown = true;
+    model.J.gun.visible = false;
+    model.J.hips.rotation.y = 1;
+    model.J.armL.rotation.z = 1;
+    const animation = new RemoteAnimation();
+    animation.update(frame, rig, 1 / 60);
+    expect(model.J.gun.visible).toBe(true);
+    expect(model.J.hips.rotation.y).toBe(0);
+    expect(model.J.armL.rotation.z).toBe(0);
+  } finally {
+    resources.dispose();
+  }
+});
+
 it('uses the latest snapshot to mount the weapon and raise or lower it while aiming', () => {
   const scene = new Scene();
   const resources = new SceneResources();

@@ -17,7 +17,7 @@ const LOCAL_APPEARANCE: CharacterAppearance = {
 /** Owns the local player's 3rd-person humanoid body, built lazily on first emote. */
 export class LocalEmoteBody {
   private color: CharacterColor;
-  private mat: InkMaterial | null = null;
+  private bandana: InkMaterial | null = null;
   private model: ReturnType<typeof buildHumanoid> | null = null;
   private disposed = false;
 
@@ -31,20 +31,26 @@ export class LocalEmoteBody {
 
   private ensureModel() {
     if (this.model) return this.model;
-    const mat = makeInkMaterial({ ink: CHARACTER_INKS[this.color], shadeScale: 0, shadeBias: 1 });
+    const mat = makeInkMaterial({ ink: INK.BLACK, shadeScale: 0, shadeBias: 1 });
+    const bandana = makeInkMaterial({
+      ink: CHARACTER_INKS[this.color],
+      fill: true,
+      shadeScale: 0,
+      shadeBias: 1,
+    });
     const solid = makeInkMaterial({ ink: INK.BLACK, fill: true, side: THREE.DoubleSide });
-    const model = buildHumanoid(mat, solid, LOCAL_APPEARANCE, () => {});
+    const model = buildHumanoid(mat, solid, LOCAL_APPEARANCE, () => {}, bandana);
     model.root.visible = false;
     this.scene.add(model.root);
     this.resources.track(model.root);
-    this.mat = mat;
+    this.bandana = bandana;
     this.model = model;
     return model;
   }
 
   setColor(color: CharacterColor) {
     this.color = color;
-    if (this.mat) setInk(this.mat, CHARACTER_INKS[color]);
+    if (this.bandana) setInk(this.bandana, CHARACTER_INKS[color]);
   }
 
   update(
@@ -71,7 +77,7 @@ export class LocalEmoteBody {
     if (this.model) {
       this.resources.release(this.model.root);
       this.model = null;
-      this.mat = null;
+      this.bandana = null;
     }
   }
 }

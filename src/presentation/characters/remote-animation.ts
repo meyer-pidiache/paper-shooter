@@ -75,6 +75,18 @@ export class RemoteAnimation {
       rig.face.xeyes.visible = false;
     }
     if (frame.knockedDown) {
+      J.gun.visible = true;
+      J.hips.position.x = 0;
+      J.hips.rotation.y = 0;
+      J.hips.rotation.z = 0;
+      J.torso.rotation.z = 0;
+      J.headG.rotation.y = 0;
+      J.headG.rotation.z = 0;
+      J.armL.rotation.y = J.armR.rotation.y = 0;
+      J.armL.rotation.z = J.armR.rotation.z = 0;
+      J.foreL.rotation.y = J.foreR.rotation.y = 0;
+      J.foreL.rotation.z = J.foreR.rotation.z = 0;
+      J.legL.rotation.z = J.legR.rotation.z = 0;
       this.poseKnockdown(rig, dt);
       this.faceLocal(rig, frame);
       return;

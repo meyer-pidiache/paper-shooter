@@ -166,7 +166,7 @@ export class FirstPersonView {
       this.orbitBack.copy(this.forward).negate();
       const desiredDist = 3.2 * this.emoteBlend;
       const dist = frame.clipCamera
-        ? Math.max(0.55, frame.clipCamera(this.orbitPivot, this.orbitBack, desiredDist) - 0.25)
+        ? Math.max(0, frame.clipCamera(this.orbitPivot, this.orbitBack, desiredDist) - 0.25)
         : desiredDist;
       cam.position
         .copy(this.eye)
