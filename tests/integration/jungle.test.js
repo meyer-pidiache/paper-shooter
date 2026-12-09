@@ -104,4 +104,57 @@ describe('Paper Jungle integration', () => {
     await flushMessages();
     expect(voteBtn.textContent).toContain('1 vote');
   });
+
+  it(
+    'synchronizes prop impacts through the host and restores them for a late joiner',
+    { timeout: 12_000 },
+    async () => {
+      const { Peer } = peerNetwork();
+      const make = () => {
+        const net = new Net({
+          PeerClass: Peer,
+          options: async () => ({}),
+          namespace: 'jungle-props-test-',
+          rejoinCredentials: new RejoinCredentials(null),
+        });
+        const fixture = applicationFixture('jungle', { net });
+        fixtures.push(fixture);
+        return fixture;
+      };
+
+      const host = make();
+      const guest = make();
+      await host.app.multiplayer.createLobby(false);
+      await guest.app.multiplayer.joinLobby(host.net.code);
+      await flushMessages();
+      host.app.session.hostStart();
+      await flushMessages();
+
+      const guestProp = guest.state.level.movableProps[0];
+      const send = vi.spyOn(guest.net, 'send');
+      guestProp.hit(new Vector3(1, 0, 0), 20);
+      expect(guest.net.active).toBe(true);
+      expect(guest.game.state).toBe('play');
+      expect(guestProp.revision).toBe(1);
+      vi.advanceTimersByTime(100);
+      guest.app.multiplayer.netUpdate(0.1);
+      expect(send).toHaveBeenCalledWith(
+        'pstate',
+        expect.objectContaining({ s: expect.any(Array) }),
+        true,
+      );
+      await flushMessages();
+      expect(host.state.level.movableProps[0].position.toArray()).toEqual(
+        guestProp.position.toArray(),
+      );
+
+      const late = make();
+      await late.app.multiplayer.joinLobby(host.net.code);
+      await flushMessages();
+      expect(late.game.state).toBe('play');
+      expect(late.state.level.movableProps[0].position.toArray()).toEqual(
+        host.state.level.movableProps[0].position.toArray(),
+      );
+    },
+  );
 });

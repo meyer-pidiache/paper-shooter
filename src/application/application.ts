@@ -261,6 +261,7 @@ export function createApplication(options: ApplicationOptions) {
       net: runtime.net,
       lobby: runtime.lobby,
       scores: runtime.scores,
+      world: runtime.world,
       local: runtime.state,
       game: runtime.game,
       player: runtime.player,

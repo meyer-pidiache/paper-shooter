@@ -135,6 +135,7 @@ describe('Paper Jungle map', () => {
       expect(level.rings.length).toBeGreaterThan(0);
       expect(level.grappleMovers.length).toBeGreaterThan(0);
       expect(level.movableProps.length).toBeGreaterThan(80);
+      expect(level.movableProps.length).toBeLessThanOrEqual(256);
       expect(level.movableProps.filter((prop) => prop.kind === 'wheel')).toHaveLength(3);
       expect(level.movableProps.filter((prop) => prop.kind === 'barrel').length).toBeGreaterThan(3);
       for (const prop of level.movableProps) {

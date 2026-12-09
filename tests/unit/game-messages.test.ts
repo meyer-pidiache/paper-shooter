@@ -39,6 +39,7 @@ const valid: GamePayloads = {
   pdead: { killer: null, dir: null, over: false, how: null, crit: false },
   nade: { pos: [1, 2, 3], vel: [4, 5, 6] },
   brk: { id: 0 },
+  pstate: { s: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 3] },
   parry: { ret: true, by: 'host' },
   shots: { k: 'rifle', e: [1, 2, 3] },
   cut: {},
@@ -73,6 +74,21 @@ describe('gameplay wire contracts', () => {
         ],
       }),
     ).toBe(false);
+  });
+  it('validates bounded movable-prop snapshots and rejects malformed batches', () => {
+    const state = valid.pstate.s;
+    expect(
+      isGamePayload('pstate', { s: [...state, 1, 2, 3, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0] }),
+    ).toBe(true);
+    for (const packet of [
+      { s: [0, 0, 0] },
+      { s: [...state, ...state] },
+      { s: [2048, ...state.slice(1)] },
+      { s: [0, 251, ...state.slice(2)] },
+      { s: [0, ...state.slice(1, 14), 4] },
+      { s: Array(3841).fill(0) },
+    ])
+      expect(isGamePayload('pstate', packet)).toBe(false);
   });
   it('rejects invalid envelopes, unrecognized kinds and non-record payloads', () => {
     for (const value of [

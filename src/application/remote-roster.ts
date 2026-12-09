@@ -23,7 +23,11 @@ export interface RosterPorts<Peer extends RosterPeer> {
     readonly code: string | null;
     readonly aliasCode?: string | null;
     send(kind: 'lobby', data: GamePayloads['lobby']): void;
-    sendTo<K extends 'start' | 'rejoin-token'>(id: string, kind: K, data: GamePayloads[K]): void;
+    sendTo<K extends 'start' | 'rejoin-token' | 'pstate'>(
+      id: string,
+      kind: K,
+      data: GamePayloads[K],
+    ): void;
     readonly rejoinKey?: string | null;
     rejoinVerifierFor?(id: string): unknown;
     clearMatchProof?(): void;
@@ -34,6 +38,7 @@ export interface RosterPorts<Peer extends RosterPeer> {
   inMatch(): boolean;
   clock?(): GamePayloads['clock'];
   brokenIds(): number[];
+  movablePropStates?(): GamePayloads['pstate'];
   farthestSpawnIndex(): number;
   render(): void;
   sendScores(): void;
@@ -283,6 +288,8 @@ export class RemoteRoster<Peer extends RosterPeer> {
         map: lobby.map || map(),
         broken: brokenIds(),
       });
+      const movablePropStates = this.ports.movablePropStates?.();
+      if (movablePropStates) transport.sendTo(id, 'pstate', movablePropStates);
       sendScores();
       feed(name + (previous ? ' rejoined' : ' joined'));
     }

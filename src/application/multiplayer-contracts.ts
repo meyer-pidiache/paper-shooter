@@ -16,6 +16,7 @@ import type { LobbyTransport, LobbyState, LobbyConnectionPorts } from './lobby-c
 import type { Pickup } from './pickup-contracts.js';
 import type { KillFeedEntry } from '../presentation/kill-feed.js';
 import type { CharacterColor } from '../shared/character-color.js';
+import type { World, MovableProp } from '../engine/physics.js';
 
 export type MultiplayerPeer = RosterPeer &
   ReplicatedPeer &
@@ -34,6 +35,7 @@ export interface MultiplayerTransport extends LobbyTransport {
   readonly aliasCode?: string | null;
   readonly rejoinKey?: string | null;
   readonly conns: Map<string, { close(): void }>;
+  readonly authorityId?: string | null;
   hostName: string;
   onPeerJoin: ((id: string, metadata: unknown, previous?: string) => void) | null;
   onPeerLeave: ((id: string, reason?: string) => void) | null;
@@ -65,8 +67,12 @@ export interface MultiplayerPorts {
   local: MatchClockPorts['state'] &
     LobbyConnectionPorts['local'] & {
       readonly pickups: readonly Pickup[];
-      readonly level: { readonly breakables: readonly Breakable[] };
+      readonly level: {
+        readonly breakables: readonly Breakable[];
+        readonly movableProps: readonly MovableProp[];
+      };
     };
+  world: World;
   game: CombatMessagePorts['game'] & MatchClockPorts['game'];
   player: CombatMessagePorts['player'] &
     NetworkSyncPorts['player'] &

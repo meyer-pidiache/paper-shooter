@@ -43,12 +43,14 @@ export interface MovableProp {
   restTimer: number;
   lostTimer: number;
   hitAt: number;
+  revision: number;
   box: Collider;
   push(axis: 'x' | 'z', impact: number): void;
   hit(direction: THREE.Vector3Like, damage: number): void;
 }
 
 export function pushMovableProp(prop: MovableProp, axis: 'x' | 'z', impact: number) {
+  prop.revision++;
   prop.velocity[axis] += (impact * 0.35) / prop.mass;
   prop.angularVelocity[axis === 'x' ? 'z' : 'x'] += impact * 0.04;
   prop.onGround = false;
@@ -57,6 +59,7 @@ export function pushMovableProp(prop: MovableProp, axis: 'x' | 'z', impact: numb
 }
 
 export function hitMovableProp(prop: MovableProp, direction: THREE.Vector3Like, damage: number) {
+  prop.revision++;
   const now = performance.now();
   const repeated = now - prop.hitAt < 60;
   prop.hitAt = now;

@@ -52,6 +52,9 @@ export interface MatchStart {
   spawns?: Record<string, number>;
   broken?: number[];
 }
+export interface MovablePropStates {
+  s: number[];
+}
 export interface PlayerDamage {
   amount: number;
   from?: WireVector | null;
@@ -89,6 +92,7 @@ export interface GamePayloads {
   pdead: PlayerDeath;
   nade: { pos: WireVector; vel: WireVector };
   brk: { id: number };
+  pstate: MovablePropStates;
   parry: { ret?: boolean; by?: string };
   shots: { k: string; e: number[] };
   cut: EmptyPayload;

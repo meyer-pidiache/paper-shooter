@@ -110,6 +110,7 @@ export function createBuilder(scene: THREE.Scene, world: MapWorld) {
       restTimer: 0,
       lostTimer: 0,
       hitAt: Number.NEGATIVE_INFINITY,
+      revision: 0,
       box,
       push: (axis, impact) => pushMovableProp(prop, axis, impact),
       hit: (direction, damage) => hitMovableProp(prop, direction, damage),

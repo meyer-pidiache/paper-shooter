@@ -16,6 +16,7 @@ import { NetworkSync } from './network-sync.js';
 import { CombatMessages } from './combat-messages.js';
 import { RemoteRoster } from './remote-roster.js';
 import { NetworkCombatFeedback } from '../presentation/network-combat-feedback.js';
+import { MovablePropSync } from './movable-prop-sync.js';
 
 export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerActions) {
   const audio = ports.audio;
@@ -84,6 +85,13 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     input,
     hud,
   });
+  const movablePropSync = new MovablePropSync({
+    transport: net,
+    world: ports.world,
+    props: () => ports.local.level.movableProps,
+    inMatch,
+    hasPeer: (id) => lobby.players.has(id),
+  });
   const canReceiveDamage = (sender: string) =>
     lobby.mode !== 'teams' ||
     (!!net.id &&
@@ -120,6 +128,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     clock: () => ({ left: ports.local.matchLeft, on: game.clockStarted }),
     brokenIds: () =>
       ports.local.level.breakables.filter((prop) => !prop.alive).map((prop) => prop.id),
+    movablePropStates: () => movablePropSync.snapshot(),
     farthestSpawnIndex,
     render: renderLobby,
     sendScores,
@@ -224,6 +233,10 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       r.push(d, performance.now() / 1000);
       r.lastSeen = performance.now();
     }
+  });
+  net.on('pstate', (data, sender) => {
+    if (net.isHost) movablePropSync.receiveClient(data, sender);
+    else if (sender === (net.authorityId ?? net.hostId)) movablePropSync.receiveHost(data);
   });
   net.on('pdmg', (data, sender) => combatMessages.damage(data, sender));
   net.on('pdead', (data, sender) => combatMessages.death(data, sender));
@@ -355,8 +368,10 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     setPlayerColor,
     migrateHost,
     idleUpdate: (dt: number) => idle.update(dt),
-    netUpdate: (dt: number, clockElapsed?: number, frameAt?: number) =>
+    netUpdate: (dt: number, clockElapsed?: number, frameAt?: number) => (
       sync.update(dt, clockElapsed, frameAt),
+      movablePropSync.update(dt)
+    ),
     leaveOnline,
     createLobby: (isPublic: boolean) => connection.createLobby(isPublic),
     joinLobby: (code: string) => connection.joinLobby(code),

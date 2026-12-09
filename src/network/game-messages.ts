@@ -167,6 +167,45 @@ const shotsShape = record({ k: text(32), e: array(number, 768) });
 function shots(value: unknown): boolean {
   return shotsShape(value) && isRecord(value) && Array.isArray(value.e) && value.e.length % 3 === 0;
 }
+function movablePropStates(value: unknown): boolean {
+  if (
+    !isRecord(value) ||
+    !Array.isArray(value.s) ||
+    !elements(value.s, number, 3840) ||
+    value.s.length % 15
+  )
+    return false;
+  const states = value.s as number[];
+  const ids = new Set<number>();
+  for (let offset = 0; offset < states.length; offset += 15) {
+    const id = states[offset];
+    if (
+      !Number.isSafeInteger(id) ||
+      id < 0 ||
+      id > 2047 ||
+      ids.has(id) ||
+      Math.abs(states[offset + 1]) > 250 ||
+      Math.abs(states[offset + 2]) > 250 ||
+      Math.abs(states[offset + 3]) > 250 ||
+      Math.abs(states[offset + 4]) > 1.01 ||
+      Math.abs(states[offset + 5]) > 1.01 ||
+      Math.abs(states[offset + 6]) > 1.01 ||
+      Math.abs(states[offset + 7]) > 1.01 ||
+      Math.abs(states[offset + 8]) > 100 ||
+      Math.abs(states[offset + 9]) > 100 ||
+      Math.abs(states[offset + 10]) > 100 ||
+      Math.abs(states[offset + 11]) > 100 ||
+      Math.abs(states[offset + 12]) > 100 ||
+      Math.abs(states[offset + 13]) > 100 ||
+      !Number.isSafeInteger(states[offset + 14]) ||
+      states[offset + 14] < 0 ||
+      states[offset + 14] > 3
+    )
+      return false;
+    ids.add(id);
+  }
+  return true;
+}
 const scoreShape = array(record({ name: text(128) }), MAX_PLAYERS);
 const ballot = record({ id, map });
 function uniqueBallots(value: unknown): boolean {
@@ -228,6 +267,7 @@ const validators: Record<keyof import('./game-message-types.js').GamePayloads, V
   }),
   nade: record({ pos: vector, vel: vector }),
   brk: reference,
+  pstate: movablePropStates,
   parry: record({ ret: optional(boolean), by: optional(id) }),
   shots,
   cut: empty,

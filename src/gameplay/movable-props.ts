@@ -40,6 +40,20 @@ function updateCollider(world: World, prop: MovableProp) {
   );
 }
 
+export function applyMovablePropState(world: World, prop: MovableProp, state: readonly number[]) {
+  prop.position.set(state[1], state[2], state[3]);
+  prop.rotation.set(state[4], state[5], state[6], state[7]).normalize();
+  prop.velocity.set(state[8], state[9], state[10]);
+  prop.angularVelocity.set(state[11], state[12], state[13]);
+  prop.onGround = (state[14] & 1) !== 0;
+  prop.rest = (state[14] & 2) !== 0;
+  prop.restTimer = 0;
+  prop.lostTimer = 0;
+  prop.snapRotation = null;
+  syncMesh(prop);
+  updateCollider(world, prop);
+}
+
 function syncMesh(prop: MovableProp) {
   const extent = rotatedExtents(prop, _extents);
   prop.mesh.position.set(prop.position.x, prop.position.y + extent.y, prop.position.z);
