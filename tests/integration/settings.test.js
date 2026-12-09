@@ -254,11 +254,13 @@ it.each([
 ])(
   'loads and persists the legacy Katana shortcut after a bindings edit (%j)',
   (keys, code, label) => {
+    const legacyDefaults = { ...DEFAULT_KEY_BINDINGS };
+    delete legacyDefaults.emote;
     const values = new Map([
       [
         'paper_keyBindings',
         JSON.stringify({
-          ...DEFAULT_KEY_BINDINGS,
+          ...legacyDefaults,
           slot4: { keys, mouse: [] },
           slot5: { keys: [code], mouse: [] },
         }),
