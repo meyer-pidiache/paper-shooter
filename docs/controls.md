@@ -3,7 +3,8 @@
 The bar behind another player's name shows their remaining health. In Teams, red and blue are
 absolute: the nameplate bar, neckerchief and shot trails show the player's own team, no matter
 which team you are on. In Free for All, the **Bandana** choice in **Settings & Controls** sets
-your neckerchief and shot-trail color for everyone. Solo shot trails stay blue.
+your neckerchief and shot-trail color for everyone. In solo play, shot trails use your selected
+color.
 
 ## Browser spot check
 

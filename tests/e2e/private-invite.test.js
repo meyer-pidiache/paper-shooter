@@ -34,6 +34,8 @@ test('a private lobby link opens Join with Code in a fresh tab', async ({ page, 
   const link = await page.evaluate(() => window.copiedInvite);
   expect(link).toBe(new URL('/#invite=ABCDE', page.url()).href);
 
+  // Release the active host lobby before loading a second game renderer in this context.
+  await page.close();
   const guest = await context.newPage();
   await guest.goto(link);
   await expect(guest.getByRole('heading', { name: 'PLAY ONLINE' })).toBeVisible();
@@ -41,4 +43,5 @@ test('a private lobby link opens Join with Code in a fresh tab', async ({ page, 
   await expect(guest.getByRole('textbox', { name: 'Lobby code' })).toHaveValue('ABCDE');
   await expect(guest.getByRole('button', { name: 'JOIN', exact: true })).toBeEnabled();
   await expect(guest.locator('#status')).toBeEmpty();
+  await guest.close();
 });
