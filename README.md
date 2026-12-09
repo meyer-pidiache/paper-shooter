@@ -87,7 +87,8 @@ in-game under **Settings & Controls**; the in-game guide follows the active conf
 | Jump, wall jump, double jump                           | Space                        | ✕                                             |
 | Crouch / slide                                         | Ctrl / C                     | ○                                             |
 | Air dash                                               | X / Alt or Ctrl / C          | ○                                             |
-| Grapple (hold to reel)                                 | Q / E / MMB / Mouse 4        | L1                                            |
+| Grapple (hold to reel)                                 | Q / MMB / Mouse 4            | L1                                            |
+| Emote wheel (hold, move and release)                   | E                            | —                                             |
 | Quick katana slash                                     | F / V / Mouse 5              | R1                                            |
 | Reload                                                 | R                            | □                                             |
 | Grenade (hold to throw further)                        | G                            | R3 / D-pad Up                                 |

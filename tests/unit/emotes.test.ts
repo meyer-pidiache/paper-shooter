@@ -51,9 +51,9 @@ function makeJoints() {
 }
 
 describe('emotes', () => {
-  it('binds KeyH to emote without conflicting with existing bindings', () => {
-    expect(DEFAULT_KEY_BINDINGS.emote.keys).toEqual(['KeyH']);
-    expect(normalizeKeyBindings(DEFAULT_KEY_BINDINGS).emote.keys).toEqual(['KeyH']);
+  it('binds KeyE to emote without conflicting with existing bindings', () => {
+    expect(DEFAULT_KEY_BINDINGS.emote.keys).toEqual(['KeyE']);
+    expect(normalizeKeyBindings(DEFAULT_KEY_BINDINGS).emote.keys).toEqual(['KeyE']);
   });
 
   it('round-trips every emote through player snapshot flags and wire validation', () => {
@@ -94,7 +94,7 @@ describe('emotes', () => {
     }
   });
 
-  it('opens the emote wheel while holding H and triggers the selected emote on release', () => {
+  it('opens the emote wheel while holding E and triggers the selected emote on release', () => {
     let holdingEmote = false;
     const look = { x: 0, y: 0 };
     const start = vi.fn();

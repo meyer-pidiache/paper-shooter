@@ -69,7 +69,7 @@ export const DEFAULT_KEY_BINDINGS: Readonly<KeyBindings> = {
   dash: { keys: ['KeyX', 'AltLeft'], mouse: [] },
   fire: { keys: [], mouse: [0] },
   aim: { keys: [], mouse: [2] },
-  grapple: { keys: ['KeyQ', 'KeyE'], mouse: [1, 3] },
+  grapple: { keys: ['KeyQ'], mouse: [1, 3] },
   melee: { keys: ['KeyF', 'KeyV'], mouse: [4] },
   reload: { keys: ['KeyR'], mouse: [] },
   grenade: { keys: ['KeyG'], mouse: [] },
@@ -81,7 +81,7 @@ export const DEFAULT_KEY_BINDINGS: Readonly<KeyBindings> = {
   confirm: { keys: ['Enter'], mouse: [] },
   score: { keys: ['Tab'], mouse: [] },
   music: { keys: ['KeyM'], mouse: [] },
-  emote: { keys: ['KeyH'], mouse: [] },
+  emote: { keys: ['KeyE'], mouse: [] },
 };
 
 export function cloneKeyBindings(
