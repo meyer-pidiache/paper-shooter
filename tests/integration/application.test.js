@@ -272,7 +272,11 @@ describe('composed application without the GPU transport', () => {
     const lookup = vi
       .spyOn(fixture.net, 'listLobbies')
       .mockRejectedValueOnce(new Error('signalling timed out'))
-      .mockResolvedValue({ rows: [], incomplete: false });
+      .mockResolvedValueOnce({ rows: [], incomplete: false })
+      .mockResolvedValue({
+        rows: [{ code: 'FULL1', hostName: 'Ink', players: 10, max: 10, inMatch: true, full: true }],
+        incomplete: true,
+      });
     document.querySelector('#onlineBtn').click();
     expect(lookup).not.toHaveBeenCalled();
     const browse = document.querySelector('#browseFlow');
@@ -287,6 +291,16 @@ describe('composed application without the GPU transport', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(lookup).toHaveBeenCalledTimes(2);
     expect(document.querySelector('#lobbyRows').textContent).toContain('No public lobbies found.');
+    browse.open = false;
+    await vi.advanceTimersByTimeAsync(0);
+    browse.open = true;
+    await vi.advanceTimersByTimeAsync(0);
+    const rows = document.querySelector('#lobbyRows');
+    expect(lookup).toHaveBeenCalledTimes(3);
+    expect(rows.textContent).toContain('Search incomplete. Press Refresh to try again.');
+    expect(rows.textContent).toContain('10/10');
+    expect(rows.textContent).toContain('full');
+    expect(rows.querySelector('[data-join]')).toBeNull();
   });
 
   it.each([true, false])(
