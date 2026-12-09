@@ -1578,6 +1578,9 @@ html[data-theme='dark'] .ink-option span {
   font-size: 52px;
   letter-spacing: 10px;
 }
+.online .selectable-code {
+  user-select: all;
+}
 .online .plist {
   min-width: min(340px, calc(100vw - 64px));
 }

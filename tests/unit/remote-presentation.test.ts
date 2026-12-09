@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import {
   BoxGeometry,
+  BufferGeometry,
   CanvasTexture,
   CylinderGeometry,
   Group,
@@ -9,7 +10,9 @@ import {
   PlaneGeometry,
   Scene,
   ShaderMaterial,
+  ShapeGeometry,
   SphereGeometry,
+  TorusGeometry,
   Vector3,
 } from 'three';
 import { SceneResources } from '../../src/engine/resources.js';
@@ -19,7 +22,6 @@ import {
   remoteAnimationFrame,
 } from '../../src/presentation/characters/remote-animation.js';
 import { buildHumanoid } from '../../src/presentation/models/humanoid.js';
-import { buildHeartStamp } from '../../src/presentation/models/character-heart-stamp.js';
 import { RemotePlayer } from '../../src/gameplay/remote-player.js';
 import { INK } from '../../src/shared/ink.js';
 it('projects and retires remote ropes independently without changing borrowed endpoints', () => {
@@ -200,7 +202,7 @@ it('uses the latest snapshot to mount the weapon and raise or lower it while aim
 });
 
 it('redraws confirmed player names and releases their textures when the avatar retires', () => {
-  const context = { clearRect: vi.fn(), fillText: vi.fn(), font: '' };
+  const context = { clearRect: vi.fn(), fillText: vi.fn(), strokeText: vi.fn(), font: '' };
   const canvas = { width: 0, height: 0, getContext: () => context };
   vi.stubGlobal('CanvasRenderingContext2D', class {});
   vi.stubGlobal('document', { createElement: () => canvas });
@@ -223,14 +225,17 @@ it('redraws confirmed player names and releases their textures when the avatar r
     const texture = tagMaterial.uniforms.uNameMask.value as CanvasTexture;
     const releaseTexture = vi.fn();
     texture.addEventListener('dispose', releaseTexture);
-    expect(context.font).toBe('500 64px system-ui, sans-serif');
-    expect(context.fillText).toHaveBeenLastCalledWith('paper', 256, 53, 484);
+    expect(tagMaterial.uniforms.uInk.value).toBe(INK.BLACK);
+    expect(context.font).toBe('700 64px system-ui, sans-serif');
+    expect(context.strokeText).toHaveBeenLastCalledWith('paper', 256, 53, 464);
+    expect(context.fillText).toHaveBeenLastCalledWith('paper', 256, 53, 464);
     const initialVersion = texture.version;
 
     remote.name = 'a very long player name';
     expect(remote.name).toBe('a very long pl');
     expect(context.clearRect).toHaveBeenLastCalledWith(0, 0, 512, 106);
-    expect(context.fillText).toHaveBeenLastCalledWith('a very long pl', 256, 53, 484);
+    expect(context.strokeText).toHaveBeenLastCalledWith('a very long pl', 256, 53, 464);
+    expect(context.fillText).toHaveBeenLastCalledWith('a very long pl', 256, 53, 464);
     expect(texture.version).toBe(initialVersion + 1);
     remote.name = 'a very long pl';
     expect(texture.version).toBe(initialVersion + 1);
@@ -244,34 +249,36 @@ it('redraws confirmed player names and releases their textures when the avatar r
   }
 });
 
-it('keeps the avatar base ink black and paints the bandana with the selected color', () => {
-  const scene = new Scene(),
-    resources = new SceneResources();
-  const remote = new RemotePlayer(
-    {
-      scene,
-      resources,
-      effects: { debris() {}, blood() {}, bloodPool() {} },
-      localEye: () => null,
-    },
-    'peer',
-    'paper',
-    0,
-    INK.BLUE,
-  );
-  try {
-    expect(remote.mat.inkId).toBe(INK.BLACK);
-    expect(remote.ink).toBe(INK.BLUE);
+it('moves the colored cloth from the forehead to a triangular neckerchief on the torso', () => {
+  withRemote((remote) => {
+    const head: Mesh<BufferGeometry, ShaderMaterial>[] = [];
+    const torso: typeof head = [];
+    const collect = (meshes: typeof head) => (part: unknown) => {
+      if (
+        part instanceof Mesh &&
+        part.material instanceof ShaderMaterial &&
+        part.material.uniforms.uInk?.value === remote.ink
+      )
+        meshes.push(part);
+    };
+    remote.J.headG.traverse(collect(head));
+    remote.J.torso.traverse(collect(torso));
+    expect(head).toHaveLength(0);
+    const collar = torso.find((part) => part.geometry instanceof TorusGeometry);
+    const bib = torso.find((part) => part.geometry instanceof ShapeGeometry);
+    expect(collar).toBeDefined();
+    expect(bib).toBeDefined();
+    const bibPosition = bib!.getWorldPosition(new Vector3());
+    expect(bibPosition.y).toBeLessThan(collar!.getWorldPosition(new Vector3()).y);
+    expect(bibPosition.z).toBeGreaterThan(0);
+    expect(bib!.material.uniforms.uInk.value).toBe(INK.BLUE);
     remote.setColor('green');
     expect(remote.mat.inkId).toBe(INK.BLACK);
-    expect(remote.ink).toBe(INK.GREEN);
-  } finally {
-    remote.dispose();
-    resources.dispose();
-  }
+    expect(bib!.material.uniforms.uInk.value).toBe(INK.GREEN);
+  });
 });
 
-function withRemoteHeart(check: (remote: RemotePlayer) => void) {
+function withRemote(check: (remote: RemotePlayer) => void) {
   const scene = new Scene();
   const resources = new SceneResources();
   const remote = new RemotePlayer(
@@ -294,23 +301,24 @@ function withRemoteHeart(check: (remote: RemotePlayer) => void) {
   }
 }
 
-function chestHeart(remote: RemotePlayer) {
-  const mesh = remote.J.torso.children.find(
-    (part): part is Mesh<PlaneGeometry, ShaderMaterial> =>
-      part instanceof Mesh &&
-      part.geometry instanceof PlaneGeometry &&
-      part.material instanceof ShaderMaterial &&
-      'uOutline' in part.material.uniforms,
-  );
-  expect(mesh).toBeDefined();
-  return mesh!;
+function nameTag(remote: RemotePlayer) {
+  return (remote.tagG.children[0] as Mesh<PlaneGeometry, ShaderMaterial>).material.uniforms;
 }
 
-it('starts a remote player and their chest heart at full online health', () => {
-  withRemoteHeart((remote) => {
+it('starts with a full health bar on the name tag and no chest heart', () => {
+  withRemote((remote) => {
     expect(remote.maxHp).toBe(110);
     expect(remote.hp).toBe(110);
-    expect(chestHeart(remote).material.uniforms.uFill.value).toBe(1);
+    expect(
+      remote.J.torso.children.some(
+        (part) =>
+          part instanceof Mesh &&
+          part.material instanceof ShaderMaterial &&
+          'uOutline' in part.material.uniforms,
+      ),
+    ).toBe(false);
+    expect(nameTag(remote).uHealth?.value).toBe(1);
+    expect(nameTag(remote).uHealthInk?.value).toBe(INK.BLUE);
   });
 });
 
@@ -318,55 +326,32 @@ it.each([
   [55, 0.5],
   [0, 0],
   [110, 1],
-])('updates the remote chest heart at %i HP to %f fill', (hp, fill) => {
-  withRemoteHeart((remote) => {
+])('updates the name tag at %i HP to %f fill without recoloring the name', (hp, fill) => {
+  withRemote((remote) => {
     remote.push([0, 0, 0, 0, 0, 0, hp > 0 ? 64 : 0, hp], 1);
+    remote.setColor('green');
     expect(remote.hp).toBe(hp);
-    expect(chestHeart(remote).material.uniforms.uFill.value).toBe(fill);
+    const tag = nameTag(remote);
+    expect(tag.uHealth?.value).toBe(fill);
+    expect(tag.uHealthInk?.value).toBe(INK.GREEN);
+    expect(tag.uInk.value).toBe(INK.BLACK);
   });
 });
 
-it('rebuilds the remote chest heart at the respawn snapshot’s health', () => {
-  withRemoteHeart((remote) => {
-    const previousHeart = chestHeart(remote);
+it('rebuilds the name tag at the respawn snapshot’s health', () => {
+  withRemote((remote) => {
+    const previous = nameTag(remote);
     remote.push([0, 0, 0, 0, 0, 0, 0, 0], 1);
     remote.ragdoll();
     expect(remote.root).toBeNull();
+    expect(remote.tagG.visible).toBe(false);
     remote.push([0, 0, 0, 0, 0, 0, 64, 55], 2);
-    const rebuiltHeart = chestHeart(remote);
+    const rebuilt = nameTag(remote);
     expect(remote.root).not.toBeNull();
-    expect(rebuiltHeart).not.toBe(previousHeart);
+    expect(remote.tagG.visible).toBe(true);
+    expect(rebuilt).not.toBe(previous);
     expect(remote.hp).toBe(55);
-    expect(rebuiltHeart.material.uniforms.uFill.value).toBe(0.5);
-    expect(previousHeart.material.uniforms.uFill.value).toBe(0);
+    expect(rebuilt.uHealth?.value).toBe(0.5);
+    expect(previous.uHealth?.value).toBe(0);
   });
-});
-
-it('fills the chest heart stamp with health and the bandana ink', () => {
-  const context = {
-    beginPath: vi.fn(),
-    moveTo: vi.fn(),
-    bezierCurveTo: vi.fn(),
-    closePath: vi.fn(),
-    fill: vi.fn(),
-    stroke: vi.fn(),
-  };
-  const canvas = { width: 0, height: 0, getContext: () => context };
-  vi.stubGlobal('CanvasRenderingContext2D', class {});
-  vi.stubGlobal('document', { createElement: () => canvas });
-  try {
-    const heart = buildHeartStamp(INK.GREEN);
-    const uniforms = (heart.mesh.material as ShaderMaterial).uniforms;
-    expect(uniforms.uInk.value).toBe(INK.GREEN);
-    heart.setHealth(25, 100);
-    expect(uniforms.uFill.value).toBeCloseTo(0.25);
-    heart.setHealth(0, 100);
-    expect(uniforms.uFill.value).toBe(0);
-    heart.setHealth(120, 100);
-    expect(uniforms.uFill.value).toBe(1);
-    heart.setInk(INK.AMBER);
-    expect(uniforms.uInk.value).toBe(INK.AMBER);
-  } finally {
-    vi.unstubAllGlobals();
-  }
 });

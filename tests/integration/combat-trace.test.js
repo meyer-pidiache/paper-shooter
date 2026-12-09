@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
 import { applicationFixture } from '../support/application.js';
+import { seededRandom } from '../support/random';
 import baseline from '../fixtures/combat-baseline.json';
 let fixture;
 afterEach(() => {
@@ -38,6 +39,9 @@ it('preserves composed PvP guard, rope, prop, blast and shot-report outcomes', (
   const opponent = app.multiplayer.addRemote('opponent', 'paper');
   opponent.push([0, 0, -4, Math.PI, 0, 0, 64 | 16, 100, 0, 0, 0], 0);
   opponent.update(0.02, 0);
+  // Start the combat trace after avatar setup; Three.js uses Math.random for object IDs.
+  vi.mocked(Math.random).mockClear().mockImplementation(seededRandom());
+  const initialResources = resources.resourceCount;
   const frames = [];
   function capture(label) {
     const hit = combat.raycastPlayers(
@@ -114,7 +118,7 @@ it('preserves composed PvP guard, rope, prop, blast and shot-report outcomes', (
         blood: fragment.blood,
       })),
       shake: number(effects.shakeAmt),
-      resources: resources.resourceCount,
+      resources: resources.resourceCount - initialResources,
       randomCalls: vi.mocked(Math.random).mock.calls.length,
     });
     expect(Number.isFinite(player.hp)).toBe(true);

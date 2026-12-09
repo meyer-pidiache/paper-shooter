@@ -27,6 +27,7 @@ export interface OnlineScreenView {
   isPublic: boolean;
   status: string;
   rejoinCode?: string | null;
+  inviteCode?: string;
 }
 export interface LobbyScreenView {
   rows: readonly { id: string; name: string; team?: Team }[];

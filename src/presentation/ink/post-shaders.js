@@ -145,6 +145,8 @@ void main() {
   col = mix(col, inkColor(s.g), hatch * 0.72 * fade);
   float ew = 0.75 + 0.35 * vnoise(pp * 0.35);
   col = mix(col, inkColor(inkId) * 0.92, clamp(edge * ew, 0.0, 1.0) * fadeE);
+  // Nameplate glyphs and their outlines use fixed contrast in either paper theme.
+  if (!sky && shade < -1.5) col = shade < -2.5 ? vec3(0.96) : vec3(0.0);
 
   // hurt: red scribble vignette; low hp: pulsing
   vec2 vc = (vUv - 0.5) * vec2(uAspect, 1.0);

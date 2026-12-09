@@ -47,7 +47,7 @@ export function onlineHTML(view: OnlineScreenView, list: string) {
       <div class="quick-play"><button type="button" class="big" id="quickBtn" aria-describedby="quickHint">QUICK PLAY</button><p class="hint" id="quickHint">Joins an open public lobby or creates one for you.</p></div>
       ${view.rejoinCode ? `<div class="row"><button type="button" class="alt" id="rejoinBtn">REJOIN ${esc(view.rejoinCode)}</button></div>` : ''}
       <details class="online-flow" name="online-flow" id="createFlow"><summary>CREATE A GAME</summary><div class="row"><div class="radio" role="group" aria-label="Lobby visibility"><label><input type="radio" name="vis" value="public" ${view.isPublic ? 'checked' : ''}> Public · listed and available to Quick Play</label><label><input type="radio" name="vis" value="private" ${view.isPublic ? '' : 'checked'}> Private · anyone with the lobby code</label></div><button type="button" id="createBtn">CREATE LOBBY</button></div></details>
-      <details class="online-flow" name="online-flow" id="joinFlow"><summary>JOIN WITH CODE</summary><p class="hint" id="codeHint">Enter the five-letter code shared by your friend.</p><div class="row"><input type="text" id="codeBox" placeholder="CODE" maxlength="5" autocomplete="off" aria-label="Lobby code" aria-describedby="codeHint"><button type="button" id="joinBtn">JOIN</button></div></details>
+      <details class="online-flow" name="online-flow" id="joinFlow"${view.inviteCode ? ' open' : ''}><summary>JOIN WITH CODE</summary><p class="hint" id="codeHint">Enter the five-letter code shared by your friend.</p><div class="row"><input type="text" id="codeBox" placeholder="CODE" maxlength="5" autocomplete="off" aria-label="Lobby code" aria-describedby="codeHint"${view.inviteCode ? ` value="${esc(view.inviteCode)}"` : ''}><button type="button" id="joinBtn">JOIN</button></div></details>
       <details class="online-flow" name="online-flow" id="browseFlow"><summary>BROWSE PUBLIC GAMES</summary><div class="lobbylist" id="lobbylist"><div class="row"><button type="button" class="alt" id="refreshBtn">REFRESH</button></div><div class="rows" id="lobbyRows" aria-live="polite">${list}</div></div></details>
       <div class="status" id="status" role="status">${esc(view.status || '')}</div>
       <div class="row"><button type="button" class="alt" id="backBtn">BACK</button></div>
@@ -58,13 +58,15 @@ export function lobbyHTML(view: LobbyScreenView) {
   const rows = view.rows;
   const host = view.host;
   const n = rows.length;
+  const code = String(view.code).replace(/-\d+$/, '');
+  const canShare = !view.isPublic && /^[A-Z0-9]{5}$/.test(code);
   const startHint =
     view.mode === 'teams' && n < 2
       ? 'Teams needs at least one player on each team'
       : `anyone can start · ${n < 2 ? 'people can still join once it is running' : n + ' players in'}`;
   return `<h1>LOBBY</h1><h2>${view.mode === 'teams' ? 'teams' : 'free for all'} · first to ${FFA_TARGET} · ${n}/${view.maxPlayers} players</h2>
     <div class="online" id="online">
-      <div class="row"><span>code</span><span class="code">${esc(String(view.code).replace(/-\d+$/, ''))}</span></div>
+      <div class="row"><span>code</span><span class="code${canShare ? ' selectable-code' : ''}">${esc(code)}</span></div>${canShare ? '\n      <div class="row"><button type="button" class="alt" id="copyCodeBtn">Copy code</button><button type="button" class="alt" id="shareInviteBtn">Share invite link</button></div><div class="hint" id="inviteStatus" role="status"></div>' : ''}
       ${view.mapLocked ? `<div class="row">Next map · <b>${mapName(view.mapKey)}</b></div>` : mapHTML(view.mapKey, host)}
       <div class="row">${host ? `<label for="matchMode">Mode</label><select id="matchMode"><option value="ffa" ${view.mode !== 'teams' ? 'selected' : ''}>Free for all</option><option value="teams" ${view.mode === 'teams' ? 'selected' : ''}>Teams</option></select>` : `<span>Mode: ${view.mode === 'teams' ? 'Teams' : 'Free for all'}</span>`}</div>
       <div class="row duration">

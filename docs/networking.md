@@ -17,6 +17,17 @@ does not carry gameplay traffic. A VPS/static host with no API can support solo 
 multiplayer; it cannot guarantee connectivity across every network. Node, Go or Rust do not change
 that routing constraint. See [ADR 0002](adr/0002-networking-and-credentials.md).
 
+## Private lobby invites
+
+In a private lobby, choose **Copy code** to copy just the lobby code or **Share invite link** to
+copy a link. If the browser blocks clipboard access, select and copy the displayed code manually.
+Both actions use the same base code, even after a host change.
+
+The link keeps the game's deployed path and opens **Play Online → Join with Code** with the code
+filled in. The recipient still presses **Join**; if the room is unavailable, the usual join error
+appears. The code is carried in the URL fragment, not sent to the static host. Sharing or opening
+the link does not list the room, bypass the normal join checks, or grant a reserved seat.
+
 ## Public lobby discovery
 
 A search is incomplete when some probes fail or remain unanswered at the deadline. The browser

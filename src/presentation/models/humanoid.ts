@@ -4,7 +4,7 @@ import { bx, blob, noodle, mitten, shoe } from './character-kit.js';
 import { doodleFace } from './character-face.js';
 import { rand } from '../../engine/math.js';
 import { buildHat } from './character-hats.js';
-import { buildBandana } from './character-bandana.js';
+import { buildNeckerchief } from './character-bandana.js';
 import { buildWeaponProp } from './character-weapons.js';
 import type { Triple } from './weapon-contracts.js';
 export function buildHumanoid(
@@ -119,7 +119,7 @@ function buildBody(
   faceG.scale.setScalar(headS);
   headG.add(faceG);
   const fc = doodleFace(faceG, solid, { ez: 0.2 * headS + 0.06, smile: T.weapon === 'blade' });
-  if (bandana) buildBandana(bandana, headG, headS);
+  if (bandana) buildNeckerchief(bandana, torso, bodyW);
   const hatG = new THREE.Group();
   hatG.position.y = 0.26;
   hatG.scale.setScalar(headS);

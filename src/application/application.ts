@@ -15,6 +15,7 @@ import { INK } from '../shared/ink.js';
 import { presentPickup } from '../presentation/pickups.js';
 import { ScreenController } from './screens.js';
 import { BrowserScreens } from '../presentation/screen-bindings.js';
+import { copyLobbyInvite, readInviteCode } from '../platform/private-invite.js';
 import { MapVoteView } from '../presentation/map-vote.js';
 import { createMultiplayer } from './multiplayer.js';
 import { createControls } from './controls.js';
@@ -232,7 +233,7 @@ export function createApplication(options: ApplicationOptions) {
     lobby: runtime.lobby,
     transport: runtime.net,
     records: runtime.progress,
-    view: new BrowserScreens(runtime.hud, settingsPanel),
+    view: new BrowserScreens(runtime.hud, settingsPanel, copyLobbyInvite),
     online: runtime.online,
     selectMap: (map) => runtime.userSettings.selectMap(map),
     actions: {
@@ -420,7 +421,7 @@ export function createApplication(options: ApplicationOptions) {
     runtime.R.dispose?.();
     if (window.__game === debug) delete window.__game;
   }
-  screens.showStart();
+  screens.showStart(readInviteCode(window.location.href));
   if (options.autoStart !== false) loop.start();
   return {
     runtime,

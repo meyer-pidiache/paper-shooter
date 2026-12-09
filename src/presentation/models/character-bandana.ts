@@ -1,27 +1,31 @@
 import * as THREE from 'three';
 import { bx } from './character-kit.js';
 
-/**
- * Colored cloth tied around the forehead. The selected player ink lives here so the
- * character keeps its base ink while the owner's color stays visible.
- */
-export function buildBandana(mat: THREE.Material, headG: THREE.Object3D, headS = 1) {
-  const band = new THREE.Group();
-  band.position.y = 0.19;
-  band.scale.setScalar(headS);
-  headG.add(band);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.032, 6, 18), mat);
-  ring.rotation.x = Math.PI / 2;
-  band.add(ring);
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 5), mat);
-  knot.position.set(0, 0.01, -0.285);
-  band.add(knot);
-  for (const [x, tilt] of [
-    [-0.055, 0.35],
-    [0.055, -0.15],
-  ] as const) {
-    const tail = bx([0.06, 0.22, 0.025], [x, -0.09, -0.32], mat, band);
-    tail.rotation.set(-0.35, 0, tilt);
-  }
-  return band;
+/** A rolled collar with a triangular fold across the chest and a short knot at the back. */
+export function buildNeckerchief(mat: THREE.Material, torso: THREE.Group, bodyW: number) {
+  const cloth = new THREE.Group();
+  cloth.position.y = 0.54;
+  cloth.scale.set(bodyW, 1, bodyW);
+  torso.add(cloth);
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.091, 0.032, 6, 18), mat);
+  collar.rotation.x = Math.PI / 2;
+  collar.scale.y = 1.25;
+  cloth.add(collar);
+
+  const fold = new THREE.Shape();
+  fold.moveTo(-0.115, 0);
+  fold.quadraticCurveTo(0, -0.034, 0.115, 0);
+  fold.quadraticCurveTo(0.12, -0.082, 0.02, -0.205);
+  fold.quadraticCurveTo(-0.094, -0.154, -0.115, 0);
+  const bib = new THREE.Mesh(new THREE.ShapeGeometry(fold), mat);
+  bib.rotation.x = -0.43;
+  bib.position.set(0, -0.018, 0.125);
+  cloth.add(bib);
+
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.044, 6, 5), mat);
+  knot.position.set(0, 0, -0.129);
+  cloth.add(knot);
+  const tail = bx([0.07, 0.125, 0.025], [-0.023, -0.048, -0.158], mat, cloth);
+  tail.rotation.set(0.38, 0, 0.3);
 }

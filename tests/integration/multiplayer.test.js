@@ -33,6 +33,92 @@ function clients() {
   };
 }
 
+function fireTestShot(client) {
+  const raycast = vi.spyOn(client.world, 'raycast').mockReturnValue(null);
+  const muzzle = new Vector3(1, 2, 3);
+  const hit = client.gunServices.impacts.fire(
+    { kind: 'rifle', damage: 24, headMul: 2, falloff: null, tracer: 0.02 },
+    new Vector3(0, 100, 0),
+    new Vector3(0, 0, -1),
+    (out) => out.copy(muzzle),
+  );
+  raycast.mockRestore();
+  expect(hit).toBe(false);
+}
+
+// The multiplayer cases start two full clients with real arena rebuilds.
+describe('shooter ink', { timeout: 10_000 }, () => {
+  it.each([
+    ['teams', { red: INK.RED, blue: INK.BLUE }],
+    ['ffa', { host: INK.GREEN, guest: INK.AMBER }],
+  ])('uses the shooter’s ink in both clients in %s', async (mode, inks) => {
+    const make = clients();
+    const host = make();
+    const guest = make();
+    host.app.runtime.userSettings.setPlayerColor('green');
+    guest.app.runtime.userSettings.setPlayerColor('amber');
+    await host.app.multiplayer.createLobby(false);
+    host.lobby.mode = mode;
+    await guest.app.multiplayer.joinLobby(host.net.code);
+    await flushMessages();
+    host.app.session.hostStart();
+    await flushMessages();
+    if (mode === 'teams') {
+      expect(
+        [host, guest].map((client) => host.lobby.players.get(client.net.id).team).sort(),
+      ).toEqual(['blue', 'red']);
+    }
+
+    const endpoint = new Vector3(0, 100, -300);
+    for (const [shooter, viewer, role] of [
+      [host, guest, 'host'],
+      [guest, host, 'guest'],
+    ]) {
+      const member = viewer.lobby.players.get(shooter.net.id);
+      const expected = inks[mode === 'teams' ? member.team : role];
+      const actor = viewer.remote.get(shooter.net.id);
+      expect(actor.ink).toBe(expected);
+      const remoteTag = actor.tagG.children[0].material.uniforms;
+      const outgoing = vi.spyOn(shooter.effects, 'tracer');
+      const incoming = vi.spyOn(viewer.effects, 'tracer');
+      const wire = vi.spyOn(shooter.net, 'broadcast');
+      const hp = [shooter.player.hp, viewer.player.hp];
+      fireTestShot(shooter);
+      shooter.app.multiplayer.netUpdate(0);
+      await flushMessages();
+
+      expect
+        .soft(outgoing)
+        .toHaveBeenCalledExactlyOnceWith(new Vector3(1, 2, 3), endpoint, expected, 0.02, 0.05);
+      expect(wire).toHaveBeenCalledExactlyOnceWith('shots', { k: 'rifle', e: endpoint.toArray() });
+      expect
+        .soft(incoming)
+        .toHaveBeenCalledExactlyOnceWith(expect.any(Vector3), endpoint, expected, 0.02, 0.06);
+      expect.soft(remoteTag.uHealthInk?.value).toBe(expected);
+      expect([shooter.player.hp, viewer.player.hp]).toEqual(hp);
+      outgoing.mockRestore();
+      incoming.mockRestore();
+      wire.mockRestore();
+    }
+  });
+
+  it('preserves the solo tracer and does not queue a network shot with a non-blue preference', () => {
+    const client = clients()();
+    client.app.runtime.userSettings.setPlayerColor('magenta');
+    client.app.session.begin();
+    const tracer = vi.spyOn(client.effects, 'tracer');
+    fireTestShot(client);
+    expect(tracer).toHaveBeenCalledExactlyOnceWith(
+      new Vector3(1, 2, 3),
+      new Vector3(0, 100, -300),
+      INK.BLUE,
+      0.02,
+      0.05,
+    );
+    expect(client.shotQueue).toEqual([]);
+  });
+});
+
 describe('complete multiplayer sessions through an in-memory signaling boundary', () => {
   it(
     'restores a reload through Quick Play in a full match and replaces the old connection for everyone',

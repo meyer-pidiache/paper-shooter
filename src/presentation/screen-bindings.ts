@@ -1,6 +1,7 @@
 import { isMatchDuration, type MatchDuration, type MatchMode } from '../domain/match.js';
 import { LEVELS } from '../domain/maps.js';
 import type { MapKey } from '../domain/maps.js';
+import { wirePrivateInvite, type CopyInvite } from './private-invite.js';
 
 export interface ScreenEvents {
   begin(): void;
@@ -202,6 +203,7 @@ export class BrowserScreens {
   constructor(
     private readonly hud: ScreenHud,
     private readonly settings: SettingsBinding & { html(): string },
+    private readonly copyInvite?: CopyInvite,
   ) {}
   settingsHTML() {
     return this.settings.html();
@@ -225,6 +227,7 @@ export class BrowserScreens {
         break;
       case 'online':
         bindings.online();
+        if (this.copyInvite) wirePrivateInvite(this.hud.el.panel, this.copyInvite);
         break;
       case 'onlinePause':
         bindings.wireSettings();

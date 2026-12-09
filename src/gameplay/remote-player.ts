@@ -21,7 +21,6 @@ import { INK } from '../shared/ink.js';
 import { CHARACTER_INKS, type CharacterColor } from '../shared/character-color.js';
 import { buildHumanoid } from '../presentation/models/humanoid.js';
 import { buildHeldWeapon } from '../presentation/models/held-weapon.js';
-import { buildHeartStamp, type HeartStamp } from '../presentation/models/character-heart-stamp.js';
 import {
   RemoteAnimation,
   remoteAnimationFrame,
@@ -110,7 +109,6 @@ export class RemotePlayer {
   readonly solid: THREE.ShaderMaterial;
   private readonly sight: THREE.ShaderMaterial;
   private readonly bandana: InkMaterial;
-  private heart: HeartStamp | null = null;
   private readonly releaseMaterials: () => void;
   readonly T: CharacterAppearance & { blockRadius: number } = {
     weapon: 'rifle',
@@ -159,8 +157,9 @@ export class RemotePlayer {
     return this.bandana.inkId;
   }
   setColor(color: CharacterColor) {
-    setInk(this.bandana, CHARACTER_INKS[color]);
-    this.heart?.setInk(CHARACTER_INKS[color]);
+    const ink = CHARACTER_INKS[color];
+    setInk(this.bandana, ink);
+    if (this.root) this.model.nameTag.setHealthInk(ink);
   }
   get parts() {
     return this.model.parts;
@@ -194,18 +193,14 @@ export class RemotePlayer {
       },
       this.bandana,
     );
-    const heart = buildHeartStamp(this.bandana.inkId);
-    heart.setHealth(this.hp, this.maxHp);
-    heart.mesh.position.set(0.085, 0.3, 0.196);
-    model.J.torso.add(heart.mesh);
-    this.heart = heart;
     model.root.visible = false;
     this.services.scene.add(model.root);
     const tagG = new THREE.Group();
     model.root.add(tagG);
     tagG.position.y = 2.25;
-    const nameTag = buildRemoteNameTag();
+    const nameTag = buildRemoteNameTag(this.ink);
     nameTag.setName(this.teamLabel + this.name);
+    nameTag.setHealth(this.hp, this.maxHp);
     tagG.add(nameTag.mesh);
     const animation = { root: model.root, joints: model.J, tag: tagG, face: model.face };
     this.corpse = false;
@@ -228,7 +223,6 @@ export class RemotePlayer {
     this.tagG.visible = false;
     this.ropeView.hide();
     this.death.perform(this.animationRig, this.deathPose, dir, over);
-    this.heart = null;
     this.root = null;
   }
 
@@ -268,7 +262,7 @@ export class RemotePlayer {
     const wasAlive = this.alive;
     this.alive = !!(f & 64);
     this.hp = snap[7];
-    this.heart?.setHealth(this.hp, this.maxHp);
+    if (this.root) this.model.nameTag.setHealth(this.hp, this.maxHp);
     if (snap.length > 10) this.vel.set(snap[8], snap[9], snap[10]);
     else this.vel.set(0, 0, 0);
     this.grappling = !!(f & 128) && snap.length > 13;

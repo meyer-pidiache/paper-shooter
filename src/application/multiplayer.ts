@@ -232,7 +232,15 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     if (br) breakProp(br, null, false);
   });
   net.on('parry', (data) => combatMessages.parry(data));
-  net.on('shots', (data, sender) => combatFeedback.shots(data.k, data.e, sender));
+  net.on('shots', (data, sender) => {
+    const color = actions.colorFor(sender);
+    combatFeedback.shots(
+      data.k,
+      data.e,
+      sender,
+      color === undefined ? undefined : CHARACTER_INKS[color],
+    );
+  });
   net.on('cut', (_data, sender) => {
     if (canReceiveDamage(sender)) combatMessages.cut();
   });

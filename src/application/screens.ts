@@ -119,7 +119,7 @@ export class ScreenController {
       view.settingsHTML(),
     );
   }
-  private onlineHTML() {
+  private onlineHTML(inviteCode?: string) {
     const { profile, lobby } = this.ports;
     return views.onlineHTML(
       {
@@ -127,6 +127,7 @@ export class ScreenController {
         isPublic: lobby.isPublic,
         status: lobby.status,
         rejoinCode: lobby.rejoinCode,
+        inviteCode,
       },
       this.lobbyListHTML(),
     );
@@ -154,15 +155,16 @@ export class ScreenController {
     const { view } = this.ports;
     view.bind(mode, this.events);
   }
-  showStart() {
+  showStart(inviteCode?: string) {
     const { view, game, navigation } = this.ports;
     view.gameplay(false);
     if (game.state === 'lobby') navigation.screen = 'lobby';
+    else if (inviteCode) navigation.screen = 'online';
     const html =
       navigation.screen === 'lobby'
         ? this.lobbyHTML()
         : navigation.screen === 'online'
-          ? this.onlineHTML()
+          ? this.onlineHTML(inviteCode)
           : this.mainHTML();
     view.show(html);
     if (navigation.screen === 'main') view.bind('main', this.events);

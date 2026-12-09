@@ -51,7 +51,7 @@ export class NetworkCombatFeedback {
     hud.tip('your rope got cut', 1.3);
     input.rumble(0.5, 0.3, 80);
   }
-  shots(kind: string, endpoints: readonly number[], sender: string) {
+  shots(kind: string, endpoints: readonly number[], sender: string, ink = INK.BLUE) {
     const { opponents, effects, audio } = this.ports;
     const actor = opponents.get(sender);
     if (!actor || !actor.root || !actor.alive) return;
@@ -64,7 +64,7 @@ export class NetworkCombatFeedback {
     const thickness = TRACER_THICK.get(kind) ?? 0.02;
     for (let i = 0; i + 2 < endpoints.length; i += 3) {
       this.endpoint.set(endpoints[i], endpoints[i + 1], endpoints[i + 2]);
-      effects.tracer(muzzle, this.endpoint, INK.BLUE, thickness, 0.06);
+      effects.tracer(muzzle, this.endpoint, ink, thickness, 0.06);
     }
     actor.flash();
     audio.remoteShot(kind, muzzle);

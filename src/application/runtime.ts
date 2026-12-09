@@ -33,10 +33,10 @@ import { Net } from '../network/peer-transport.js';
 import { HUD } from '../presentation/hud.js';
 import { Sfx } from '../presentation/audio.js';
 import { browserPreferences } from '../platform/preferences.js';
-import { comboScore, FFA_TIME } from '../domain/match.js';
+import { comboScore, FFA_TIME, teamColor } from '../domain/match.js';
 import { knownMap } from '../domain/maps.js';
 import { SceneResources } from '../engine/resources.js';
-import type { CharacterColor } from '../shared/character-color.js';
+import { CHARACTER_INKS, type CharacterColor } from '../shared/character-color.js';
 
 interface RuntimeActions extends CombatActions {
   playerColorChanged(color: CharacterColor): void;
@@ -149,7 +149,8 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
       return true;
     },
     feedback: {
-      tracer: (...args) => effects.tracer(...args),
+      tracer: (from, to, ink, width, life) =>
+        effects.tracer(from, to, online() ? localShotInk() : ink, width, life),
       bulletImpact: (...args) => effects.bulletImpact(...args),
       ricochet: (...args) => audio.ricochet(...args),
       shot: (point) => combat?.onShot(point),
@@ -251,6 +252,10 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     code: '',
     map: null,
   };
+  function localShotInk() {
+    const team = lobby.mode === 'teams' && net.id ? lobby.players.get(net.id)?.team : undefined;
+    return CHARACTER_INKS[team ? teamColor(team) : state.playerColor];
+  }
   const scores = new Map<string, Score>();
   const inMatch = () => ['play', 'dying', 'over'].includes(game.state);
   const shotQueue: number[] = [];
