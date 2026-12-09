@@ -5,6 +5,7 @@ import { isWireMessage } from './protocol.js';
 import { isRejoinSecret } from './rejoin-credentials.js';
 import { isRejoinSignature, isRejoinVerifier, MAX_REJOIN_BINDINGS } from './rejoin-proof.js';
 import type { GameMessage, LobbyRoster, WireVector } from './game-message-types.js';
+import { MAX_MOVABLE_PROP_ANGULAR_VELOCITY } from '../shared/movable-props.js';
 
 type Validator = (value: unknown) => boolean;
 const number: Validator = (value) =>
@@ -194,9 +195,9 @@ function movablePropStates(value: unknown): boolean {
       Math.abs(states[offset + 8]) > 100 ||
       Math.abs(states[offset + 9]) > 100 ||
       Math.abs(states[offset + 10]) > 100 ||
-      Math.abs(states[offset + 11]) > 100 ||
-      Math.abs(states[offset + 12]) > 100 ||
-      Math.abs(states[offset + 13]) > 100 ||
+      Math.abs(states[offset + 11]) > MAX_MOVABLE_PROP_ANGULAR_VELOCITY ||
+      Math.abs(states[offset + 12]) > MAX_MOVABLE_PROP_ANGULAR_VELOCITY ||
+      Math.abs(states[offset + 13]) > MAX_MOVABLE_PROP_ANGULAR_VELOCITY ||
       !Number.isSafeInteger(states[offset + 14]) ||
       states[offset + 14] < 0 ||
       states[offset + 14] > 3

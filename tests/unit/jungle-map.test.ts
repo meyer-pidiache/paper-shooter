@@ -1,7 +1,7 @@
 import { Box3, Scene } from 'three';
 import { expect, it } from 'vitest';
 import { World } from '../../src/engine/physics.js';
-import { buildBamboo } from '../../src/maps/jungle-breakables.js';
+import { buildBamboo, buildCrate } from '../../src/maps/jungle-breakables.js';
 import { buildJungleForest } from '../../src/maps/jungle-forest-builder.js';
 import { populateJungleScatter } from '../../src/maps/jungle-scatter.js';
 import { createBuilder } from '../../src/maps/builder.js';
@@ -13,6 +13,20 @@ it('keeps bamboo geometry within its collider and uses the configured height', (
 
   expect(visibleBounds.max.y).toBeCloseTo(bamboo.box.max.y, 3);
   expect(visibleBounds.max.y).toBeGreaterThan(4.9);
+});
+
+it('matches a rotated breakable crate collider to its visible body', () => {
+  const kit = createBuilder(new Scene(), new World());
+  const yaw = Math.PI / 4;
+  const crate = buildCrate(kit, 0, 0, 0, yaw);
+  const halfExtent = 0.65 * (Math.abs(Math.cos(yaw)) + Math.abs(Math.sin(yaw)));
+
+  expect(crate.box.min.y).toBe(0);
+  expect(crate.box.max.y).toBeCloseTo(1.3);
+  expect(crate.box.min.x).toBeCloseTo(-halfExtent);
+  expect(crate.box.max.x).toBeCloseTo(halfExtent);
+  expect(crate.box.min.z).toBeCloseTo(-halfExtent);
+  expect(crate.box.max.z).toBeCloseTo(halfExtent);
 });
 
 it('builds diagonal canopy deck collision segments along the bridge', () => {

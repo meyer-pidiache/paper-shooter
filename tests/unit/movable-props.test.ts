@@ -1,4 +1,4 @@
-import { Group, Scene, Vector3 } from 'three';
+import { Group, Quaternion, Scene, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { makeBody, World } from '../../src/engine/physics.js';
 import { updateMovableProps } from '../../src/gameplay/movable-props.js';
@@ -7,6 +7,16 @@ import { INK } from '../../src/shared/ink.js';
 import { Hitscan } from '../../src/gameplay/weapons/hitscan.js';
 
 describe('movable map props', () => {
+  function propAtPerimeter() {
+    const world = new World();
+    world.addBox(new Vector3(90, -1, -5), new Vector3(98, 0, 5));
+    world.addBox(new Vector3(96, 0, -5), new Vector3(99, 3, 5));
+    const kit = createBuilder(new Scene(), world);
+    const prop = kit.movable('log', new Group(), 94.4, 0, 0, 3.2, 1, 0.8, 1, 'yaw');
+    kit.finish();
+    return { world, prop };
+  }
+
   it('kicks a prop when a hitscan shot hits its collider', () => {
     const world = new World();
     const kit = createBuilder(new Scene(), world);
@@ -103,6 +113,30 @@ describe('movable map props', () => {
     expect(
       world.query(wheel.box.min, wheel.box.max).filter((box) => box !== wheel.box),
     ).toHaveLength(0);
+  });
+
+  it('rejects airborne rotation that would expand a prop collider into a wall', () => {
+    const { world, prop } = propAtPerimeter();
+    prop.rest = false;
+    prop.angularVelocity.y = 1;
+
+    updateMovableProps(world, [prop], 0.1);
+
+    expect(prop.rotation.angleTo(new Quaternion())).toBeCloseTo(0);
+    expect(prop.box.max.x).toBeCloseTo(96);
+    expect(world.query(prop.box.min, prop.box.max).some((box) => box !== prop.box)).toBe(false);
+  });
+
+  it('rejects resting snap rotations that would expand a prop collider into a wall', () => {
+    const { world, prop } = propAtPerimeter();
+    prop.snapRotation = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 0.1);
+
+    updateMovableProps(world, [prop], 0.1);
+
+    expect(prop.rotation.angleTo(new Quaternion())).toBeCloseTo(0);
+    expect(prop.snapRotation).not.toBeNull();
+    expect(prop.box.max.x).toBeCloseTo(96);
+    expect(world.query(prop.box.min, prop.box.max).some((box) => box !== prop.box)).toBe(false);
   });
 
   it('wakes a resting prop when its supporting collider is removed', () => {

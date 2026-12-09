@@ -4,6 +4,8 @@ import { MovablePropSync } from '../../src/application/movable-prop-sync.js';
 import { World } from '../../src/engine/physics.js';
 import { updateMovableProps } from '../../src/gameplay/movable-props.js';
 import { createBuilder } from '../../src/maps/builder.js';
+import { isGamePayload } from '../../src/network/game-messages.js';
+import { MAX_MOVABLE_PROP_ANGULAR_VELOCITY } from '../../src/shared/movable-props.js';
 
 function fixture(isHost = false) {
   const world = new World();
@@ -48,6 +50,36 @@ it('batches a client impact at 10 Hz and stays silent until another impact', () 
   expect(transport.send).toHaveBeenCalledTimes(2);
   sync.update(0.1);
   expect(transport.send).toHaveBeenCalledTimes(2);
+});
+
+it('keeps large hit-generated angular velocity within the pstate wire contract', () => {
+  const { prop, transport, sync } = fixture();
+  prop.mass = 0.25;
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.8);
+  try {
+    for (let hit = 0; hit < 2; hit++) {
+      prop.hitAt = Number.NEGATIVE_INFINITY;
+      prop.hit(new Vector3(1, 0, 0), 150);
+    }
+
+    expect([prop.angularVelocity.x, prop.angularVelocity.y, prop.angularVelocity.z]).toEqual([
+      MAX_MOVABLE_PROP_ANGULAR_VELOCITY,
+      MAX_MOVABLE_PROP_ANGULAR_VELOCITY,
+      MAX_MOVABLE_PROP_ANGULAR_VELOCITY,
+    ]);
+
+    sync.update(0.1);
+    const [type, message] = vi.mocked(transport.send).mock.calls[0];
+    expect(type).toBe('pstate');
+    expect(isGamePayload(type, message)).toBe(true);
+    expect(message.s.slice(11, 14)).toEqual([
+      MAX_MOVABLE_PROP_ANGULAR_VELOCITY,
+      MAX_MOVABLE_PROP_ANGULAR_VELOCITY,
+      MAX_MOVABLE_PROP_ANGULAR_VELOCITY,
+    ]);
+  } finally {
+    random.mockRestore();
+  }
 });
 
 it('applies guest states on the host and relays only known peers’ prop states', () => {

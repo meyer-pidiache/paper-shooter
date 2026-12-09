@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Collider, MovableProp, World } from '../engine/physics.js';
+import { clampMovableAngularVelocity } from '../shared/movable-props.js';
 
 const EPS = 1e-4;
 const _matrix = new THREE.Matrix4();
@@ -10,6 +11,12 @@ const _euler = new THREE.Euler();
 const _supportMin = new THREE.Vector3();
 const _supportMax = new THREE.Vector3();
 const _supportBoxes: Collider[] = [];
+const _rotationBefore = new THREE.Quaternion();
+const _rotationCollisions: Collider[] = [];
+
+function clampAngularVelocity(prop: MovableProp) {
+  clampMovableAngularVelocity(prop.angularVelocity);
+}
 
 function rotatedExtents(prop: MovableProp, target: THREE.Vector3) {
   const m = _matrix.makeRotationFromQuaternion(prop.rotation).elements;
@@ -41,6 +48,16 @@ function updateCollider(world: World, prop: MovableProp) {
       z: prop.position.z + extent.z,
     },
   );
+}
+
+function retainRotationIfClear(world: World, prop: MovableProp, previous: THREE.Quaternion) {
+  updateCollider(world, prop);
+  const collision = world
+    .query(prop.box.min, prop.box.max, _rotationCollisions)
+    .some((box) => box !== prop.box);
+  if (!collision) return;
+  prop.rotation.copy(previous);
+  updateCollider(world, prop);
 }
 
 export function applyMovablePropState(world: World, prop: MovableProp, state: readonly number[]) {
@@ -101,6 +118,7 @@ function moveAxis(world: World, prop: MovableProp, axis: 'x' | 'y' | 'z', distan
     prop.velocity[axis] *= -0.35;
     prop.angularVelocity.multiplyScalar(0.7);
   }
+  clampAngularVelocity(prop);
   return true;
 }
 
@@ -125,11 +143,13 @@ function snapTarget(prop: MovableProp) {
 
 function updateRestingProp(world: World, prop: MovableProp, dt: number) {
   if (!prop.snapRotation) return;
+  _rotationBefore.copy(prop.rotation);
   prop.rotation.slerp(prop.snapRotation, 1 - Math.exp(-14 * dt));
   if (prop.rotation.angleTo(prop.snapRotation) < 0.01) {
     prop.rotation.copy(prop.snapRotation);
     prop.snapRotation = null;
   }
+  retainRotationIfClear(world, prop, _rotationBefore);
   syncMesh(prop);
   updateCollider(world, prop);
 }
@@ -219,7 +239,9 @@ export function updateMovableProps(world: World, props: readonly MovableProp[], 
       prop.velocity.x *= drag;
       prop.velocity.z *= drag;
     }
+    _rotationBefore.copy(prop.rotation);
     integrateRotation(prop, dt);
+    retainRotationIfClear(world, prop, _rotationBefore);
     syncMesh(prop);
     updateCollider(world, prop);
 

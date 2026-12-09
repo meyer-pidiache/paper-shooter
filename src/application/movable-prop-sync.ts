@@ -1,6 +1,7 @@
 import type { MovableProp, World } from '../engine/physics.js';
 import { applyMovablePropState } from '../gameplay/movable-props.js';
 import type { GamePayloads } from '../network/game-message-types.js';
+import { clampMovableAngularVelocityComponent } from '../shared/movable-props.js';
 
 const STATE_SIZE = 15;
 const SEND_INTERVAL_MS = 100;
@@ -38,9 +39,9 @@ function pack(prop: MovableProp) {
     rounded(prop.velocity.x, 100),
     rounded(prop.velocity.y, 100),
     rounded(prop.velocity.z, 100),
-    rounded(prop.angularVelocity.x, 100),
-    rounded(prop.angularVelocity.y, 100),
-    rounded(prop.angularVelocity.z, 100),
+    rounded(clampMovableAngularVelocityComponent(prop.angularVelocity.x), 100),
+    rounded(clampMovableAngularVelocityComponent(prop.angularVelocity.y), 100),
+    rounded(clampMovableAngularVelocityComponent(prop.angularVelocity.z), 100),
     flags,
   ];
 }

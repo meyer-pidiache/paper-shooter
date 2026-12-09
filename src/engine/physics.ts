@@ -1,11 +1,16 @@
 // Axis-aligned box world: static colliders, spatial hash, swept body movement with step-up, raycasts.
 import * as THREE from 'three';
+import { clampMovableAngularVelocity } from '../shared/movable-props.js';
 
 const EPS = 1e-4;
 const AX = ['x', 'y', 'z'] as const;
 const _min = new THREE.Vector3(),
   _max = new THREE.Vector3(),
   _out: Collider[] = [];
+
+function clampAngularVelocity(prop: MovableProp) {
+  clampMovableAngularVelocity(prop.angularVelocity);
+}
 
 export interface ColliderData {
   noNav?: boolean;
@@ -53,6 +58,7 @@ export function pushMovableProp(prop: MovableProp, axis: 'x' | 'z', impact: numb
   prop.revision++;
   prop.velocity[axis] += (impact * 0.35) / prop.mass;
   prop.angularVelocity[axis === 'x' ? 'z' : 'x'] += impact * 0.04;
+  clampAngularVelocity(prop);
   prop.onGround = false;
   prop.rest = false;
   prop.snapRotation = null;
@@ -76,6 +82,7 @@ export function hitMovableProp(prop: MovableProp, direction: THREE.Vector3Like, 
       prop.angularVelocity.y + (Math.random() * 2 - 1) * spin,
       prop.angularVelocity.z + (Math.random() * 2 - 1) * spin,
     );
+  clampAngularVelocity(prop);
   prop.position.y += 0.03;
   prop.onGround = false;
   prop.rest = false;

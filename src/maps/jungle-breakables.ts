@@ -82,19 +82,21 @@ export function buildUrn(kit: MapKit, [x, y, z]: Position, tall = false, yaw = 0
 }
 
 export function buildCrate(kit: MapKit, x: number, y: number, z: number, yaw = 0) {
+  const size = 1.3;
+  const halfExtent = (size / 2) * (Math.abs(Math.cos(yaw)) + Math.abs(Math.sin(yaw)));
   return addBreakable(kit, {
     kind: 'crateB',
     x,
     y,
     z,
-    w: 1.1,
-    h: 1.1,
-    d: 1.1,
+    w: halfExtent * 2,
+    h: size,
+    d: halfExtent * 2,
     hp: 30,
     ink: INK.BLUE,
     build: (group) => {
       group.rotation.y = yaw;
-      group.add(part(new THREE.BoxGeometry(1.3, 1.3, 1.3).translate(0, 0.65, 0), INK.BLUE));
+      group.add(part(new THREE.BoxGeometry(size, size, size).translate(0, size / 2, 0), INK.BLUE));
       for (const [xRotation, yRotation, ink] of [
         [0, 0, INK.BLUE],
         [0, Math.PI, INK.BLUE],
