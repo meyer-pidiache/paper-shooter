@@ -67,6 +67,12 @@ export class Equipment<W extends EquippableWeapon = EquippableWeapon> {
   clearSights() {
     this.feedback.sights(false, false);
   }
+  updateSights() {
+    this.feedback.sights(
+      this.current.isGun && this.current.aimAmt > 0.55,
+      !!this.current.scope && this.current.aimAmt > 0.62,
+    );
+  }
   frame(input: EquipmentInput, pose: WeaponPose): WeaponFrame {
     return {
       fire: input.down('fire'),
@@ -99,10 +105,7 @@ export class Equipment<W extends EquippableWeapon = EquippableWeapon> {
     this.updateMeleeReturn(dt, frame);
     this.firing = frame.fire && this.current.isGun;
     this.current.animate(dt, frame);
-    this.feedback.sights(
-      this.current.isGun && this.current.aimAmt > 0.55,
-      !!this.current.scope && this.current.aimAmt > 0.62,
-    );
+    this.updateSights();
   }
   private selectFromInput(input: EquipmentInput) {
     for (let i = 0; i < Math.min(4, this.weapons.length); i++)

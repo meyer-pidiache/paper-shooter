@@ -112,6 +112,7 @@ const KEY_LIMIT = 4;
 // A migrated Katana binding can contain both legacy slots' full key lists.
 const KATANA_KEY_LIMIT = 2 * KEY_LIMIT;
 const MOUSE_LIMIT = 5;
+const LEGACY_EMOTE_KEYS = ['KeyH'];
 
 function bindingLists(raw: unknown, keyLimit = KEY_LIMIT) {
   const entry =
@@ -136,9 +137,11 @@ export function normalizeKeyBindings(value: unknown): KeyBindings {
   const occupiedMouse = new Set<number>();
   for (const action of KEY_BINDING_ACTIONS) {
     if (action === 'emote' && source[action] === undefined) {
-      const defaultKeys = DEFAULT_KEY_BINDINGS.emote.keys.filter((code) => !occupiedKeys.has(code));
-      result.emote = { keys: defaultKeys, mouse: [] };
-      for (const code of defaultKeys) occupiedKeys.add(code);
+      const fallback = [...DEFAULT_KEY_BINDINGS.emote.keys, ...LEGACY_EMOTE_KEYS].find(
+        (code) => !occupiedKeys.has(code),
+      );
+      result.emote = { keys: fallback ? [fallback] : [], mouse: [] };
+      if (fallback) occupiedKeys.add(fallback);
       continue;
     }
     const { keys, mouse } = bindingLists(

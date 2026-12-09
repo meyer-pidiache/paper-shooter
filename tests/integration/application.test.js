@@ -63,6 +63,7 @@ describe('composed application without the GPU transport', () => {
 
     player.startEmote('wave');
     expect(player.weapon.blocking).toBe(false);
+    expect(player.locomotion.aiming).toBe(false);
     player.emoteT = 0.5;
     player.startEmote('wave');
     expect(player.emoteT).toBe(0.5);
@@ -75,6 +76,25 @@ describe('composed application without the GPU transport', () => {
     player.update(0.01);
     expect(player.grenadeSystem.charge).toBe(0);
     expect(player.grenades).toBe(grenades);
+  });
+
+  it('suppresses new weapon actions while animating the emote wheel', () => {
+    fixture = applicationFixture();
+    const { app, player, input, frame } = fixture;
+    app.session.begin();
+    const animate = vi.spyOn(player.weapon, 'animate');
+    input.keys.fire = true;
+    input.keys.reload = true;
+    input.keys.melee = true;
+    player.setEmoteWheelOpen(true);
+    frame();
+    const weaponFrame = animate.mock.calls.at(-1)[1];
+    expect(weaponFrame).toMatchObject({
+      fire: false,
+      firePressed: false,
+      reloadPressed: false,
+      meleePressed: false,
+    });
   });
 
   it('retains Mexico, collects pickups and rebuilds broken props on reset', () => {

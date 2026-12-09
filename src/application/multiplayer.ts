@@ -75,6 +75,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   const leaveOnline = (reason = '') => {
     roster.clearRejoins();
     connection.leaveOnline(reason);
+    player.setColor(ports.local.playerColor);
   };
   const migrateHost = () => connection.migrateHost();
   const combatFeedback = new NetworkCombatFeedback({

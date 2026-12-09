@@ -228,6 +228,14 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
   player.setColor(state.playerColor);
   const remoteServices = { scene: R.scene, resources, effects, localEye: () => player.eye };
   const net: ApplicationTransport = options.net ?? new Net();
+  const lobby: LobbyState = {
+    players: new Map(),
+    hostId: null,
+    isPublic: true,
+    status: '',
+    code: '',
+    map: null,
+  };
   const userSettings = new UserSettings({
     state,
     preferences,
@@ -237,7 +245,8 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     transport: net,
     onBindingsChanged: () => hud.updateScoreboardHint?.(),
     onColorChanged: (color) => {
-      player.setColor(color);
+      const team = net.id ? lobby.players.get(net.id)?.team : undefined;
+      player.setColor(lobby.mode === 'teams' && team ? teamColor(team) : color);
       actions.playerColorChanged(color);
     },
     setAppearance: (appearance) => {
@@ -250,14 +259,6 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     },
   });
   userSettings.applyInitial();
-  const lobby: LobbyState = {
-    players: new Map(),
-    hostId: null,
-    isPublic: true,
-    status: '',
-    code: '',
-    map: null,
-  };
   function localPlayerInk() {
     const team =
       online() && lobby.mode === 'teams' && net.id ? lobby.players.get(net.id)?.team : undefined;

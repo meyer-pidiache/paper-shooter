@@ -69,6 +69,35 @@ describe('emotes', () => {
     expect(bindings.emote.keys).toEqual(['KeyE']);
   });
 
+  it('migrates a pre-emote save to an available legacy emote key', () => {
+    const bindings = normalizeKeyBindings({
+      forward: { keys: ['KeyW'], mouse: [] },
+      back: { keys: ['KeyS'], mouse: [] },
+      left: { keys: ['KeyA'], mouse: [] },
+      right: { keys: ['KeyD'], mouse: [] },
+      jump: { keys: ['Space'], mouse: [] },
+      sprint: { keys: ['ShiftLeft'], mouse: [] },
+      crouch: { keys: ['ControlLeft'], mouse: [] },
+      dash: { keys: ['KeyX'], mouse: [] },
+      fire: { keys: [], mouse: [0] },
+      aim: { keys: [], mouse: [2] },
+      grapple: { keys: ['KeyQ', 'KeyE'], mouse: [1, 3] },
+      melee: { keys: ['KeyF'], mouse: [4] },
+      reload: { keys: ['KeyR'], mouse: [] },
+      grenade: { keys: ['KeyG'], mouse: [] },
+      slot1: { keys: ['Digit1'], mouse: [] },
+      slot2: { keys: ['Digit2'], mouse: [] },
+      slot3: { keys: ['Digit3'], mouse: [] },
+      slot4: { keys: ['Digit4'], mouse: [] },
+      pause: { keys: ['Escape'], mouse: [] },
+      confirm: { keys: ['Enter'], mouse: [] },
+      score: { keys: ['Tab'], mouse: [] },
+      music: { keys: ['KeyM'], mouse: [] },
+    });
+    expect(bindings.grapple.keys).toEqual(['KeyQ', 'KeyE']);
+    expect(bindings.emote.keys).toEqual(['KeyH']);
+  });
+
   it('round-trips every emote through player snapshot flags and wire validation', () => {
     for (const emote of EMOTES) {
       expect(emoteById(emote.id)).toBe(emote);

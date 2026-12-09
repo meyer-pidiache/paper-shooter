@@ -200,6 +200,7 @@ export class Player {
     this.detachGrapple(false);
     if ('cancelGuard' in this.weapon) this.weapon.cancelGuard?.();
     this.equipment.clearSights();
+    this.locomotion.aiming = false;
     this.emote = id;
     this.emoteT = 0;
     this.emoteFacingYaw = this.yaw;
@@ -487,7 +488,12 @@ export class Player {
       return;
     }
     if (!this.emoteWheelOpen) this._updateWeaponInput(dt, motion.sprinting, motion.aiming, speed);
-    else this.weapon.animate(dt, this._weaponState(motion.sprinting, false, speed));
+    else {
+      const frame = this._weaponState(motion.sprinting, false, speed);
+      frame.fire = frame.firePressed = frame.reloadPressed = frame.meleePressed = false;
+      this.weapon.animate(dt, frame);
+      this.equipment.updateSights();
+    }
   }
 
   private _updateEmote(dt: number) {

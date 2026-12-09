@@ -74,6 +74,11 @@ describe('shooter ink', { timeout: 10_000 }, () => {
       expect(localInk).toHaveBeenCalledWith(
         host.lobby.players.get(host.net.id).team === 'red' ? 'red' : 'blue',
       );
+      host.app.runtime.userSettings.setPlayerColor('amber');
+      expect(localInk).toHaveBeenLastCalledWith(
+        host.lobby.players.get(host.net.id).team === 'red' ? 'red' : 'blue',
+      );
+      host.app.runtime.userSettings.setPlayerColor('green');
       localInk.mockRestore();
     }
 
@@ -119,6 +124,13 @@ describe('shooter ink', { timeout: 10_000 }, () => {
       outgoing.mockRestore();
       incoming.mockRestore();
       wire.mockRestore();
+    }
+
+    if (mode === 'teams') {
+      const localInk = vi.spyOn(host.player, 'setColor');
+      host.app.multiplayer.leaveOnline();
+      expect(localInk).toHaveBeenCalledWith('green');
+      localInk.mockRestore();
     }
   });
 
