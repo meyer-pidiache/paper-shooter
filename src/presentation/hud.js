@@ -1,6 +1,7 @@
 import { escapeHtml } from './html.js';
 import { KB_KEYS, PAD_KEYS } from './input-guide.js';
 import { EMOTES } from '../domain/emotes.js';
+import { MinimapView } from './minimap.js';
 export { KB_KEYS, PAD_KEYS, CONTROLS_HTML } from './input-guide.js';
 // DOM heads-up display drawn in "pen" style (multiplied over the paper canvas).
 export class HUD {
@@ -16,7 +17,7 @@ export class HUD {
       <div class="grapple-ret" id="gret"></div><div class="gstam" id="gstam" hidden><i id="gstamfill"></i></div>
       <div class="hitmarker" id="hitmarker"><i></i><i></i></div>
       <div class="dmg-ind" id="dmg"></div>
-      <div class="hud-tl"><div class="score">SCORE <b id="score">0</b></div><div class="nerd-stats" id="nerdStats" hidden aria-live="off"></div><div class="combo" id="combo"></div></div>
+      <div class="hud-tl"><div class="score">SCORE <b id="score">0</b></div><div class="nerd-stats" id="nerdStats" hidden aria-live="off"></div><div class="combo" id="combo"></div><div class="minimap" id="minimap" hidden aria-label="Minimap"><canvas id="minimapCanvas"></canvas></div></div>
       <div class="hud-tr"><div class="wave">WAVE <b id="wave">1</b></div><div class="modifier" id="modifier"></div><div class="left"><b id="left">0</b> enemies left</div><div class="timer" id="timer"></div><div class="pvpscore" id="pvpscore" hidden></div></div><div class="board" id="board" hidden></div>
       <div class="bossbar" id="bossbar"><div class="bossname" id="bossname"></div><div class="bar big"><div class="fill red" id="bossfill"></div></div></div>
       <div class="hud-bl">
@@ -89,6 +90,8 @@ export class HUD {
       gstam: q('gstam'),
       gstamfill: q('gstamfill'),
       nerdStats: q('nerdStats'),
+      minimap: q('minimap'),
+      minimapCanvas: q('minimapCanvas'),
       emotewheel: q('emotewheel'),
       ewtitle: q('ewtitle'),
       ewhint: q('ewhint'),
@@ -113,6 +116,7 @@ export class HUD {
     this.onScreenChange = null;
     this._tipT = 0;
     this._nerdStatsText = '';
+    this.minimap = new MinimapView(this.el.minimap, this.el.minimapCanvas);
     this.el.screen.addEventListener('click', () => {
       if (this.onScreenClick) this.onScreenClick();
     });
@@ -428,6 +432,21 @@ export class HUD {
   }
   setNerdStatsVisible(visible) {
     this.el.nerdStats.hidden = !visible;
+  }
+  setMinimapVisible(visible) {
+    this.minimap.setVisible(visible);
+  }
+  setMinimapStyle(style) {
+    this.minimap.setStyle(style);
+  }
+  setMinimapLayout(layout) {
+    this.minimap.setLayout(layout);
+  }
+  setMinimapPose(pose) {
+    this.minimap.update(pose);
+  }
+  refreshMinimapTheme() {
+    this.minimap.refreshTheme();
   }
   setNerdStats(fps, ping, label) {
     const fpsText = fps == null ? '--' : Math.round(fps).toString();

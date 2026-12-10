@@ -238,6 +238,12 @@ export function createApplication(options: ApplicationOptions) {
       get nerdStats() {
         return runtime.state.nerdStats;
       },
+      get minimap() {
+        return runtime.state.minimap;
+      },
+      get minimapStyle() {
+        return runtime.state.minimapStyle;
+      },
     },
     runtime.userSettings,
   );
@@ -385,6 +391,33 @@ export function createApplication(options: ApplicationOptions) {
       },
       audioReady: () => !!audio.ctx,
       remoteCount: () => runtime.remote.size,
+      minimapBlips: () => {
+        if (!runtime.state.minimap) return [];
+        if (runtime.online()) {
+          const localTeam =
+            runtime.lobby.mode === 'teams' && runtime.net.id
+              ? runtime.lobby.players.get(runtime.net.id)?.team
+              : undefined;
+          const blips: { x: number; z: number; kind: 'enemy' | 'boss' | 'ally' }[] = [];
+          for (const remote of runtime.remote.values()) {
+            if (!remote.alive || remote.body.pos.y < -20) continue;
+            const remoteTeam = runtime.lobby.players.get(remote.id)?.team;
+            const kind = localTeam && remoteTeam === localTeam ? 'ally' : 'enemy';
+            blips.push({ x: remote.body.pos.x, z: remote.body.pos.z, kind });
+          }
+          return blips;
+        }
+        const blips: { x: number; z: number; kind: 'enemy' | 'boss' | 'ally' }[] = [];
+        for (const enemy of runtime.enemies.enemies) {
+          if (!enemy.alive) continue;
+          blips.push({
+            x: enemy.body.pos.x,
+            z: enemy.body.pos.z,
+            kind: enemy.T.boss ? 'boss' : 'enemy',
+          });
+        }
+        return blips;
+      },
       clearBoss: () => {
         runtime.game.boss = null;
       },

@@ -1,5 +1,6 @@
 import type { SavedPreferences, PreferencePort } from '../platform/preferences.js';
 import type { MapKey } from '../domain/maps.js';
+import { normalizeMinimapStyle, type MinimapStyle } from '../domain/minimap.js';
 import type { BindingDevice, KeyBindingAction, KeyBindings } from '../shared/key-bindings.js';
 import { characterColor, type CharacterColor } from '../shared/character-color.js';
 
@@ -12,6 +13,8 @@ export type UserSettingsState = Pick<
   | 'mapKey'
   | 'appearance'
   | 'nerdStats'
+  | 'minimap'
+  | 'minimapStyle'
   | 'keyBindings'
 >;
 export interface UserSettingsPorts {
@@ -39,6 +42,8 @@ export interface UserSettingsPorts {
   transport: { hostName: string; setNerdStatsEnabled?(enabled: boolean): void };
   setAppearance?(appearance: 'light' | 'dark'): void;
   setNerdStatsVisible?(visible: boolean): void;
+  setMinimapVisible?(visible: boolean): void;
+  setMinimapStyle?(style: MinimapStyle): void;
   onBindingsChanged?(): void;
   onColorChanged?(color: CharacterColor): void;
 }
@@ -51,6 +56,8 @@ export class UserSettings {
     setAppearance?.(state.appearance);
     transport.setNerdStatsEnabled?.(state.nerdStats);
     this.ports.setNerdStatsVisible?.(state.nerdStats);
+    this.ports.setMinimapStyle?.(state.minimapStyle);
+    this.ports.setMinimapVisible?.(state.minimap);
     this.applyLook();
   }
   applyLook() {
@@ -89,6 +96,18 @@ export class UserSettings {
     preferences.write('nerdStats', state.nerdStats ? '1' : '0');
     transport.setNerdStatsEnabled?.(state.nerdStats);
     setNerdStatsVisible?.(state.nerdStats);
+  }
+  setMinimap(value: boolean) {
+    const { state, preferences, setMinimapVisible } = this.ports;
+    state.minimap = !!value;
+    preferences.write('minimap', state.minimap ? '1' : '0');
+    setMinimapVisible?.(state.minimap);
+  }
+  setMinimapStyle(value: MinimapStyle) {
+    const { state, preferences, setMinimapStyle } = this.ports;
+    state.minimapStyle = normalizeMinimapStyle(value);
+    preferences.write('minimapStyle', state.minimapStyle);
+    setMinimapStyle?.(state.minimapStyle);
   }
   getKeyBindings() {
     return this.ports.input.getKeyBindings?.() ?? this.ports.state.keyBindings;

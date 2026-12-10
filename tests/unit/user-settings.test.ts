@@ -11,6 +11,8 @@ it('keeps settings usable when optional browser input adapters are unavailable',
     mapKey: 'district' as const,
     appearance: 'light' as const,
     nerdStats: false,
+    minimap: true,
+    minimapStyle: 'map' as const,
     keyBindings: cloneKeyBindings(),
   };
   const write = vi.fn();
@@ -33,4 +35,11 @@ it('keeps settings usable when optional browser input adapters are unavailable',
   expect(write).toHaveBeenCalledWith('sens', 100);
   expect(write).toHaveBeenCalledWith('invert', '0');
   expect(write).not.toHaveBeenCalledWith('keyBindings', expect.any(String));
+
+  settings.setMinimap(false);
+  settings.setMinimapStyle('radar');
+  expect(state.minimap).toBe(false);
+  expect(state.minimapStyle).toBe('radar');
+  expect(write).toHaveBeenCalledWith('minimap', '0');
+  expect(write).toHaveBeenCalledWith('minimapStyle', 'radar');
 });

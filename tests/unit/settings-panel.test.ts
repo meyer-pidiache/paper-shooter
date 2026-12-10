@@ -12,6 +12,8 @@ const commands = () => ({
   setPlayerColor: vi.fn(),
   setAppearance: vi.fn(),
   setNerdStats: vi.fn(),
+  setMinimap: vi.fn(),
+  setMinimapStyle: vi.fn(),
   getKeyBindings: () => cloneKeyBindings(),
   keyLabel: (action: string) => action,
   setBinding: vi.fn<
@@ -27,6 +29,8 @@ const view = () => ({
   appearance: 'light' as const,
   playerColor: 'original' as const,
   nerdStats: false,
+  minimap: true,
+  minimapStyle: 'map' as const,
   keyBindings: cloneKeyBindings(),
 });
 afterEach(() => document.body.replaceChildren());
@@ -83,8 +87,20 @@ it('routes settings changes and binding clear/reset actions to commands', () => 
   stats.dispatchEvent(new Event('change', { bubbles: true }));
   stats.checked = false;
   stats.dispatchEvent(new Event('change', { bubbles: true }));
+  const minimap = panel.querySelector<HTMLInputElement>('#setMinimap')!;
+  const minimapStyle = panel.querySelector<HTMLSelectElement>('#setMinimapStyle')!;
+  minimap.checked = false;
+  minimap.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(minimapStyle.disabled).toBe(true);
+  minimap.checked = true;
+  minimap.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(minimapStyle.disabled).toBe(false);
+  changed('#setMinimapStyle', 'radar');
+  changed('#setMinimapStyle', 'map');
   expect(actions.setAppearance.mock.calls).toEqual([['dark'], ['light']]);
   expect(actions.setNerdStats.mock.calls).toEqual([[true], [false]]);
+  expect(actions.setMinimap.mock.calls).toEqual([[false], [true]]);
+  expect(actions.setMinimapStyle.mock.calls).toEqual([['radar'], ['map']]);
 
   panel
     .querySelector<HTMLButtonElement>('[data-action="jump"][data-device="key"][data-clear]')!

@@ -1,5 +1,6 @@
 import { knownMap } from '../domain/maps';
 import type { MapKey } from '../domain/maps';
+import { normalizeMinimapStyle, type MinimapStyle } from '../domain/minimap';
 import { cloneKeyBindings, normalizeKeyBindings } from '../shared/key-bindings.js';
 import type { KeyBindings } from '../shared/key-bindings.js';
 import { characterColor, type CharacterColor } from '../shared/character-color.js';
@@ -13,6 +14,8 @@ export interface SavedPreferences {
   playerColor: CharacterColor;
   appearance: 'light' | 'dark';
   nerdStats: boolean;
+  minimap: boolean;
+  minimapStyle: MinimapStyle;
   keyBindings: KeyBindings;
   settings: { sens: number; invert: boolean };
 }
@@ -73,6 +76,8 @@ export class Preferences implements PreferencePort {
       playerColor: characterColor(this.read('playerColor')),
       appearance: this.read('appearance') === 'dark' ? 'dark' : 'light',
       nerdStats: this.read('nerdStats') === '1',
+      minimap: this.read('minimap') !== '0',
+      minimapStyle: normalizeMinimapStyle(this.read('minimapStyle')),
       keyBindings,
       settings: {
         sens: boundedNumber(this.read('sens'), 100, 25, 250),

@@ -2,6 +2,7 @@ import { bindingLabel, KEY_BINDING_ACTIONS, KEY_BINDING_LABELS } from '../shared
 import type { BindingDevice, KeyBindingAction, KeyBindings } from '../shared/key-bindings.js';
 import { controlsHTML } from './input-guide.js';
 import type { CharacterColor } from '../shared/character-color.js';
+import { normalizeMinimapStyle, type MinimapStyle } from '../domain/minimap.js';
 import { characterInkPickerHTML, wireCharacterInkPicker } from './character-ink-picker.js';
 
 interface SettingsView {
@@ -11,6 +12,8 @@ interface SettingsView {
   readonly playerColor: CharacterColor;
   readonly characterInkLocked?: boolean;
   readonly nerdStats: boolean;
+  readonly minimap: boolean;
+  readonly minimapStyle: MinimapStyle;
 }
 interface SettingsCommands {
   setSensitivity(value: number): void;
@@ -20,6 +23,8 @@ interface SettingsCommands {
   setAppearance(value: 'light' | 'dark'): void;
   setPlayerColor(color: CharacterColor): void;
   setNerdStats(value: boolean): void;
+  setMinimap(value: boolean): void;
+  setMinimapStyle(style: MinimapStyle): void;
   getKeyBindings(): KeyBindings;
   keyLabel(action: string): string;
   setBinding(
@@ -77,6 +82,8 @@ export class SettingsPanel {
           <label class="settings-row">Appearance <select id="setAppearance"><option value="light" ${this.view.appearance === 'light' ? 'selected' : ''}>Light</option><option value="dark" ${this.view.appearance === 'dark' ? 'selected' : ''}>Dark</option></select></label>
           ${characterInkPickerHTML(this.view.playerColor, this.view.characterInkLocked)}
           <label class="settings-row"><span>Nerd stats <small>FPS and multiplayer ping</small></span><input type="checkbox" id="setNerdStats" ${this.view.nerdStats ? 'checked' : ''}></label>
+          <label class="settings-row"><span>Minimap <small>Map layout and facing direction</small></span><input type="checkbox" id="setMinimap" ${this.view.minimap ? 'checked' : ''}></label>
+          <label class="settings-row">Minimap style <select id="setMinimapStyle" ${this.view.minimap ? '' : 'disabled'}><option value="map" ${this.view.minimapStyle === 'map' ? 'selected' : ''}>Map (square)</option><option value="radar" ${this.view.minimapStyle === 'radar' ? 'selected' : ''}>Radar (circular)</option></select></label>
           </div>
           <div id="settingsBindings" hidden>
           <p class="settings-help">Changing a key or mouse button replaces that action's bindings for the device. Reset restores the default aliases. Escape cancels capture; browser shortcuts are reserved.</p>
@@ -113,6 +120,15 @@ export class SettingsPanel {
     wireCharacterInkPicker(box, (color) => this.commands.setPlayerColor(color));
     const nerdStats = box.querySelector<HTMLInputElement>('#setNerdStats');
     nerdStats?.addEventListener('change', () => this.commands.setNerdStats(nerdStats.checked));
+    const minimap = box.querySelector<HTMLInputElement>('#setMinimap');
+    const minimapStyle = box.querySelector<HTMLSelectElement>('#setMinimapStyle');
+    minimap?.addEventListener('change', () => {
+      if (minimapStyle) minimapStyle.disabled = !minimap.checked;
+      this.commands.setMinimap(minimap.checked);
+    });
+    minimapStyle?.addEventListener('change', () =>
+      this.commands.setMinimapStyle(normalizeMinimapStyle(minimapStyle.value)),
+    );
     box.querySelector('#controlBindings')?.addEventListener('click', (event) => {
       const target =
         event.target instanceof Element

@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three';
 import { KATANA_CHARGE_KILLS } from '../domain/focus.js';
+import type { MinimapBlip, MinimapPose } from '../domain/minimap.js';
 import { clamp } from '../engine/math.js';
 interface WeaponDisplay {
   readonly kind: string;
@@ -33,6 +34,7 @@ export interface FrameDisplayPorts {
   };
   player: {
     readonly eye: Vector3;
+    readonly forward?: Vector3;
     readonly right: Vector3;
     readonly weapon: PresentedWeapon;
     readonly weapons: readonly PresentedWeapon[];
@@ -59,6 +61,7 @@ export interface FrameDisplayPorts {
     update(dt: number): void;
     setFocusMeter(visible: boolean, fraction: number, active: boolean, label: string): void;
     setBoss(name: string | null, fraction: number | null): void;
+    setMinimapPose?(pose: MinimapPose): void;
   };
   audio: { setListener(eye: Vector3, right: Vector3): void; setIntensity(value: number): void };
   renderer: {
@@ -71,6 +74,7 @@ export interface FrameDisplayPorts {
   online(): boolean;
   enemiesAlive(): number;
   remoteCount(): number;
+  minimapBlips?(): readonly MinimapBlip[];
   clearBoss(): void;
 }
 /** Projects current gameplay state into HUD/audio/renderer without owning simulation or scheduling. */
@@ -114,6 +118,15 @@ export class FramePresentation {
       playing && player.alive && online(),
     );
     hud.setSpread(weapon.spreadPx);
+    if (player.forward) {
+      hud.setMinimapPose?.({
+        x: player.eye.x,
+        z: player.eye.z,
+        forwardX: player.forward.x,
+        forwardZ: player.forward.z,
+        blips: this.ports.minimapBlips?.(),
+      });
+    }
     hud.update(dt);
     if (online()) hud.setFocusMeter(playing, player.grapStam, false, 'GRAPPLE');
     else

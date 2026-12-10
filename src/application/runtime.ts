@@ -35,6 +35,7 @@ import { Sfx } from '../presentation/audio.js';
 import { browserPreferences } from '../platform/preferences.js';
 import { comboScore, FFA_TIME, teamColor } from '../domain/match.js';
 import { knownMap } from '../domain/maps.js';
+import { extractMinimapLayout } from '../domain/minimap.js';
 import { SceneResources } from '../engine/resources.js';
 import { CHARACTER_INKS, type CharacterColor } from '../shared/character-color.js';
 
@@ -73,6 +74,7 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
   const input: ApplicationInput = options.input ?? new Input(canvas);
   const hud: ApplicationHud =
     options.hud ?? new HUD(options.hudRoot, (action: string) => input.keyLabel?.(action) ?? action);
+  hud.setMinimapLayout?.(extractMinimapLayout(world.boxes, state.level.bounds));
   const effects = new Effects(R.scene, world, resources);
   let combat: Combat | null = null;
   const game: GameState = {
@@ -252,10 +254,17 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     setAppearance: (appearance) => {
       if (typeof document !== 'undefined') document.documentElement.dataset.theme = appearance;
       R.setDarkMode?.(appearance === 'dark');
+      hud.refreshMinimapTheme?.();
     },
     setNerdStatsVisible: (visible) => {
       hud.setNerdStatsVisible?.(visible);
       hud.setNerdStats?.(null, null, 'N/A');
+    },
+    setMinimapVisible: (visible) => {
+      hud.setMinimapVisible?.(visible);
+    },
+    setMinimapStyle: (style) => {
+      hud.setMinimapStyle?.(style);
     },
   });
   userSettings.applyInitial();
@@ -315,6 +324,7 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     R.setMapStyle?.(state.level.style);
     for (const mesh of state.level.meshes) resources.track(mesh);
     state.nav = new NavGrid(world, state.level.bounds, 1).build();
+    hud.setMinimapLayout?.(extractMinimapLayout(world.boxes, state.level.bounds));
     audio.setTune(key);
   }
   const setArena = (arena: boolean) =>

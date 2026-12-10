@@ -1969,3 +1969,43 @@ html[data-theme='dark'] .ink-option span {
   box-shadow: 0 0 0 1.5px var(--ink);
   pointer-events: none;
 }
+
+/* Minimap (square map & circular radar) */
+.minimap {
+  margin-top: 8px;
+  width: clamp(92px, 14vw, 152px);
+  height: clamp(92px, 14vw, 152px);
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 6px 10px 7px 9px / 9px 6px 10px 7px;
+  box-shadow: 2px 3px 0 rgba(29, 32, 39, 0.22);
+  overflow: hidden;
+  pointer-events: none;
+  box-sizing: border-box;
+  transition: opacity 0.12s;
+}
+html[data-theme='dark'] .minimap {
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.48);
+}
+.minimap[data-style='radar'] {
+  border-radius: 50%;
+}
+.minimap[hidden] {
+  display: none;
+}
+.minimap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#hud:has(.scope.on) .minimap {
+  opacity: 0;
+}
+@media (max-width: 760px), (max-height: 540px) {
+  .minimap {
+    margin-top: 6px;
+    width: clamp(78px, 21vw, 112px);
+    height: clamp(78px, 21vw, 112px);
+    border-width: 2px;
+  }
+}

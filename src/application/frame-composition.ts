@@ -33,6 +33,7 @@ interface FrameServices {
   musicWanted(): boolean;
   audioReady(): boolean;
   remoteCount(): number;
+  minimapBlips?: FrameDisplayPorts['minimapBlips'];
   clearBoss(): void;
   toggleMusic(): boolean;
   boardVisible(): boolean;
@@ -77,6 +78,7 @@ export function createLoop(ports: FrameServices, actions: FrameActions) {
     online,
     enemiesAlive: () => enemies.alive,
     remoteCount: ports.remoteCount,
+    minimapBlips: ports.minimapBlips,
     clearBoss: ports.clearBoss,
   });
   return new GameLoop({

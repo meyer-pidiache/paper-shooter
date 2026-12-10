@@ -118,6 +118,8 @@ describe('browser preferences', () => {
     const values = new Map<string, string>([
       ['paper_appearance', 'dark'],
       ['paper_nerdStats', '1'],
+      ['paper_minimap', '0'],
+      ['paper_minimapStyle', 'radar'],
       ['paper_playerColor', 'graphite'],
       [
         'paper_keyBindings',
@@ -132,9 +134,12 @@ describe('browser preferences', () => {
       appearance: 'dark',
       playerColor: 'graphite',
       nerdStats: true,
+      minimap: false,
+      minimapStyle: 'radar',
       keyBindings: { jump: { keys: ['KeyJ'], mouse: [] } },
     });
     values.set('paper_appearance', 'sepia');
+    values.set('paper_minimapStyle', 'hex');
     values.set('paper_playerColor', '__proto__');
     values.set(
       'paper_keyBindings',
@@ -142,10 +147,13 @@ describe('browser preferences', () => {
     );
     const safe = prefs.load();
     expect(safe.appearance).toBe('light');
+    expect(safe.minimapStyle).toBe('map');
     expect(safe.playerColor).toBe('original');
     expect(safe.keyBindings.jump).toEqual(DEFAULT_KEY_BINDINGS.jump);
     values.set('paper_keyBindings', '{invalid json');
     expect(prefs.load().keyBindings.jump).toEqual(DEFAULT_KEY_BINDINGS.jump);
     expect(new Preferences(null).load().nerdStats).toBe(false);
+    expect(new Preferences(null).load().minimap).toBe(true);
+    expect(new Preferences(null).load().minimapStyle).toBe('map');
   });
 });

@@ -63,6 +63,10 @@ export type ApplicationHud = PlayerPresentation['hud'] &
     el: { board: { readonly hidden: boolean } };
     onScreenChange?: (() => void) | null;
     setNerdStatsVisible?(visible: boolean): void;
+    setMinimapVisible?(visible: boolean): void;
+    setMinimapStyle?(style: import('../domain/minimap.js').MinimapStyle): void;
+    setMinimapLayout?(layout: import('../domain/minimap.js').MinimapLayout): void;
+    refreshMinimapTheme?(): void;
     updateScoreboardHint?(): void;
   };
 export type ApplicationAudio = PlayerPresentation['audio'] &
