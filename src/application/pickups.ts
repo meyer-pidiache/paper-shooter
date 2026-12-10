@@ -54,10 +54,15 @@ export class PickupController {
     const index = state.pickups.indexOf(pickup);
     if (index >= 0) state.pickups.splice(index, 1);
   }
-  collectPickup(pickup: Pickup) {
+  private collectPickup(pickup: Pickup) {
     const { player, collected } = this.ports;
     if (pickup.kind === 'shield') {
-      if (player.shieldDurability > 0 || this.ports.transport.id === pickup.droppedBy) return false;
+      if (
+        player.shieldDurability > 0 ||
+        this.ports.transport.id === pickup.droppedBy ||
+        (pickup.expiresAt !== null && pickup.expiresAt <= performance.now())
+      )
+        return false;
       player.setShield(SHIELD_MAX_DURABILITY, false);
     } else if (pickup.kind === 'ammo') {
       player.addAmmoAll(0.4);
@@ -90,6 +95,12 @@ export class PickupController {
             transport.send(transport.isHost ? 'taken' : 'take', {
               id: pickup.id,
               ...(pickup.kind === 'shield' && transport.id ? { by: transport.id } : {}),
+            });
+          if (pickup.kind === 'shield' && transport.isHost && transport.id)
+            transport.send('shield-state', {
+              id: transport.id,
+              active: false,
+              durability: SHIELD_MAX_DURABILITY,
             });
           continue;
         }

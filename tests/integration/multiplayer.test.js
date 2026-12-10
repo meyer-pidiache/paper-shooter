@@ -276,21 +276,31 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(host.player.shieldDurability).toBe(25);
     guest.app.multiplayer.reportDamage(host.net.id, {
       amount: 30,
-      from: guest.player.center.toArray(),
+      from: null,
       src: 'rifle',
     });
     await flushMessages();
     expect(host.player.hp).toBe(hp);
     expect(host.player.shieldDurability).toBe(24);
     expect(guest.remote.get(host.net.id).shieldDurability).toBe(24);
-    guest.app.multiplayer.reportDamage(host.net.id, {
-      amount: 10,
-      from: [0, 0, 8],
-      src: 'grenade',
-    });
-    await flushMessages();
-    expect(host.player.hp).toBe(hp - 10);
-    expect(host.player.shieldDurability).toBe(24);
+    const hostReplica = guest.remote.get(host.net.id);
+    hostReplica.center.copy(host.player.center);
+    const knockdown = vi.spyOn(host.player, 'knockdown');
+    const explode = async (point) => {
+      host.player.grenadeSystem.onExplosion(point, false, guest.net.id);
+      guest.player.grenadeSystem.onExplosion(point, true);
+      await flushMessages();
+    };
+
+    await explode(host.player.center.clone().add(new Vector3(0, 0, -3)));
+    expect(host.player.hp).toBe(hp);
+    expect(host.player.shieldDurability).toBe(23);
+    expect(knockdown).not.toHaveBeenCalled();
+
+    await explode(host.player.center.clone().add(new Vector3(0, 0, 3)));
+    expect(host.player.hp).toBe(hp - 37);
+    expect(host.player.shieldDurability).toBe(23);
+    expect(knockdown).toHaveBeenCalledOnce();
   });
 
   it('awards a nearby player one shield, shows B above HP and synchronizes the toggle', async () => {
@@ -318,6 +328,12 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(host.state.pickups).toContain(drop);
     expect(guest.player.shieldDurability).toBe(0);
 
+    host.net.maxPlayers = 3;
+    const observer = make();
+    await observer.app.multiplayer.joinLobby(host.net.code);
+    await flushMessages();
+    expect(observer.state.pickups.some((pickup) => pickup.id === drop.id)).toBe(false);
+
     guest.player.body.pos.set(drop.mesh.position.x, drop.base - 0.6, drop.mesh.position.z);
     guest.frame(0.016, 3);
     await flushMessages();
@@ -330,13 +346,17 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(guest.state.pickups.some((pickup) => pickup.id === drop.id)).toBe(false);
     expect(guest.player.shieldDurability).toBe(25);
     expect(host.remote.get(guest.net.id).shieldDurability).toBe(25);
+    expect(observer.remote.get(guest.net.id).shieldDurability).toBe(25);
     expect(guest.player.heldShield?.parent).toBe(guest.player.rig);
     const visibleShield = host.remote
       .get(guest.net.id)
       .J.foreL.children.find((child) =>
         child.children.some((piece) => piece.geometry?.parameters?.width === 0.92),
       );
-    expect(visibleShield).toBeDefined();
+    const shieldInk = visibleShield.children.find(
+      (piece) => piece.geometry?.parameters?.width === 0.92,
+    ).material;
+    expect(shieldInk.inkId).toBe(INK.BLUE);
     const second = host.app.pickups.spawnPickup('shield', guest.player.body.pos.clone());
     await flushMessages();
     guest.net.send('take', { id: second.id });
@@ -361,13 +381,8 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(host.remote.get(guest.net.id).J.armL.rotation.x).toBeCloseTo(-1.2);
     expect(status.textContent).toContain('PULSA B PARA DESACTIVAR');
     expect(guest.player.weapon).toBe(weapon);
-    host.net.maxPlayers = 3;
-    const observer = make();
-    await observer.app.multiplayer.joinLobby(host.net.code);
-    await flushMessages();
-    expect(observer.remote.get(guest.net.id).shieldDurability).toBe(25);
+    expect(shieldInk.inkId).toBe(INK.RED);
     expect(observer.remote.get(guest.net.id).shieldActive).toBe(true);
-    expect(observer.remote.get(guest.net.id).J.foreL.children.length).toBeGreaterThan(1);
     const magazine = weapon.mag;
     document.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
     guest.frame(0.016);
@@ -445,7 +460,9 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(host.state.pickups).toContain(hostDrop);
     expect(guest.state.pickups).toContain(guestDrop);
     clock.mockReturnValue(hostDrop.expiresAt);
+    host.player.center.copy(hostDrop.mesh.position);
     host.app.pickups.updatePickups(0);
+    expect(host.player.shieldDurability).toBe(0);
     await flushMessages();
     clock.mockRestore();
     expect(host.state.pickups).not.toContain(hostDrop);

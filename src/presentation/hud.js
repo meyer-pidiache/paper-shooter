@@ -20,7 +20,7 @@ export class HUD {
       <div class="hud-tr"><div class="wave">WAVE <b id="wave">1</b></div><div class="modifier" id="modifier"></div><div class="left"><b id="left">0</b> enemies left</div><div class="timer" id="timer"></div><div class="pvpscore" id="pvpscore" hidden></div></div><div class="board" id="board" hidden></div>
       <div class="bossbar" id="bossbar"><div class="bossname" id="bossname"></div><div class="bar big"><div class="fill red" id="bossfill"></div></div></div>
       <div class="hud-bl">
-        <div class="shield-status" id="shieldStatus" hidden><span>ESCUDO</span><div class="bar shield-bar"><div class="fill" id="shieldFill"></div></div><span id="shieldNum">25/25</span><small id="shieldHint">PULSA B PARA ACTIVAR</small></div>
+        <div class="shield-status" id="shieldStatus" hidden><span>ESCUDO</span><div class="bar shield-bar"><div class="fill" id="shieldFill"></div></div><span id="shieldNum">25/25</span><small id="shieldHint"></small></div>
         <div class="health"><span>HP</span><div class="bar"><div class="fill" id="hpfill"></div></div><span id="hpnum">100</span></div>
         <div class="ammo"><b id="mag">30</b><span id="reserve">/120</span><span class="reloading" id="reloading"></span><span class="nades" id="nades" title="grenades"></span></div>
         <div class="tally" id="tally"></div>
@@ -283,7 +283,11 @@ export class HUD {
     this.el.shieldStatus.classList.toggle('active', active);
     this.el.shieldFill.style.width = (Math.min(25, durability) * 4).toFixed(0) + '%';
     this.el.shieldNum.textContent = `${durability}/25`;
-    this.el.shieldHint.textContent = active ? 'PULSA B PARA DESACTIVAR' : 'PULSA B PARA ACTIVAR';
+    const binding = this.keyLabel?.('shield') ?? 'B';
+    this.el.shieldHint.textContent =
+      binding === 'unassigned'
+        ? 'ASIGNA UN CONTROL AL ESCUDO'
+        : `PULSA ${binding} PARA ${active ? 'DESACTIVAR' : 'ACTIVAR'}`;
   }
   setBoard(html) {
     const on = !!html;

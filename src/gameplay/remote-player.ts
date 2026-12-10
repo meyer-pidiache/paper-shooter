@@ -51,7 +51,7 @@ type RemoteModel = ReturnType<typeof buildHumanoid> & {
   nameTag: ReturnType<typeof buildRemoteNameTag>;
   animation: RemoteAnimationRig;
   weapon: THREE.Group;
-  shield: THREE.Group | null;
+  shield: { root: THREE.Group; ink: InkMaterial } | null;
 };
 export class RemotePlayer {
   private displayName = 'paper';
@@ -212,17 +212,22 @@ export class RemotePlayer {
       joints: model.J,
       tag: tagG,
       face: model.face,
-      shield,
+      shield: shield?.root ?? null,
     };
     this.corpse = false;
     this.services.resources.track(model.root);
     return { ...model, tagG, nameTag, animation, weapon, shield };
   }
   private buildShield(forearm: THREE.Group) {
-    const shield = buildHeldShield(this.mat, this.solid);
-    shield.position.set(-0.3, -0.3, -0.18);
-    forearm.add(shield);
-    return shield;
+    const ink = makeInkMaterial({
+      ink: this.shieldActive ? INK.RED : INK.BLUE,
+      shadeScale: 0,
+      shadeBias: 1,
+    });
+    const root = buildHeldShield(ink, this.solid);
+    root.position.set(-0.3, -0.3, -0.18);
+    forearm.add(root);
+    return { root, ink };
   }
   private buildWeapon() {
     return buildHeldWeapon(WEAPON_KINDS[this.weaponIndex], {
@@ -252,13 +257,16 @@ export class RemotePlayer {
     this.shieldActive = durability > 0 && active;
     if (!this.root) return;
     if (durability > 0 && !this.model.shield) {
-      this.model.shield = this.buildShield(this.J.foreL);
-      this.model.animation.shield = this.model.shield;
-      this.services.resources.track(this.model.shield);
+      const shield = this.buildShield(this.J.foreL);
+      this.model.shield = shield;
+      this.model.animation.shield = shield.root;
+      this.services.resources.track(shield.root);
     } else if (durability === 0 && this.model.shield) {
-      this.services.resources.release(this.model.shield);
+      this.services.resources.release(this.model.shield.root);
       this.model.shield = null;
       this.model.animation.shield = null;
+    } else if (this.model.shield) {
+      setInk(this.model.shield.ink, this.shieldActive ? INK.RED : INK.BLUE);
     }
   }
   get blockRadius() {

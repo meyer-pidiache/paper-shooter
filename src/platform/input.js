@@ -41,6 +41,7 @@ export class Input {
     this.keyMap = {};
     this.mouseMap = {};
     this.shieldControl = false;
+    this.shieldNeedsRelease = false;
     this.pressedCodes = new Set();
     this.pressedMouseButtons = new Set();
     this._mapBindings();
@@ -81,6 +82,7 @@ export class Input {
     this._listen(window, 'keyup', (e) => {
       this.pressedCodes.delete(e.code);
       this._syncKeys();
+      this._releaseShieldIfUp();
     });
     this._listen(document, 'visibilitychange', () => {
       if (document.hidden) {
@@ -88,6 +90,7 @@ export class Input {
         this.pressedMouseButtons.clear();
         this.keys = {};
         this.mouseBtns = {};
+        this.shieldNeedsRelease = false;
       }
     });
     this._listen(window, 'blur', () => {
@@ -95,6 +98,7 @@ export class Input {
       this.pressedMouseButtons.clear();
       this.keys = {};
       this.mouseBtns = {};
+      this.shieldNeedsRelease = false;
     });
     this.padState = {};
     this.padPrev = {};
@@ -121,6 +125,7 @@ export class Input {
     this._listen(document, 'mouseup', (e) => {
       this.pressedMouseButtons.delete(e.button);
       this._syncMouseButtons();
+      this._releaseShieldIfUp();
     });
     this._listen(document, 'contextmenu', (e) => e.preventDefault());
     this._listen(
@@ -163,10 +168,6 @@ export class Input {
   _syncKeys() {
     this.keys = {};
     for (const code of this.pressedCodes) {
-      if (this.shieldControl && code === 'KeyB') {
-        this.keys.shield = true;
-        continue;
-      }
       const action = this.keyMap[code];
       if (action) this.keys[action] = true;
     }
@@ -174,7 +175,10 @@ export class Input {
   setShieldControl(enabled) {
     if (this.shieldControl === enabled) return;
     this.shieldControl = enabled;
-    this._syncKeys();
+    this.shieldNeedsRelease = enabled && !!(this.keys.shield || this.mouseBtns.shield);
+  }
+  _releaseShieldIfUp() {
+    if (!this.keys.shield && !this.mouseBtns.shield) this.shieldNeedsRelease = false;
   }
   _syncMouseButtons() {
     this.mouseBtns = {};
@@ -201,6 +205,7 @@ export class Input {
     this.mouseBtns = {};
     this.state = {};
     this.prev = {};
+    this.shieldNeedsRelease = false;
     return this.getKeyBindings();
   }
   updateBinding(action, device, value) {
@@ -281,6 +286,7 @@ export class Input {
     const s = this.state;
     for (const k in this.keys) if (this.keys[k]) s[k] = true;
     for (const k in this.mouseBtns) if (this.mouseBtns[k]) s[k] = true;
+    if (!this.shieldControl || this.shieldNeedsRelease) delete s.shield;
     if (this.wheel > 0) s.nextWeapon = true;
     else if (this.wheel < 0) s.prevWeapon = true;
     this.wheel = 0;

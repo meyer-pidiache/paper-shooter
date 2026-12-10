@@ -256,6 +256,7 @@ it.each([
   (keys, code, label) => {
     const legacyDefaults = { ...DEFAULT_KEY_BINDINGS };
     delete legacyDefaults.emote;
+    delete legacyDefaults.shield;
     const values = new Map([
       [
         'paper_keyBindings',

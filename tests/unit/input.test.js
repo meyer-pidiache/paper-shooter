@@ -43,6 +43,43 @@ describe('browser input adapter', () => {
     expect(input.down('shield')).toBe(false);
   });
 
+  it('requires the shield binding to be released after control resumes', () => {
+    input = new Input(document.createElement('canvas'));
+    input.setShieldControl(true);
+    key('keydown', 'KeyB');
+    input.update(1 / 60);
+    expect(input.pressed('shield')).toBe(true);
+
+    input.setShieldControl(false);
+    input.update(1 / 60);
+    input.setShieldControl(true);
+    input.update(1 / 60);
+    expect(input.down('shield')).toBe(false);
+    key('keyup', 'KeyB');
+    key('keydown', 'KeyB');
+    input.update(1 / 60);
+    expect(input.pressed('shield')).toBe(true);
+  });
+
+  it('honors a saved B binding and lets the shield be assigned another key', () => {
+    input = new Input(document.createElement('canvas'));
+    const saved = input.getKeyBindings();
+    delete saved.shield;
+    saved.jump.keys = ['KeyB'];
+    input.setKeyBindings(saved);
+    input.setShieldControl(true);
+    expect(input.keyLabel('shield')).toBe('unassigned');
+    expect(input.updateBinding('shield', 'key', 'KeyB')).toBe('jump');
+    expect(input.updateBinding('shield', 'key', 'KeyH')).toBeNull();
+    key('keydown', 'KeyB');
+    input.update(1 / 60);
+    expect(input.pressed('jump')).toBe(true);
+    expect(input.down('shield')).toBe(false);
+    key('keydown', 'KeyH');
+    input.update(1 / 60);
+    expect(input.pressed('shield')).toBe(true);
+  });
+
   it('normalizes keyboard movement, detects edges and releases held keys on blur', () => {
     input = new Input(document.createElement('canvas'));
     key('keydown', 'KeyW');

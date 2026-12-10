@@ -16,6 +16,8 @@ function fixture() {
       grapple: { state: 'pull' },
       center: new Vector3(),
       takeDamage: record('damage'),
+      knockback: record('knockback'),
+      knockdown: record('knockdown'),
       throwGrenade: record('grenade'),
       detachGrapple: record('detach'),
     },

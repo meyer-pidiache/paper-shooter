@@ -13,6 +13,7 @@ import type { MatchClockPorts } from './match-clock.js';
 import type { RosterPeer } from './remote-roster.js';
 import type { ProofSeat, TokenSeat } from './match-rejoins.js';
 import type { LobbyTransport, LobbyState, LobbyConnectionPorts } from './lobby-contracts.js';
+import type { PickupKind } from '../domain/pickups.js';
 import type { Pickup } from './pickup-contracts.js';
 import type { KillFeedEntry } from '../presentation/kill-feed.js';
 import type { CharacterColor } from '../shared/character-color.js';
@@ -127,7 +128,7 @@ export interface MultiplayerActions {
   ): void;
   dropShield(point: Vector3, owner: string): void;
   removePickup(pickup: Pickup): void;
-  collectPickup(pickup: Pickup): boolean;
+  pickupCollected(kind: PickupKind, point: Vector3): void;
   tallyDeath(victim: string, killer?: string | null): void;
   colorFor(id: string): CharacterColor | undefined;
   applyScores(rows: ScoreRow[]): void;

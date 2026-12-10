@@ -93,6 +93,7 @@ describe('browser preferences', () => {
         ...DEFAULT_KEY_BINDINGS,
         slot4,
         slot5,
+        shield: undefined,
         talk: { keys: ['KeyT'], mouse: [] },
         jump: { keys: ['KeyT'], mouse: [] },
         aim: { keys: [], mouse: [] },
@@ -107,6 +108,7 @@ describe('browser preferences', () => {
       expect(keyBindings).not.toHaveProperty('talk');
       expect(keyBindings).not.toHaveProperty('slot5');
       expect(keyBindings.slot4).toEqual(expected);
+      expect(keyBindings.shield.keys).toEqual(expected.keys.includes('KeyB') ? [] : ['KeyB']);
       expect(keyBindings.jump).toEqual({ keys: ['KeyT'], mouse: [] });
       expect(keyBindings.aim).toEqual({ keys: [], mouse: [] });
       expect(setItem).not.toHaveBeenCalled();

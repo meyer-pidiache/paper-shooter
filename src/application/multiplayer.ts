@@ -54,7 +54,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     spawnPickup,
     dropShield,
     removePickup,
-    collectPickup,
+    pickupCollected,
     tallyDeath,
     applyScores,
     sortedScores,
@@ -156,10 +156,11 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     const pose = data.target === net.id ? player.body.pos : remote.get(data.target)?.snapB?.p;
     const yaw = data.target === net.id ? player.yaw : remote.get(data.target)?.snapB?.yaw;
     const attackerPose = sender === net.id ? player.body.pos : remote.get(sender)?.snapB?.p;
-    const origin =
-      data.from && data.src !== 'grenade' && attackerPose
-        ? ([attackerPose.x, attackerPose.y, attackerPose.z] as const)
-        : data.from;
+    let origin = data.from;
+    if (data.src !== 'grenade') {
+      if (!attackerPose) return;
+      origin = [attackerPose.x, attackerPose.y, attackerPose.z];
+    }
     if (
       pose &&
       yaw !== undefined &&
@@ -171,7 +172,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       net.send('shield-state', { id: data.target, active: durability > 0, durability });
       return;
     }
-    const approved = { amount: data.amount, from: data.from, crit: data.crit, src: data.src };
+    const approved = { amount: data.amount, from: origin, crit: data.crit, src: data.src };
     if (data.target === net.id) combatMessages.damage(approved, sender);
     else
       net.sendTo(data.target, 'pdmg', {
@@ -315,11 +316,8 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   net.onHost('taken', (d) => {
     const p = ports.local.pickups.find((x) => x.id === d.id);
     if (!p) return;
-    if (p.kind === 'shield' && d.by) {
-      if (d.by === net.id) {
-        if (player.alive) collectPickup(p);
-      } else remote.get(d.by)?.setShield(SHIELD_MAX_DURABILITY, false);
-    }
+    if (p.kind === 'shield' && d.by === net.id && player.alive)
+      pickupCollected(p.kind, p.mesh.position);
     removePickup(p);
   });
   net.on('take', (d, sender) => {
@@ -342,6 +340,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       actor.setShield(SHIELD_MAX_DURABILITY, false);
       removePickup(p);
       net.send('taken', { id: d.id, by: sender });
+      net.send('shield-state', { id: sender, active: false, durability: SHIELD_MAX_DURABILITY });
       return;
     }
     removePickup(p);

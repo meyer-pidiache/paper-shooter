@@ -258,7 +258,7 @@ export class Player {
     this.shieldDurability = durability;
     this.shieldActive = durability > 0 && active;
     if (durability > 0 && !this.heldShield) {
-      const ink = makeInkMaterial({ ink: INK.BLUE });
+      const ink = makeInkMaterial({ ink: INK.BLUE, shadeScale: 0, shadeBias: 1 });
       const shield = buildHeldShield(ink, makeInkMaterial({ ink: INK.BLACK }));
       shield.scale.setScalar(0.55);
       this.rig.add(shield);

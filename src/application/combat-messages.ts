@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { applyGrenadeImpulse } from '../gameplay/combat/grenade-blast.js';
 import type { GamePayloads } from '../network/game-message-types.js';
 import type { GamePhase, Score } from '../domain/match.js';
 import type { PlayerHitReceipt } from '../gameplay/player/services.js';
@@ -20,6 +21,8 @@ export interface CombatMessagePorts {
     readonly grapple: { readonly state: string };
     readonly center: Vector3;
     takeDamage(amount: number, from: Vector3 | null): void;
+    knockback(direction: Vector3, amount: number): void;
+    knockdown(): void;
     throwGrenade(data: GamePayloads['nade'], charge?: number, sender?: string): void;
     detachGrapple(jump: boolean): void;
   };
@@ -62,7 +65,9 @@ export class CombatMessages {
       amount: data.amount,
       src: data.src,
     };
-    player.takeDamage(data.amount, data.from ? new Vector3().fromArray(data.from) : null);
+    const origin = data.from ? new Vector3().fromArray(data.from) : null;
+    player.takeDamage(data.amount, origin);
+    if (data.src === 'grenade' && origin) applyGrenadeImpulse(player, origin);
   }
   death(data: GamePayloads['pdead'], sender: string) {
     const { opponents, scores, transport, feedback, game, tally, colorFor } = this.ports;

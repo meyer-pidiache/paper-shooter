@@ -31,7 +31,7 @@ export function presentPickup(
   point: THREE.Vector3,
 ) {
   if (kind === 'shield') {
-    ports.hud.kill('ESCUDO · B PARA ACTIVAR', 0);
+    ports.hud.kill('ESCUDO RECOGIDO', 0);
     ports.audio.pickup();
     ports.effects.strokeBurst(point, INK.BLUE, 12, 4, { life: 0.3 });
     return;

@@ -175,9 +175,11 @@ it('preserves composed PvP guard, rope, prop, blast and shot-report outcomes', (
   expect(enemy.hp).toBeLessThan(hpBeforeBlast);
   const hpAfterOwned = enemy.hp;
   capture('owned-blast');
+  const localHpAfterOwned = player.hp;
   player.grenadeSystem.onExplosion(new Vector3(0, 1, -2), false);
   capture('foreign-blast');
   expect(enemy.hp).toBe(hpAfterOwned);
+  expect(player.hp).toBe(localHpAfterOwned);
   const messages = packets.length;
   game.mode = 'solo';
   combat.hitPlayer(opponent, 500, impact('head'));

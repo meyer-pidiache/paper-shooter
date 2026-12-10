@@ -18,7 +18,6 @@ export interface GrenadeBlastPorts {
 }
 /** Owns local/thrower blast authority and ordered damage; visuals and target implementations are ports. */
 export class GrenadeBlast {
-  private readonly direction = new Vector3();
   constructor(private readonly ports: GrenadeBlastPorts) {}
   explode(point: Vector3, mine: boolean, harmsLocal = true) {
     const radius = 6.4;
@@ -29,8 +28,7 @@ export class GrenadeBlast {
     const distance = local.center.distanceTo(point);
     if (harmsLocal && local.alive && distance < radius * 0.95) {
       local.takeDamage(10 + 34 * (1 - distance / (radius * 0.95)), point);
-      local.knockback(this.direction.subVectors(local.center, point).normalize(), 9);
-      if (local.alive) local.knockdown();
+      applyGrenadeImpulse(local, point);
     }
     if (mine)
       for (const target of this.ports.targets()) {
@@ -40,4 +38,9 @@ export class GrenadeBlast {
           target.takeDamage(12 + 50 * (1 - remoteDistance / (radius * 0.95)), point);
       }
   }
+}
+
+export function applyGrenadeImpulse(local: GrenadeBlastPorts['local'], point: Vector3) {
+  local.knockback(new Vector3().subVectors(local.center, point).normalize(), 9);
+  if (local.alive) local.knockdown();
 }

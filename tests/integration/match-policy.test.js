@@ -262,29 +262,35 @@ it('ends a team match on combined kills and does not credit allied kills', () =>
   expect(game.state).toBe('over');
 });
 
-it('blocks allied simulated grenade blast damage on the receiving client while allowing enemy grenades', () => {
-  const { net, lobby, player } = host();
+it('applies enemy grenade damage only after host approval and rejects teammates', () => {
+  const { app, net, lobby, player } = host();
   lobby.mode = 'teams';
   lobby.players.set('local', { name: 'player', team: 'red' });
   lobby.players.set('ally', { name: 'ally', team: 'red' });
   lobby.players.set('other', { name: 'opponent', team: 'blue' });
+  app.multiplayer.addRemote('ally', 'ally');
+  app.multiplayer.addRemote('other', 'opponent');
   player.shieldT = 0;
   player.hp = 100;
   player.body.vel.set(0, 0, 0);
-  const pos = [player.center.x, player.center.y, player.center.z];
+  const pos = player.center.toArray();
+  const hit = { target: 'local', amount: 30, from: pos, src: 'grenade' };
 
-  net._emit('nade', { pos, vel: [0, 0, 0] }, 'ally');
-  expect(player.grenadeSystem.projectiles).toHaveLength(1);
-  player.grenadeSystem.projectiles[0].fuse = 0;
-  player.grenadeSystem.update(0.02);
+  for (const sender of ['ally', 'other']) {
+    net._emit('nade', { pos, vel: [0, 0, 0] }, sender);
+    expect(player.grenadeSystem.projectiles).toHaveLength(1);
+    player.grenadeSystem.projectiles[0].fuse = 0;
+    player.grenadeSystem.update(0.02);
+    expect(player.hp).toBe(100);
+    expect(player.body.vel.length()).toBe(0);
+  }
+
+  net._emit('damage-intent', hit, 'ally');
   expect(player.hp).toBe(100);
   expect(player.body.vel.length()).toBe(0);
-
-  net._emit('nade', { pos, vel: [0, 0, 0] }, 'other');
-  expect(player.grenadeSystem.projectiles).toHaveLength(1);
-  player.grenadeSystem.projectiles[0].fuse = 0;
-  player.grenadeSystem.update(0.02);
-  expect(player.hp).toBeLessThan(100);
+  net._emit('damage-intent', hit, 'other');
+  expect(player.hp).toBe(70);
+  expect(player.body.vel.length()).toBeGreaterThan(0);
 });
 
 it('rebalances at rematch start if the last opponent left during results', () => {

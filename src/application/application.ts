@@ -1,3 +1,5 @@
+import type { Vector3 } from 'three';
+import type { PickupKind } from '../domain/pickups.js';
 import type { ApplicationOptions } from './contracts.js';
 import type { ApplicationDebug, DebugCommands } from './application-debug.js';
 import { SessionController } from './session-controller.js';
@@ -58,6 +60,8 @@ export function createApplication(options: ApplicationOptions) {
   };
   window.__game = debug;
   const pickupFeedback = { hud: runtime.hud, audio, effects: runtime.effects };
+  const pickupCollected = (kind: PickupKind, point: Vector3) =>
+    presentPickup(pickupFeedback, kind, runtime.state.level.key, point);
   const pickups = new PickupController({
     state: runtime.state,
     scene: runtime.R.scene,
@@ -66,7 +70,7 @@ export function createApplication(options: ApplicationOptions) {
     transport: runtime.net,
     map: () => runtime.state.level.key,
     spawnPoints: () => runtime.state.level.pickups,
-    collected: (kind, point) => presentPickup(pickupFeedback, kind, runtime.state.level.key, point),
+    collected: pickupCollected,
   });
   const dropShield = (point: import('three').Vector3, owner: string) => {
     if (
@@ -299,7 +303,7 @@ export function createApplication(options: ApplicationOptions) {
       spawnPickup: (...args) => pickups.spawnPickup(...args),
       dropShield,
       removePickup: (...args) => pickups.removePickup(...args),
-      collectPickup: (...args) => pickups.collectPickup(...args),
+      pickupCollected,
       tallyDeath: (...args) => match.tallyDeath(...args),
       colorFor,
       applyScores: (...args) => match.applyScores(...args),

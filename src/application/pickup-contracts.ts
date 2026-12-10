@@ -40,7 +40,10 @@ export interface PickupPorts {
     readonly isHost: boolean;
     readonly active: boolean;
     readonly id: string | null;
-    send<K extends 'pickup' | 'taken' | 'take'>(kind: K, data: GamePayloads[K]): void;
+    send<K extends 'pickup' | 'taken' | 'take' | 'shield-state'>(
+      kind: K,
+      data: GamePayloads[K],
+    ): void;
   };
   collected(kind: PickupKind, point: Vector3): void;
 }
