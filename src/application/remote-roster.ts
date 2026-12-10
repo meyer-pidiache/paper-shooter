@@ -39,6 +39,7 @@ export interface RosterPorts<Peer extends RosterPeer> {
   clock?(): GamePayloads['clock'];
   brokenIds(): number[];
   movablePropStates?(): GamePayloads['pstate'];
+  shields?(): NonNullable<GamePayloads['start']['shields']>;
   farthestSpawnIndex(): number;
   render(): void;
   sendScores(): void;
@@ -280,6 +281,7 @@ export class RemoteRoster<Peer extends RosterPeer> {
         });
       if (!previous) this.offerRejoin(id);
       if (publishTogether) this.broadcast();
+      const shields = this.ports.shields?.();
       transport.sendTo(id, 'start', {
         late: true,
         duration: lobby.duration ?? FFA_TIME,
@@ -287,6 +289,7 @@ export class RemoteRoster<Peer extends RosterPeer> {
         spawn: farthestSpawnIndex(),
         map: lobby.map || map(),
         broken: brokenIds(),
+        ...(shields?.length ? { shields } : {}),
       });
       const movablePropStates = this.ports.movablePropStates?.();
       if (movablePropStates?.s.length) transport.sendTo(id, 'pstate', movablePropStates);

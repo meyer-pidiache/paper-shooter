@@ -78,7 +78,10 @@ export interface SessionPorts {
   lobby: Pick<LobbyState, 'players' | 'map' | 'mapLocked' | 'duration' | 'mode' | 'teamBank'>;
   scores: Map<string, Score>;
   player: { reset(position: Vector3): void; shieldT: number };
-  remote: () => Iterable<{ lastSeen: number }>;
+  remote: () => Iterable<{
+    lastSeen: number;
+    setShield?(durability: number, active: boolean): void;
+  }>;
   setArena(arena: boolean): void;
   resetRun(): void;
   clearWave(): void;

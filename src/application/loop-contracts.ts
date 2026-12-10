@@ -9,6 +9,7 @@ export interface FrameScheduling {
 export interface LoopPorts {
   game: {
     readonly state: GamePhase;
+    readonly menu?: boolean;
     time: number;
     hitstopT: number;
     readonly hitstopScale: number;
@@ -20,10 +21,16 @@ export interface LoopPorts {
   player: {
     body: { pos: Vector3 };
     shieldT: number;
+    readonly shieldDurability?: number;
     update(dt: number): void;
     idleCam(time: number): void;
   };
-  input: { readonly anyInput: boolean; update(dt: number): void };
+  input: {
+    readonly anyInput: boolean;
+    update(dt: number): void;
+    pressed?(action: string): boolean;
+    setShieldControl?(enabled: boolean): void;
+  };
   enemies: { update(dt: number): void };
   effects: { update(dt: number): void };
   hud: {
@@ -50,6 +57,7 @@ export interface LoopPorts {
     endFocus(): void;
     updatePickups(dt: number): void;
     updateMovableProps(dt: number): void;
+    toggleShield?(): void;
     netUpdate(dt: number, clockElapsed: number, frameAt: number): void;
     updateWaves(dt: number): void;
     updateArenaPickups(dt: number): void;

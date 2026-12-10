@@ -156,6 +156,36 @@ canvas#c {
   align-items: center;
   gap: 10px;
 }
+.shield-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 7px;
+  max-width: min(470px, 82vw);
+  font-size: 20px;
+}
+.shield-status[hidden] {
+  display: none;
+}
+.shield-status .shield-bar {
+  width: 140px;
+  height: 13px;
+}
+.shield-status small {
+  flex-basis: 100%;
+  font-size: 16px;
+  letter-spacing: 0.03em;
+}
+.shield-status.active small {
+  font-weight: bold;
+}
+.low .shield-status .bar {
+  border-color: var(--ink);
+}
+.low .shield-status .fill {
+  background: repeating-linear-gradient(-55deg, var(--ink) 0 2.5px, transparent 2.5px 6px);
+}
 .bar {
   width: 210px;
   height: 16px;

@@ -51,4 +51,5 @@ export interface CombatPorts {
 }
 export interface CombatActions {
   spawnPickup(kind: 'health', point: Vector3): void;
+  reportDamage(target: string, hit: GamePayloads['pdmg']): void;
 }

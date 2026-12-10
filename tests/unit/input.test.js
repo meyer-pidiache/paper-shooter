@@ -13,6 +13,36 @@ const key = (type, code, options = {}) =>
   window.dispatchEvent(new KeyboardEvent(type, { code, ...options }));
 
 describe('browser input adapter', () => {
+  it('routes B to the shield while equipped online and preserves emotes and grapple', () => {
+    input = new Input(document.createElement('canvas'));
+    key('keydown', 'KeyE');
+    input.update(1 / 60);
+    expect(input.pressed('emote')).toBe(true);
+    expect(input.down('shield')).toBe(false);
+    key('keyup', 'KeyE');
+    input.update(1 / 60);
+    input.setShieldControl(true);
+    key('keydown', 'KeyB');
+    key('keydown', 'KeyE');
+    input.update(1 / 60);
+    expect(input.pressed('shield')).toBe(true);
+    expect(input.pressed('emote')).toBe(true);
+    expect(input.down('grapple')).toBe(false);
+    key('keydown', 'KeyQ');
+    document.dispatchEvent(new MouseEvent('mousedown', { button: 1 }));
+    input.update(1 / 60);
+    expect(input.down('grapple')).toBe(true);
+    key('keyup', 'KeyQ');
+    document.dispatchEvent(new MouseEvent('mouseup', { button: 1 }));
+    input.update(1 / 60);
+    expect(input.down('grapple')).toBe(false);
+    input.setShieldControl(false);
+    input.update(1 / 60);
+    expect(input.down('grapple')).toBe(false);
+    expect(input.down('emote')).toBe(true);
+    expect(input.down('shield')).toBe(false);
+  });
+
   it('normalizes keyboard movement, detects edges and releases held keys on blur', () => {
     input = new Input(document.createElement('canvas'));
     key('keydown', 'KeyW');

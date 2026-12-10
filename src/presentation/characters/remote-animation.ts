@@ -1,4 +1,4 @@
-import type { Object3D, Vector3 } from 'three';
+import { Quaternion, type Object3D, type Vector3 } from 'three';
 import { HeldWeaponPose } from './held-weapon-pose.js';
 import { clamp, damp } from '../../engine/math.js';
 import type { EmoteId } from '../../domain/emotes.js';
@@ -12,6 +12,8 @@ export interface RemoteAnimationFrame {
   blade: boolean;
   aiming: boolean;
   blocking: boolean;
+  shield: boolean;
+  shieldActive: boolean;
   pitch: number;
   sliding: boolean;
   crouching: boolean;
@@ -25,6 +27,7 @@ export interface RemoteAnimationRig {
   joints: WalkingJoints;
   tag: Object3D;
   face: { eyes: Object3D; xeyes: Object3D } | null;
+  shield?: Object3D | null;
 }
 export function remoteAnimationFrame(velocity: Vector3, position: Vector3): RemoteAnimationFrame {
   return {
@@ -35,6 +38,8 @@ export function remoteAnimationFrame(velocity: Vector3, position: Vector3): Remo
     blade: false,
     aiming: false,
     blocking: false,
+    shield: false,
+    shieldActive: false,
     pitch: 0,
     sliding: false,
     crouching: false,
@@ -48,6 +53,7 @@ export class RemoteAnimation {
   private phase = 0;
   private aim = 0;
   private readonly weaponPose = new HeldWeaponPose();
+  private readonly shieldRotation = new Quaternion();
 
   resetAim(aiming: boolean) {
     this.aim = Number(aiming);
@@ -134,7 +140,15 @@ export class RemoteAnimation {
         J.gun.rotation.set(0, 0, 0);
       }
     } else {
-      this.weaponPose.poseGun(J, this.aim, frame.pitch, 0, s * 0.1 * w);
+      this.weaponPose.poseGun(J, this.aim, frame.pitch, 0, s * 0.1 * w, !frame.shield);
+    }
+    if (frame.shield) {
+      // The left hand holds the shield; the right remains free to aim or slash.
+      J.armL.rotation.set(frame.shieldActive ? -1.2 : -0.35, 0.3, 0.15);
+      J.foreL.rotation.set(frame.shieldActive ? -0.9 : -0.45, 0, 0);
+      rig.shield?.quaternion.copy(
+        this.shieldRotation.copy(J.armL.quaternion).multiply(J.foreL.quaternion).invert(),
+      );
     }
     J.hips.position.y = (frame.crouching ? 0.55 : 0.86) + Math.abs(c) * 0.07 * w;
     J.headG.rotation.x = clamp(-frame.pitch, -0.7, 0.7) * 0.7;

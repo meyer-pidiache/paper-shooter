@@ -28,6 +28,9 @@ import { KnockdownTimer } from '../domain/knockdown.js';
 import { emoteById, type EmoteId } from '../domain/emotes.js';
 import type { CharacterColor } from '../shared/character-color.js';
 import { LocalEmoteBody } from '../presentation/characters/local-emote-body.js';
+import { buildHeldShield } from '../presentation/models/held-shield.js';
+import { makeInkMaterial, setInk, type InkMaterial } from '../presentation/ink/materials.js';
+import { INK } from '../shared/ink.js';
 
 const STAND_H = 1.75;
 
@@ -58,6 +61,10 @@ export class Player {
   emoteT = 0;
   private emoteFacingYaw = 0;
   emoteWheelOpen = false;
+  shieldDurability = 0;
+  shieldActive = false;
+  private heldShield: THREE.Group | null = null;
+  private heldShieldInk: InkMaterial | null = null;
   lastHitBy: string | null = null;
   lastHit: PlayerHitReceipt | null = null;
   onFall: (() => void) | null = null;
@@ -174,12 +181,14 @@ export class Player {
         },
         () => {
           this.detachGrapple(false);
+          this.setShield(0, false);
           services.died();
         },
       ),
     );
   }
   dispose() {
+    this.setShield(0, false);
     this.grenadeSystem.clear();
     this.grenadeSystem.onThrow = null;
     this.grenadeSystem.onExplosion = null;
@@ -221,6 +230,7 @@ export class Player {
     b.height = STAND_H;
     this.combat.reset();
     this.knockdownState.reset();
+    this.setShield(0, false);
     this.view.reset();
     this.locomotion.reset();
     this.grappleSystem.reset();
@@ -243,6 +253,29 @@ export class Player {
   }
   get alive() {
     return this.combat.alive;
+  }
+  setShield(durability: number, active: boolean) {
+    this.shieldDurability = durability;
+    this.shieldActive = durability > 0 && active;
+    if (durability > 0 && !this.heldShield) {
+      const ink = makeInkMaterial({ ink: INK.BLUE });
+      const shield = buildHeldShield(ink, makeInkMaterial({ ink: INK.BLACK }));
+      shield.scale.setScalar(0.55);
+      this.rig.add(shield);
+      this.services.environment.resources.track(shield);
+      this.heldShield = shield;
+      this.heldShieldInk = ink;
+    } else if (durability === 0 && this.heldShield) {
+      this.services.environment.resources.release(this.heldShield);
+      this.heldShield = null;
+      this.heldShieldInk = null;
+    }
+    if (this.heldShield) {
+      // Keep both poses below the combat view, close to the player's left side.
+      if (this.heldShieldInk) setInk(this.heldShieldInk, this.shieldActive ? INK.RED : INK.BLUE);
+      this.heldShield.position.set(-0.48, this.shieldActive ? -0.64 : -0.72, -0.65);
+      this.heldShield.rotation.set(-0.12, this.shieldActive ? 0.2 : 0.55, -0.08);
+    }
   }
   get regenDelay() {
     return this.combat.regenDelay;

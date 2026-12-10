@@ -18,7 +18,7 @@ const vector = (value) => value.toArray().map(number);
 it('preserves composed PvP guard, rope, prop, blast and shot-report outcomes', () => {
   vi.useFakeTimers();
   fixture = applicationFixture('mexico');
-  const { app, net, player, world, game, state, effects, resources, shotQueue } = fixture;
+  const { app, net, player, world, game, state, effects, resources, shotQueue, lobby } = fixture;
   const combat = app.combat;
   const packets = [];
   for (const method of ['sendTo', 'broadcast', 'send'])
@@ -29,6 +29,7 @@ it('preserves composed PvP guard, rope, prop, blast and shot-report outcomes', (
   net.isHost = true;
   net.connected = true;
   net.peer = { destroy() {} };
+  lobby.players.set('local', { name: 'player' });
   app.session.startMatch(false, 0);
   player.maxHp = player.hp = 10000;
   player.body.pos.set(0, 0, 0);
@@ -37,6 +38,7 @@ it('preserves composed PvP guard, rope, prop, blast and shot-report outcomes', (
   world.addBox({ x: -100, y: -1, z: -100 }, { x: 100, y: 0, z: 100 });
   world.finalize();
   const opponent = app.multiplayer.addRemote('opponent', 'paper');
+  lobby.players.set('opponent', { name: 'paper' });
   opponent.push([0, 0, -4, Math.PI, 0, 0, 64 | 16, 100, 0, 0, 0], 0);
   opponent.update(0.02, 0);
   // Start the combat trace after avatar setup; Three.js uses Math.random for object IDs.

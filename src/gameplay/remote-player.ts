@@ -22,6 +22,7 @@ import { CHARACTER_INKS, type CharacterColor } from '../shared/character-color.j
 import { decodeEmoteFlags, type EmoteId } from '../domain/emotes.js';
 import { buildHumanoid } from '../presentation/models/humanoid.js';
 import { buildHeldWeapon } from '../presentation/models/held-weapon.js';
+import { buildHeldShield } from '../presentation/models/held-shield.js';
 import {
   RemoteAnimation,
   remoteAnimationFrame,
@@ -50,6 +51,7 @@ type RemoteModel = ReturnType<typeof buildHumanoid> & {
   nameTag: ReturnType<typeof buildRemoteNameTag>;
   animation: RemoteAnimationRig;
   weapon: THREE.Group;
+  shield: THREE.Group | null;
 };
 export class RemotePlayer {
   private displayName = 'paper';
@@ -64,6 +66,9 @@ export class RemotePlayer {
   }
   readonly isLocal = false;
   alive = true;
+  shieldDurability = 0;
+  shieldActive = false;
+  spawnProtectedUntil = 0;
   parryWindow = false;
   knockedDown = false;
   idle = false;
@@ -192,6 +197,7 @@ export class RemotePlayer {
       },
       this.bandana,
     );
+    const shield = this.shieldDurability > 0 ? this.buildShield(model.J.foreL) : null;
     model.root.visible = false;
     this.services.scene.add(model.root);
     const tagG = new THREE.Group();
@@ -201,10 +207,22 @@ export class RemotePlayer {
     nameTag.setName(this.name);
     nameTag.setHealth(this.hp, this.maxHp);
     tagG.add(nameTag.mesh);
-    const animation = { root: model.root, joints: model.J, tag: tagG, face: model.face };
+    const animation: RemoteAnimationRig = {
+      root: model.root,
+      joints: model.J,
+      tag: tagG,
+      face: model.face,
+      shield,
+    };
     this.corpse = false;
     this.services.resources.track(model.root);
-    return { ...model, tagG, nameTag, animation, weapon };
+    return { ...model, tagG, nameTag, animation, weapon, shield };
+  }
+  private buildShield(forearm: THREE.Group) {
+    const shield = buildHeldShield(this.mat, this.solid);
+    shield.position.set(-0.3, -0.3, -0.18);
+    forearm.add(shield);
+    return shield;
   }
   private buildWeapon() {
     return buildHeldWeapon(WEAPON_KINDS[this.weaponIndex], {
@@ -218,6 +236,7 @@ export class RemotePlayer {
   // big hit), and a fresh figure is drawn when the player comes back
   ragdoll(dir: THREE.Vector3 | null = null, over = false) {
     if (this.corpse) return;
+    this.setShield(0, false);
     this.corpse = true;
     this.tagG.visible = false;
     this.ropeView.hide();
@@ -227,6 +246,20 @@ export class RemotePlayer {
 
   get isBlocking() {
     return this.blocking;
+  }
+  setShield(durability: number, active: boolean) {
+    this.shieldDurability = durability;
+    this.shieldActive = durability > 0 && active;
+    if (!this.root) return;
+    if (durability > 0 && !this.model.shield) {
+      this.model.shield = this.buildShield(this.J.foreL);
+      this.model.animation.shield = this.model.shield;
+      this.services.resources.track(this.model.shield);
+    } else if (durability === 0 && this.model.shield) {
+      this.services.resources.release(this.model.shield);
+      this.model.shield = null;
+      this.model.animation.shield = null;
+    }
   }
   get blockRadius() {
     return 0;
@@ -280,6 +313,7 @@ export class RemotePlayer {
     }
     if (wasAlive && !this.alive) this.deadT = 0;
     if (this.alive && this.corpse) {
+      this.spawnProtectedUntil = performance.now() + 2000;
       this.model = this.buildModel();
       this.root = this.model.root;
       this.animation.resetAim(this.aiming);
@@ -364,6 +398,8 @@ export class RemotePlayer {
     frame.blade = WEAPON_KINDS[this.weaponIndex] === 'blade';
     frame.aiming = this.aiming;
     frame.blocking = this.blocking;
+    frame.shield = this.shieldDurability > 0;
+    frame.shieldActive = this.shieldActive;
     frame.pitch = this.pitch;
     frame.sliding = this.sliding;
     frame.crouching = this.crouching;

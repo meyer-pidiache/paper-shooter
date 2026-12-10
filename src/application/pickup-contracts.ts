@@ -11,6 +11,9 @@ export interface Pickup {
   base: number;
   t: number;
   life: number;
+  expiresAt: number | null;
+  requestedAt: number;
+  droppedBy: string | null;
 }
 export interface PickupState {
   pickups: Pickup[];
@@ -25,15 +28,18 @@ export interface PickupPorts {
   player: {
     readonly alive: boolean;
     readonly center: Vector3;
+    readonly shieldDurability: number;
     readonly maxHp: number;
     readonly maxGrenades: number;
     hp: number;
     grenades: number;
     addAmmoAll(fraction: number): void;
+    setShield(durability: number, active: boolean): void;
   };
   transport: {
     readonly isHost: boolean;
     readonly active: boolean;
+    readonly id: string | null;
     send<K extends 'pickup' | 'taken' | 'take'>(kind: K, data: GamePayloads[K]): void;
   };
   collected(kind: PickupKind, point: Vector3): void;

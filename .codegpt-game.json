@@ -1,0 +1,7 @@
+{
+  "engine": "generic",
+  "launch": { "cmd": "pnpm", "args": ["dev"] },
+  "log": { "stdout": true },
+  "ready": "Local:",
+  "sourceRoots": ["src"]
+}

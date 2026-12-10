@@ -28,7 +28,7 @@ export function createCombat(ports: CombatPorts, actions: CombatActions) {
     reportGuard: (id, returned) =>
       net.sendTo(id, 'parry', { ret: returned, by: net.id ?? undefined }),
     reportDamage: (id, amount, origin, critical, source) =>
-      net.sendTo(id, 'pdmg', {
+      actions.reportDamage(id, {
         amount: Math.round(amount),
         from: [+origin.x.toFixed(1), +origin.y.toFixed(1), +origin.z.toFixed(1)],
         by: net.id ?? undefined,

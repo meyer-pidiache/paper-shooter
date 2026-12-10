@@ -39,6 +39,8 @@ export interface FrameDisplayPorts {
     readonly weaponIndex: number;
     readonly hp: number;
     readonly maxHp: number;
+    readonly shieldDurability: number;
+    readonly shieldActive: boolean;
     readonly alive: boolean;
     readonly hurtFx: number;
     readonly flashFx: number;
@@ -52,6 +54,7 @@ export interface FrameDisplayPorts {
     setGrenades(amount: number): void;
     setGrappleStamina(amount: number): void;
     setHealth(hp: number, maximum: number): void;
+    setShield(durability: number, active: boolean, visible: boolean): void;
     setSpread(amount: number): void;
     update(dt: number): void;
     setFocusMeter(visible: boolean, fraction: number, active: boolean, label: string): void;
@@ -105,6 +108,11 @@ export class FramePresentation {
     hud.setGrenades(player.grenades);
     hud.setGrappleStamina(player.grapStam);
     hud.setHealth(player.hp, player.maxHp);
+    hud.setShield(
+      player.shieldDurability,
+      player.shieldActive,
+      playing && player.alive && online(),
+    );
     hud.setSpread(weapon.spreadPx);
     hud.update(dt);
     if (online()) hud.setFocusMeter(playing, player.grapStam, false, 'GRAPPLE');

@@ -17,6 +17,10 @@ import { CombatMessages } from './combat-messages.js';
 import { RemoteRoster } from './remote-roster.js';
 import { NetworkCombatFeedback } from '../presentation/network-combat-feedback.js';
 import { MovablePropSync } from './movable-prop-sync.js';
+import { SHIELD_MAX_DURABILITY } from '../domain/pickups.js';
+import { shieldBlocks } from '../domain/shield.js';
+import { INK } from '../shared/ink.js';
+import type { GamePayloads } from '../network/game-message-types.js';
 
 export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerActions) {
   const audio = ports.audio;
@@ -48,7 +52,9 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     receiveMapVotes,
     requestLobbyReturn,
     spawnPickup,
+    dropShield,
     removePickup,
+    collectPickup,
     tallyDeath,
     applyScores,
     sortedScores,
@@ -114,8 +120,74 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     },
     canReceiveDamage,
     tally: tallyDeath,
+    dropShield,
     colorFor: actions.colorFor,
   });
+  function shieldFeedback(id: string, durability: number) {
+    const point = id === net.id ? player.center : remote.get(id)?.center;
+    if (!point) return;
+    audio.shieldHit(point);
+    effects.strokeBurst(point, INK.ORANGE, 8, 4, { life: 0.2, size: 0.03 });
+    if (id === net.id) {
+      input.rumble(0.3, 0.2, 70);
+      hud.tip(durability ? `ESCUDO ${durability}/${SHIELD_MAX_DURABILITY}` : 'ESCUDO ROTO', 1);
+    }
+  }
+  function adjudicateDamage(data: GamePayloads['damage-intent'], sender: string) {
+    if (!net.isHost || (game.state !== 'play' && game.state !== 'dying')) return;
+    const attacker = sender === net.id ? player : remote.get(sender);
+    const victim = data.target === net.id ? player : remote.get(data.target);
+    const source = lobby.players.get(sender);
+    const destination = lobby.players.get(data.target);
+    if (
+      !source ||
+      !destination ||
+      sender === data.target ||
+      !attacker ||
+      (!attacker.alive && data.src !== 'grenade') ||
+      !victim?.alive ||
+      (lobby.mode === 'teams' &&
+        (!source.team || !destination.team || source.team === destination.team))
+    )
+      return;
+    if (data.target === net.id && player.shieldT > 0) return;
+    if (data.target !== net.id && remote.get(data.target)!.spawnProtectedUntil > performance.now())
+      return;
+    const pose = data.target === net.id ? player.body.pos : remote.get(data.target)?.snapB?.p;
+    const yaw = data.target === net.id ? player.yaw : remote.get(data.target)?.snapB?.yaw;
+    const attackerPose = sender === net.id ? player.body.pos : remote.get(sender)?.snapB?.p;
+    const origin =
+      data.from && data.src !== 'grenade' && attackerPose
+        ? ([attackerPose.x, attackerPose.y, attackerPose.z] as const)
+        : data.from;
+    if (
+      pose &&
+      yaw !== undefined &&
+      shieldBlocks(victim.shieldActive, victim.shieldDurability, yaw, pose, origin)
+    ) {
+      const durability = victim.shieldDurability - 1;
+      victim.setShield(durability, durability > 0);
+      shieldFeedback(data.target, durability);
+      net.send('shield-state', { id: data.target, active: durability > 0, durability });
+      return;
+    }
+    const approved = { amount: data.amount, from: data.from, crit: data.crit, src: data.src };
+    if (data.target === net.id) combatMessages.damage(approved, sender);
+    else
+      net.sendTo(data.target, 'pdmg', {
+        amount: approved.amount,
+        from: approved.from,
+        by: sender,
+        crit: approved.crit,
+        src: approved.src,
+      });
+  }
+  function reportDamage(target: string, hit: GamePayloads['pdmg']) {
+    if (!net.active || !net.id) return;
+    const request = { target, amount: hit.amount, from: hit.from, crit: hit.crit, src: hit.src };
+    if (net.isHost) adjudicateDamage(request, net.id);
+    else net.send('damage-intent', request);
+  }
 
   const roster = new RemoteRoster<MultiplayerPeer>({
     peers: remote,
@@ -130,6 +202,16 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     brokenIds: () =>
       ports.local.level.breakables.filter((prop) => !prop.alive).map((prop) => prop.id),
     movablePropStates: () => movablePropSync.snapshot(),
+    shields: () => [
+      ...(net.id && player.shieldDurability > 0
+        ? [{ id: net.id, durability: player.shieldDurability, active: player.shieldActive }]
+        : []),
+      ...[...remote].flatMap(([id, actor]) =>
+        actor.alive && actor.shieldDurability > 0
+          ? [{ id, durability: actor.shieldDurability, active: actor.shieldActive }]
+          : [],
+      ),
+    ],
     farthestSpawnIndex,
     render: renderLobby,
     sendScores,
@@ -142,12 +224,11 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     rp.onDamage = (t, amount, fromPos) => {
       if (!ports.canHurt(t) || !t.alive) return;
       hud.hitmarker(false, false);
-      net.sendTo(t.id, 'pdmg', {
+      reportDamage(t.id, {
         amount: Math.round(amount),
         from: fromPos
           ? [+fromPos.x.toFixed(1), +fromPos.y.toFixed(1), +fromPos.z.toFixed(1)]
           : null,
-        by: net.id ?? undefined,
         src: 'grenade',
       });
     };
@@ -214,6 +295,10 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
         const br = ports.local.level.breakables[id];
         if (br) breakProp(br, null, false, true);
       }
+    for (const shield of d.shields ?? []) {
+      if (shield.id === net.id) player.setShield(shield.durability, shield.active);
+      else remote.get(shield.id)?.setShield(shield.durability, shield.active);
+    }
   });
   net.on('startreq', () => {
     if (net.isHost && game.state === 'lobby') hostStart();
@@ -225,19 +310,62 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     if (!net.isHost) requestLobbyReturn();
   });
   net.onHost('pickup', (d) => {
-    if (!net.isHost) spawnPickup(d.kind, new THREE.Vector3().fromArray(d.pos), d.id);
+    if (!net.isHost) spawnPickup(d.kind, new THREE.Vector3().fromArray(d.pos), d.id, d.owner);
   });
   net.onHost('taken', (d) => {
     const p = ports.local.pickups.find((x) => x.id === d.id);
-    if (p) removePickup(p);
+    if (!p) return;
+    if (p.kind === 'shield' && d.by) {
+      if (d.by === net.id) {
+        if (player.alive) collectPickup(p);
+      } else remote.get(d.by)?.setShield(SHIELD_MAX_DURABILITY, false);
+    }
+    removePickup(p);
   });
-  net.on('take', (d) => {
+  net.on('take', (d, sender) => {
     if (!net.isHost) return;
     const p = ports.local.pickups.find((x) => x.id === d.id);
-    if (p) {
+    if (!p) return;
+    if (p.kind === 'shield') {
+      const actor = remote.get(sender);
+      if (
+        (game.state !== 'play' && game.state !== 'dying') ||
+        !actor?.alive ||
+        !actor.root ||
+        actor.shieldDurability > 0 ||
+        p.droppedBy === sender ||
+        (p.expiresAt !== null && p.expiresAt <= performance.now()) ||
+        !actor.snapB ||
+        actor.snapB.p.distanceTo(p.mesh.position) > 2.5
+      )
+        return;
+      actor.setShield(SHIELD_MAX_DURABILITY, false);
       removePickup(p);
-      net.send('taken', { id: d.id });
+      net.send('taken', { id: d.id, by: sender });
+      return;
     }
+    removePickup(p);
+    net.send('taken', { id: d.id });
+  });
+  net.on('shield-toggle', (_data, sender) => {
+    if (!net.isHost || (game.state !== 'play' && game.state !== 'dying')) return;
+    const actor = remote.get(sender);
+    if (!actor?.alive || !actor.root || actor.shieldDurability === 0) return;
+    actor.setShield(actor.shieldDurability, !actor.shieldActive);
+    net.send('shield-state', {
+      id: sender,
+      active: actor.shieldActive,
+      durability: actor.shieldDurability,
+    });
+  });
+  net.onHost('shield-state', (data) => {
+    const previous =
+      data.id === net.id ? player.shieldDurability : remote.get(data.id)?.shieldDurability;
+    if (data.id === net.id) {
+      if (player.alive) player.setShield(data.durability, data.active);
+    } else remote.get(data.id)?.setShield(data.durability, data.active);
+    if (previous !== undefined && previous > data.durability)
+      shieldFeedback(data.id, data.durability);
   });
   net.on('ps', (d, from) => {
     const r = remote.get(from);
@@ -250,7 +378,11 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     if (net.isHost) movablePropSync.receiveClient(data, sender);
     else if (sender === (net.authorityId ?? net.hostId)) movablePropSync.receiveHost(data);
   });
-  net.on('pdmg', (data, sender) => combatMessages.damage(data, sender));
+  net.on('damage-intent', (data, sender) => adjudicateDamage(data, sender));
+  net.on('pdmg', (data, sender) => {
+    if (net.active && (net.isHost || sender !== net.authorityId)) return;
+    combatMessages.damage(data, net.active ? (data.by ?? sender) : sender);
+  });
   net.on('pdead', (data, sender) => combatMessages.death(data, sender));
   net.on('nade', (data, sender) => combatMessages.grenade(data, sender));
   net.on('brk', (d) => {
@@ -384,6 +516,20 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       sync.update(dt, clockElapsed, frameAt),
       movablePropSync.update(dt)
     ),
+    toggleShield: () => {
+      if (!online() || game.state !== 'play' || !player.alive || player.shieldDurability === 0)
+        return;
+      if (net.isHost) {
+        player.setShield(player.shieldDurability, !player.shieldActive);
+        if (net.id)
+          net.send('shield-state', {
+            id: net.id,
+            active: player.shieldActive,
+            durability: player.shieldDurability,
+          });
+      } else net.send('shield-toggle', {});
+    },
+    reportDamage,
     leaveOnline,
     createLobby: (isPublic: boolean) => connection.createLobby(isPublic),
     joinLobby: (code: string) => connection.joinLobby(code),

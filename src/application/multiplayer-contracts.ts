@@ -26,16 +26,22 @@ export type MultiplayerPeer = RosterPeer &
     readonly idleSince: number;
     lastSeen: number;
     push(snapshot: readonly number[], time: number): void;
+    readonly snapB: { readonly p: Vector3; readonly yaw: number } | null;
+    readonly yaw: number;
+    readonly shieldDurability: number;
+    readonly shieldActive: boolean;
+    readonly spawnProtectedUntil: number;
+    setShield(durability: number, active: boolean): void;
     onDamage: ((target: RemoteDamageTarget, amount: number, from: Vector3 | null) => void) | null;
   };
 export interface MultiplayerTransport extends LobbyTransport {
   readonly active: boolean;
   readonly isHost: boolean;
   readonly hostId: string | null;
+  readonly authorityId: string | null;
   readonly aliasCode?: string | null;
   readonly rejoinKey?: string | null;
   readonly conns: Map<string, { close(): void }>;
-  readonly authorityId?: string | null;
   hostName: string;
   onPeerJoin: ((id: string, metadata: unknown, previous?: string) => void) | null;
   onPeerLeave: ((id: string, reason?: string) => void) | null;
@@ -79,6 +85,9 @@ export interface MultiplayerPorts {
     NetworkCombatFeedbackPorts['player'] & {
       onFall: (() => void) | null;
       setColor(color: CharacterColor): void;
+      readonly shieldDurability: number;
+      readonly shieldActive: boolean;
+      setShield(durability: number, active: boolean): void;
     };
   input: NetworkCombatFeedbackPorts['input'] & { readonly idleSeconds: number };
   effects: NetworkCombatFeedbackPorts['effects'];
@@ -110,8 +119,15 @@ export interface MultiplayerActions {
   receiveMapVote(data: GamePayloads['mapvote'], sender: string): void;
   receiveMapVotes(data: GamePayloads['mapvotes']): void;
   requestLobbyReturn(): void;
-  spawnPickup(kind: 'ammo' | 'health', point: Vector3, id: number): void;
+  spawnPickup(
+    kind: GamePayloads['pickup']['kind'],
+    point: Vector3,
+    id: number,
+    owner?: string,
+  ): void;
+  dropShield(point: Vector3, owner: string): void;
   removePickup(pickup: Pickup): void;
+  collectPickup(pickup: Pickup): boolean;
   tallyDeath(victim: string, killer?: string | null): void;
   colorFor(id: string): CharacterColor | undefined;
   applyScores(rows: ScoreRow[]): void;

@@ -51,6 +51,7 @@ export interface MatchStart {
   spawn?: number;
   spawns?: Record<string, number>;
   broken?: number[];
+  shields?: Array<{ id: string; durability: number; active: boolean }>;
 }
 export interface MovablePropStates {
   s: number[];
@@ -64,6 +65,7 @@ export interface PlayerDamage {
 }
 export interface PlayerDeath {
   killer?: string | null;
+  pos?: WireVector;
   dir?: WireVector | null;
   over?: boolean;
   how?: string | null;
@@ -84,10 +86,13 @@ export interface GamePayloads {
   mapvote: { voteId: number; map: MapKey };
   mapvotes: { voteId: number; ballots: MapBallot[] };
   backtolobby: EmptyPayload;
-  pickup: { id: number; kind: PickupKind; pos: WireVector };
-  taken: { id: number };
+  pickup: { id: number; kind: PickupKind; pos: WireVector; owner?: string };
+  taken: { id: number; by?: string };
   take: { id: number };
+  'shield-toggle': EmptyPayload;
+  'shield-state': { id: string; active: boolean; durability: number };
   ps: number[];
+  'damage-intent': PlayerDamage & { target: string };
   pdmg: PlayerDamage;
   pdead: PlayerDeath;
   nade: { pos: WireVector; vel: WireVector };

@@ -126,6 +126,59 @@ it('clears emote-only joint transforms before applying knockdown', () => {
   }
 });
 
+it('mounts a held shield on the left forearm while the weapon stays in the right hand', () => {
+  const scene = new Scene();
+  const resources = new SceneResources();
+  const remote = new RemotePlayer(
+    {
+      scene,
+      resources,
+      effects: { debris() {}, blood() {}, bloodPool() {} },
+      localEye: () => null,
+    },
+    'peer',
+    'paper',
+    0,
+    INK.BLUE,
+  );
+  try {
+    const before = resources.resourceCount;
+    remote.push([0, 0, 0, 0, 0, 0, 64 | 16, 100, 0, 0, 0], 1);
+    remote.setShield(25, false);
+    remote.update(0.016, 1.1);
+    const shield = remote.J.foreL.children.find(
+      (child) =>
+        child instanceof Group &&
+        child.children.some(
+          (piece) =>
+            piece instanceof Mesh &&
+            piece.geometry instanceof BoxGeometry &&
+            piece.geometry.parameters.width === 0.92,
+        ),
+    );
+    expect(shield).toBeDefined();
+    expect(shield?.parent).toBe(remote.J.foreL);
+    expect(remote.J.armL.rotation.x).toBeCloseTo(-0.35);
+    const weapon = remote.J.gun.children.find((child) => child instanceof Group);
+    expect(weapon?.parent).toBe(remote.J.gun);
+    remote.setShield(25, true);
+    remote.update(0.016, 1.2);
+    expect(remote.J.armL.rotation.x).toBeCloseTo(-1.2);
+    expect(weapon?.parent).toBe(remote.J.gun);
+    remote.setWeapon(3);
+    remote.update(0.016, 1.3);
+    expect(shield?.parent).toBe(remote.J.foreL);
+    expect(remote.J.gun.children.some((child) => child instanceof Group)).toBe(true);
+    remote.setWeapon(0);
+    remote.setShield(0, false);
+    expect(shield?.parent).toBeNull();
+    expect(resources.resourceCount).toBe(before);
+  } finally {
+    remote.dispose();
+    resources.dispose();
+  }
+});
+
 it('uses the latest snapshot to mount the weapon and raise or lower it while aiming', () => {
   const scene = new Scene();
   const resources = new SceneResources();

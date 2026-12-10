@@ -7,6 +7,8 @@ import type { CharacterColor } from '../shared/character-color.js';
 export interface CombatMessagePeer {
   readonly name: string;
   readonly center: Vector3;
+  readonly body: { readonly pos: Vector3 };
+  readonly root: object | null;
   ragdoll(direction: Vector3 | null, over: boolean): void;
 }
 export interface CombatMessagePorts {
@@ -39,6 +41,7 @@ export interface CombatMessagePorts {
   };
   canReceiveDamage?(sender: string): boolean;
   tally(victim: string, killer?: string | null): void;
+  dropShield(point: Vector3, owner: string): void;
 }
 /** Applies already validated combat messages; transport decoding and views have separate owners. */
 export class CombatMessages {
@@ -69,6 +72,13 @@ export class CombatMessages {
       ? scores.get(data.killer)?.name || opponents.get(data.killer)?.name
       : null;
     if (opponent) {
+      if (transport.isHost && opponent.root && (game.state === 'play' || game.state === 'dying')) {
+        const reported = data.pos ? new Vector3().fromArray(data.pos) : null;
+        // Trust the victim's exact death position only near its latest replicated position.
+        const point =
+          reported && reported.distanceTo(opponent.body.pos) <= 8 ? reported : opponent.body.pos;
+        this.ports.dropShield(point, sender);
+      }
       opponent.ragdoll(data.dir ? new Vector3().fromArray(data.dir) : null, !!data.over);
       feedback.death(opponent.center);
     }

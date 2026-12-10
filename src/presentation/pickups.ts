@@ -30,6 +30,12 @@ export function presentPickup(
   map: MapKey,
   point: THREE.Vector3,
 ) {
+  if (kind === 'shield') {
+    ports.hud.kill('ESCUDO · B PARA ACTIVAR', 0);
+    ports.audio.pickup();
+    ports.effects.strokeBurst(point, INK.BLUE, 12, 4, { life: 0.3 });
+    return;
+  }
   ports.hud.kill(kind === 'ammo' ? '+AMMO · +GRENADE' : HEALTH_LABELS[map], 0);
   ports.audio.pickup();
   ports.effects.strokeBurst(point, kind === 'ammo' ? INK.BLUE : INK.GREEN, 12, 4, { life: 0.3 });
@@ -50,7 +56,18 @@ export class PickupModels {
   create(kind: PickupKind, map: MapKey) {
     const pmat = this.materials;
     const g = new THREE.Group();
-    if (kind === 'ammo') {
+    if (kind === 'shield') {
+      const shield = new THREE.Group();
+      shield.rotation.x = -0.3;
+      shield.add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.3, 0.07), pmat.ammo));
+      const horizontal = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.09), pmat.cap);
+      horizontal.position.set(0, 0.26, 0.04);
+      shield.add(horizontal);
+      const vertical = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.09), pmat.cap);
+      vertical.position.set(0, 0.26, 0.04);
+      shield.add(vertical);
+      g.add(shield);
+    } else if (kind === 'ammo') {
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.5, 10), pmat.ammo));
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 8), pmat.cap);
       c.position.y = 0.33;

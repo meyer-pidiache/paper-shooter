@@ -26,6 +26,7 @@ import { updateMovableProps } from '../gameplay/movable-props.js';
 export function createApplication(options: ApplicationOptions) {
   const runtime = createRuntime(options, {
     spawnPickup: (...args) => pickups.spawnPickup(...args),
+    reportDamage: (id, hit) => multiplayer.reportDamage(id, hit),
     playerColorChanged: (color) => multiplayer.setPlayerColor(color),
   });
   const audio = runtime.audio;
@@ -67,6 +68,14 @@ export function createApplication(options: ApplicationOptions) {
     spawnPoints: () => runtime.state.level.pickups,
     collected: (kind, point) => presentPickup(pickupFeedback, kind, runtime.state.level.key, point),
   });
+  const dropShield = (point: import('three').Vector3, owner: string) => {
+    if (
+      runtime.net.isHost &&
+      runtime.game.mode === 'ffa' &&
+      (runtime.game.state === 'play' || runtime.game.state === 'dying')
+    )
+      pickups.spawnPickup('shield', point, null, owner);
+  };
   const combat = runtime.combat;
   const focusMarker = new FocusMarker({
     camera: runtime.R.camera,
@@ -150,6 +159,7 @@ export function createApplication(options: ApplicationOptions) {
       runtime.effects.strokeBurst(point, INK.BLUE, 24, 6, { life: 0.5, size: 0.03 });
       audio.spawn(point);
     },
+    dropShield,
     exitLock: () => runtime.input.exitLock(),
     endFocus: () => focus.endFocus(),
     session: {
@@ -287,7 +297,9 @@ export function createApplication(options: ApplicationOptions) {
       receiveMapVotes: (...args) => session.mapVote.receiveState(...args),
       requestLobbyReturn: () => session.requestLobbyReturn(),
       spawnPickup: (...args) => pickups.spawnPickup(...args),
+      dropShield,
       removePickup: (...args) => pickups.removePickup(...args),
+      collectPickup: (...args) => pickups.collectPickup(...args),
       tallyDeath: (...args) => match.tallyDeath(...args),
       colorFor,
       applyScores: (...args) => match.applyScores(...args),
@@ -386,6 +398,7 @@ export function createApplication(options: ApplicationOptions) {
       updatePickups: (...args) => pickups.updatePickups(...args),
       updateMovableProps: (dt) =>
         updateMovableProps(runtime.world, runtime.state.level.movableProps, dt),
+      toggleShield: () => multiplayer.toggleShield(),
       netUpdate: (...args) => multiplayer.netUpdate(...args),
       updateWaves: (...args) => waves.updateWaves(...args),
       updateArenaPickups: (...args) => pickups.updateArenaPickups(...args),

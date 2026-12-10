@@ -178,6 +178,300 @@ describe('shooter ink', { timeout: 10_000 }, () => {
 });
 
 describe('complete multiplayer sessions through an in-memory signaling boundary', () => {
+  it('lets the host block 25 frontal impacts while lateral, rear and originless hits still count', async () => {
+    vi.useFakeTimers();
+    const make = clients();
+    const host = make();
+    const guest = make();
+    await host.app.multiplayer.createLobby(false);
+    await guest.app.multiplayer.joinLobby(host.net.code);
+    host.app.session.hostStart();
+    await flushMessages();
+    host.player.body.pos.set(0, 0, -8);
+    guest.player.body.pos.set(0, 0, 0);
+    guest.player.yaw = 0;
+    host.frame(0.016, 3);
+    guest.frame(0.016, 3);
+    await flushMessages();
+    guest.player.shieldT = 0;
+    host.player.shieldT = 0;
+    const target = host.remote.get(guest.net.id);
+    target.setShield(25, true);
+    guest.player.setShield(25, true);
+    const shot = () =>
+      host.app.combat.hitPlayer(target, 10, {
+        part: 'torso',
+        source: 'rifle',
+        point: target.center,
+        dir: new Vector3(0, 0, -1),
+        crit: false,
+      });
+    const hp = guest.player.hp;
+    shot();
+    await flushMessages();
+    expect(guest.player.hp).toBe(hp);
+    expect(guest.player.shieldDurability).toBe(24);
+    expect(target.shieldDurability).toBe(24);
+    guest.frame(0.016);
+    expect(guest.hud.el.shieldNum.textContent).toBe('24/25');
+    host.app.multiplayer.reportDamage(guest.net.id, {
+      amount: 10,
+      from: [0, 0, -3],
+      src: 'grenade',
+    });
+    await flushMessages();
+    expect(guest.player.hp).toBe(hp);
+    expect(guest.player.shieldDurability).toBe(23);
+
+    host.player.body.pos.set(8, 0, 0);
+    host.player.center.copy(host.player.body.pos);
+    shot();
+    host.player.body.pos.set(0, 0, 8);
+    host.player.center.copy(host.player.body.pos);
+    shot();
+    host.app.multiplayer.reportDamage(guest.net.id, { amount: 5, from: null, src: 'grenade' });
+    await flushMessages();
+    expect(guest.player.hp).toBe(hp - 25);
+    expect(guest.player.shieldDurability).toBe(23);
+
+    host.player.body.pos.set(0, 0, -8);
+    host.player.center.copy(host.player.body.pos);
+    for (let i = 0; i < 23; i++) shot();
+    await flushMessages();
+    await flushMessages();
+    await flushMessages();
+    expect(guest.player.hp).toBe(hp - 25);
+    expect(guest.player.shieldDurability).toBe(0);
+    expect(guest.player.shieldActive).toBe(false);
+    expect(target.shieldDurability).toBe(0);
+    guest.frame(0.016);
+    expect(guest.hud.el.shieldStatus.hidden).toBe(true);
+    shot();
+    await flushMessages();
+    expect(guest.player.hp).toBe(hp - 35);
+  });
+
+  it('uses the host to adjudicate damage to itself and ignores direct peer damage packets', async () => {
+    vi.useFakeTimers();
+    const make = clients();
+    const host = make();
+    const guest = make();
+    await host.app.multiplayer.createLobby(false);
+    await guest.app.multiplayer.joinLobby(host.net.code);
+    host.app.session.hostStart();
+    await flushMessages();
+    host.player.body.pos.set(0, 0, 0);
+    guest.player.body.pos.set(0, 0, -8);
+    host.player.yaw = 0;
+    host.frame(0.016, 3);
+    guest.frame(0.016, 3);
+    await flushMessages();
+    host.player.shieldT = 0;
+    host.player.setShield(25, true);
+    guest.remote.get(host.net.id).setShield(25, true);
+    const hp = host.player.hp;
+    guest.net.sendTo(host.net.id, 'pdmg', { amount: 30, from: [0, 0, -8] });
+    await flushMessages();
+    expect(host.player.hp).toBe(hp);
+    expect(host.player.shieldDurability).toBe(25);
+    guest.app.multiplayer.reportDamage(host.net.id, {
+      amount: 30,
+      from: guest.player.center.toArray(),
+      src: 'rifle',
+    });
+    await flushMessages();
+    expect(host.player.hp).toBe(hp);
+    expect(host.player.shieldDurability).toBe(24);
+    expect(guest.remote.get(host.net.id).shieldDurability).toBe(24);
+    guest.app.multiplayer.reportDamage(host.net.id, {
+      amount: 10,
+      from: [0, 0, 8],
+      src: 'grenade',
+    });
+    await flushMessages();
+    expect(host.player.hp).toBe(hp - 10);
+    expect(host.player.shieldDurability).toBe(24);
+  });
+
+  it('awards a nearby player one shield, shows B above HP and synchronizes the toggle', async () => {
+    vi.useFakeTimers();
+    const make = clients();
+    const host = make();
+    const guest = make();
+    await host.app.multiplayer.createLobby(false);
+    await guest.app.multiplayer.joinLobby(host.net.code);
+    host.app.session.hostStart();
+    await flushMessages();
+    host.player.die();
+    await flushMessages();
+    const drop = host.state.pickups.find((pickup) => pickup.kind === 'shield');
+    expect(guest.state.pickups.some((pickup) => pickup.id === drop.id)).toBe(true);
+
+    host.app.match.respawnLocal();
+    host.player.center.copy(drop.mesh.position);
+    host.app.pickups.updatePickups(0);
+    expect(host.player.shieldDurability).toBe(0);
+    expect(host.state.pickups).toContain(drop);
+
+    guest.net.send('take', { id: drop.id });
+    await flushMessages();
+    expect(host.state.pickups).toContain(drop);
+    expect(guest.player.shieldDurability).toBe(0);
+
+    guest.player.body.pos.set(drop.mesh.position.x, drop.base - 0.6, drop.mesh.position.z);
+    guest.frame(0.016, 3);
+    await flushMessages();
+    host.app.multiplayer.netUpdate(0.016);
+    expect(host.remote.get(guest.net.id).snapB.p.distanceTo(drop.mesh.position)).toBeLessThan(2.5);
+    await vi.advanceTimersByTimeAsync(310);
+    guest.frame(0.016);
+    await flushMessages();
+    expect(host.state.pickups).not.toContain(drop);
+    expect(guest.state.pickups.some((pickup) => pickup.id === drop.id)).toBe(false);
+    expect(guest.player.shieldDurability).toBe(25);
+    expect(host.remote.get(guest.net.id).shieldDurability).toBe(25);
+    expect(guest.player.heldShield?.parent).toBe(guest.player.rig);
+    const visibleShield = host.remote
+      .get(guest.net.id)
+      .J.foreL.children.find((child) =>
+        child.children.some((piece) => piece.geometry?.parameters?.width === 0.92),
+      );
+    expect(visibleShield).toBeDefined();
+    const second = host.app.pickups.spawnPickup('shield', guest.player.body.pos.clone());
+    await flushMessages();
+    guest.net.send('take', { id: second.id });
+    await flushMessages();
+    expect(host.state.pickups).toContain(second);
+    expect(guest.player.shieldDurability).toBe(25);
+    guest.frame(0.016);
+    const status = guest.hud.el.shieldStatus;
+    expect(status.hidden).toBe(false);
+    expect(status.textContent).toContain('PULSA B PARA ACTIVAR');
+    const weapon = guest.player.weapon;
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
+    guest.frame(0.016);
+    await flushMessages();
+    guest.frame(0.016);
+    expect(guest.player.shieldActive).toBe(true);
+    expect(guest.player.heldShieldInk?.uniforms.uFill.value).toBe(0);
+    expect(guest.player.heldShieldInk?.inkId).toBe(INK.RED);
+    expect(host.remote.get(guest.net.id).shieldActive).toBe(true);
+    host.app.multiplayer.netUpdate(0.016);
+    expect(host.remote.get(guest.net.id).J.armL.rotation.x).toBeCloseTo(-1.2);
+    expect(status.textContent).toContain('PULSA B PARA DESACTIVAR');
+    expect(guest.player.weapon).toBe(weapon);
+    host.net.maxPlayers = 3;
+    const observer = make();
+    await observer.app.multiplayer.joinLobby(host.net.code);
+    await flushMessages();
+    expect(observer.remote.get(guest.net.id).shieldDurability).toBe(25);
+    expect(observer.remote.get(guest.net.id).shieldActive).toBe(true);
+    expect(observer.remote.get(guest.net.id).J.foreL.children.length).toBeGreaterThan(1);
+    const magazine = weapon.mag;
+    document.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
+    guest.frame(0.016);
+    expect(guest.player.firing).toBe(true);
+    expect(weapon.mag).toBeLessThan(magazine);
+    expect(guest.player.shieldActive).toBe(true);
+    document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyB' }));
+    guest.frame(0.016);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
+    guest.frame(0.016);
+    await flushMessages();
+    expect(guest.player.shieldActive).toBe(false);
+    expect(guest.player.heldShieldInk?.uniforms.uFill.value).toBe(0);
+    expect(guest.player.heldShieldInk?.inkId).toBe(INK.BLUE);
+    expect(host.remote.get(guest.net.id).shieldActive).toBe(false);
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyB' }));
+    guest.player.reset(guest.player.body.pos.clone());
+    guest.frame(0.016);
+    expect(status.hidden).toBe(true);
+    expect(guest.player.heldShield).toBeNull();
+
+    guest.player.die();
+    await flushMessages();
+    const guestDrop = host.state.pickups.find(
+      (pickup) => pickup.kind === 'shield' && pickup.droppedBy === guest.net.id,
+    );
+    expect(guestDrop).toBeDefined();
+    host.player.body.pos.set(
+      guestDrop.mesh.position.x,
+      guestDrop.base - 0.6,
+      guestDrop.mesh.position.z,
+    );
+    host.frame(0.016);
+    await flushMessages();
+    expect(host.player.shieldDurability).toBe(25);
+    expect(guest.remote.get(host.net.id).shieldDurability).toBe(25);
+  });
+
+  it('drops one shield at each multiplayer death and expires it on the host after 60 seconds', async () => {
+    vi.useFakeTimers();
+    const make = clients();
+    const host = make();
+    const guest = make();
+    await host.app.multiplayer.createLobby(false);
+    await guest.app.multiplayer.joinLobby(host.net.code);
+    host.app.session.hostStart();
+    await flushMessages();
+    guest.frame(0.016, 3);
+    host.frame(0.016, 3);
+    await flushMessages();
+
+    const deathPosition = guest.player.body.pos.clone();
+    guest.player.die();
+    await flushMessages();
+    const hostDrop = host.state.pickups.find((pickup) => pickup.kind === 'shield');
+    const guestDrop = guest.state.pickups.find((pickup) => pickup.kind === 'shield');
+    expect(hostDrop).toBeDefined();
+    expect(guestDrop?.id).toBe(hostDrop.id);
+    expect(hostDrop.mesh.position.toArray()).toEqual([
+      deathPosition.x,
+      deathPosition.y + 0.6,
+      deathPosition.z,
+    ]);
+    expect(hostDrop.life).toBe(60);
+
+    // Collection is added in step 2; a premature take request cannot remove the shield.
+    guest.net.send('take', { id: hostDrop.id });
+    await flushMessages();
+    const clock = vi.spyOn(performance, 'now');
+    clock.mockReturnValue(hostDrop.expiresAt - 1_000);
+    host.app.pickups.updatePickups(0);
+    guest.app.pickups.updatePickups(60);
+    expect(hostDrop.life).toBe(1);
+    expect(host.state.pickups).toContain(hostDrop);
+    expect(guest.state.pickups).toContain(guestDrop);
+    clock.mockReturnValue(hostDrop.expiresAt);
+    host.app.pickups.updatePickups(0);
+    await flushMessages();
+    clock.mockRestore();
+    expect(host.state.pickups).not.toContain(hostDrop);
+    expect(guest.state.pickups).not.toContain(guestDrop);
+
+    const hostPosition = host.player.body.pos.clone();
+    host.player.die();
+    await flushMessages();
+    const localDrop = host.state.pickups.find((pickup) => pickup.kind === 'shield');
+    expect(localDrop.mesh.position.toArray()).toEqual([
+      hostPosition.x,
+      hostPosition.y + 0.6,
+      hostPosition.z,
+    ]);
+    expect(guest.state.pickups.some((pickup) => pickup.id === localDrop.id)).toBe(true);
+
+    // The host keeps authoring drops even while its own player awaits respawn.
+    guest.app.match.respawnLocal();
+    guest.frame(0.016, 3);
+    await flushMessages();
+    guest.player.die();
+    await flushMessages();
+    expect(host.state.pickups.filter((pickup) => pickup.kind === 'shield')).toHaveLength(2);
+    expect(guest.state.pickups.filter((pickup) => pickup.kind === 'shield')).toHaveLength(2);
+  });
+
   it(
     'restores a reload through Quick Play in a full match and replaces the old connection for everyone',
     { timeout: 15_000 },

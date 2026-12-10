@@ -119,15 +119,18 @@ it('reports death before scoring and preserves headshot, suicide and respawn fee
   app.match.onLocalDeath();
   expect(events.map(([kind, type]) => [kind, type])).toEqual([
     ['broadcast', 'pdead'],
+    ['send', 'pickup'],
     ['send', 'score'],
   ]);
   expect(events[0][2]).toEqual({
     killer: 'other',
+    pos: player.body.pos.toArray(),
     dir: [0, 0, -1],
     over: true,
     how: 'rifle',
     crit: true,
   });
+  expect(events[1][2]).toMatchObject({ kind: 'shield', pos: player.body.pos.toArray() });
   expect(scores.get('local').deaths).toBe(1);
   expect(scores.get('other').kills).toBe(1);
   expect(kill).toHaveBeenLastCalledWith(
@@ -153,8 +156,9 @@ it('reports death before scoring and preserves headshot, suicide and respawn fee
   player.lastHit = { amount: 100, src: 'unknown' };
   app.match.onLocalDeath();
   expect(scores.get('local')).toMatchObject({ kills: 0, deaths: 2 });
-  expect(events.at(-2)[2]).toEqual({
+  expect(events.at(-3)[2]).toEqual({
     killer: 'local',
+    pos: player.body.pos.toArray(),
     dir: null,
     over: true,
     how: null,

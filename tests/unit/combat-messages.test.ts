@@ -32,6 +32,7 @@ function fixture() {
       cut: record('cut'),
     },
     tally: record('tally'),
+    dropShield: record('shield-drop'),
   };
   return { ports, events, owner: new CombatMessages(ports) };
 }

@@ -35,7 +35,10 @@ const valid: GamePayloads = {
   pickup: { id: 1, kind: 'health', pos: [1, 2, 3] },
   taken: { id: 1 },
   take: { id: 1 },
+  'shield-toggle': {},
+  'shield-state': { id: 'guest', active: true, durability: 25 },
   ps: [0, 1, 0, 0, 0, 1, 64, 120, 0, 0, 0],
+  'damage-intent': { target: 'guest', amount: 25, from: [1, 2, 3], src: 'rifle' },
   pdmg: { amount: 25, from: [1, 2, 3], by: 'host', crit: false, src: 'rifle' },
   pdead: { killer: null, dir: null, over: false, how: null, crit: false },
   nade: { pos: [1, 2, 3], vel: [4, 5, 6] },
@@ -57,6 +60,13 @@ describe('gameplay wire contracts', () => {
   });
   it('accepts optional legacy fields and grapple snapshots', () => {
     expect(isGamePayload('start', { spawn: 2, late: true, broken: [0, 1] })).toBe(true);
+    expect(
+      isGamePayload('start', {
+        spawn: 2,
+        late: true,
+        shields: [{ id: 'guest', durability: 12, active: true }],
+      }),
+    ).toBe(true);
     expect(isGamePayload('pdmg', { amount: 0 })).toBe(true);
     expect(isGamePayload('pdead', {})).toBe(true);
     expect(isGamePayload('ps', [0, 1, 0, 0, 0, 0, 192, 100, 0, 0, 0, 2, 3, 4])).toBe(true);
@@ -108,6 +118,8 @@ describe('gameplay wire contracts', () => {
       ['player-color', { color: 'green' }],
       ['player-color', 'x'.repeat(17)],
       ['pdmg', { amount: -1 }],
+      ['damage-intent', { target: '', amount: 25 }],
+      ['damage-intent', { target: 'guest', amount: 25, from: [1, 2] }],
       ['pdmg', { amount: NaN }],
       ['pdmg', { amount: Infinity }],
       ['pdmg', { amount: 10001 }],
@@ -115,6 +127,9 @@ describe('gameplay wire contracts', () => {
       ['nade', { pos: [0, 0, 0], vel: [0, null, 0] }],
       ['pickup', { id: 1, kind: 'invalid', pos: [0, 0, 0] }],
       ['take', { id: -1 }],
+      ['start', { spawn: 0, shields: [{ id: 'guest', durability: 26, active: true }] }],
+      ['shield-state', { id: 'guest', active: true, durability: 26 }],
+      ['shield-state', { id: 'guest', active: 'yes', durability: 25 }],
       ['ps', valid.ps.slice(0, 8)],
       ['ps', [...valid.ps.slice(0, 5), 4, ...valid.ps.slice(6)]],
       ['ps', [...valid.ps.slice(0, 6), 128, ...valid.ps.slice(7)]],

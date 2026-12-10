@@ -141,6 +141,16 @@ const startShape = record({
   spawn: optional(index),
   spawns: optional(spawnTable),
   broken: optional(array(integer, 2048)),
+  shields: optional(
+    array(
+      record({
+        id,
+        durability: (value) => integer(value) && (value as number) <= 25,
+        active: boolean,
+      }),
+      MAX_PLAYERS,
+    ),
+  ),
 });
 function start(value: unknown): boolean {
   return (
@@ -248,12 +258,26 @@ const validators: Record<keyof import('./game-message-types.js').GamePayloads, V
   backtolobby: empty,
   pickup: record({
     id: integer,
-    kind: (value) => value === 'ammo' || value === 'health',
+    kind: (value) => value === 'ammo' || value === 'health' || value === 'shield',
     pos: vector,
+    owner: optional(id),
   }),
-  taken: reference,
+  taken: record({ id: integer, by: optional(id) }),
   take: reference,
+  'shield-toggle': empty,
+  'shield-state': record({
+    id,
+    active: boolean,
+    durability: (value) => integer(value) && (value as number) <= 25,
+  }),
   ps: snapshot,
+  'damage-intent': record({
+    target: id,
+    amount: (value) => number(value) && (value as number) >= 0 && (value as number) <= 10000,
+    from: optional(nullable(vector)),
+    crit: optional(boolean),
+    src: optional(text(32)),
+  }),
   pdmg: record({
     amount: (value) => number(value) && (value as number) >= 0 && (value as number) <= 10000,
     from: optional(nullable(vector)),
@@ -263,6 +287,7 @@ const validators: Record<keyof import('./game-message-types.js').GamePayloads, V
   }),
   pdead: record({
     killer: optional(nullable(id)),
+    pos: optional(vector),
     dir: optional(nullable(vector)),
     over: optional(boolean),
     how: optional(nullable(text(64))),

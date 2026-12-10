@@ -88,11 +88,13 @@ export class MatchController {
     const how = killer ? this.howWord(hit?.src) : null;
     transport.broadcast('pdead', {
       killer,
+      pos: [player.body.pos.x, player.body.pos.y, player.body.pos.z],
       dir: direction,
       over: ragdollOverkill(hit),
       how,
       crit: !!hit?.crit,
     });
+    if (transport.isHost && transport.id) this.ports.dropShield(player.body.pos, transport.id);
     if (transport.isHost && transport.id !== null) this.tallyDeath(transport.id, killer);
     session.playerDied();
     const killerName = killer ? scores.get(killer)?.name : null;

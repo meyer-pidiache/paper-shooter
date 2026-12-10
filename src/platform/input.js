@@ -40,6 +40,7 @@ export class Input {
     this.bindings = cloneKeyBindings();
     this.keyMap = {};
     this.mouseMap = {};
+    this.shieldControl = false;
     this.pressedCodes = new Set();
     this.pressedMouseButtons = new Set();
     this._mapBindings();
@@ -162,9 +163,18 @@ export class Input {
   _syncKeys() {
     this.keys = {};
     for (const code of this.pressedCodes) {
+      if (this.shieldControl && code === 'KeyB') {
+        this.keys.shield = true;
+        continue;
+      }
       const action = this.keyMap[code];
       if (action) this.keys[action] = true;
     }
+  }
+  setShieldControl(enabled) {
+    if (this.shieldControl === enabled) return;
+    this.shieldControl = enabled;
+    this._syncKeys();
   }
   _syncMouseButtons() {
     this.mouseBtns = {};

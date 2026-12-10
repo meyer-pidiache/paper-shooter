@@ -59,6 +59,7 @@ export interface MatchPorts {
   hud: MatchHud;
   bindMapVote(onVote: (map: MapKey) => void): void;
   spawnFeedback(point: Vector3): void;
+  dropShield(point: Vector3, owner: string): void;
   exitLock(): void;
   endFocus(): void;
   session: {
