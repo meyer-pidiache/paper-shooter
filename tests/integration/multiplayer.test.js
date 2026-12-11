@@ -48,6 +48,46 @@ function fireTestShot(client) {
   }
 }
 
+it(
+  'publishes gunfire pings to both minimap styles, not continuous opponent snapshots',
+  { timeout: 10_000 },
+  async () => {
+    const make = clients();
+    const host = make();
+    const guest = make();
+    await host.app.multiplayer.createLobby(false);
+    await guest.app.multiplayer.joinLobby(host.net.code);
+    host.app.session.hostStart();
+    await flushMessages();
+
+    const minimap = vi.spyOn(guest.app.runtime.hud, 'setMinimapPose');
+    const visible = () => {
+      guest.frame();
+      return minimap.mock.lastCall[0].blips;
+    };
+    for (let i = 0; i < 3; i++) host.app.multiplayer.netUpdate(0);
+    await flushMessages();
+    expect(guest.remote.get(host.net.id).root).not.toBeNull();
+    expect(visible()).toEqual([]);
+    host.net.broadcast('shots', { k: 'rifle', e: [] });
+    host.net.broadcast('shots', { k: 'katana', e: [0, 1, 2] });
+    await flushMessages();
+    expect(visible()).toEqual([]);
+
+    const { x, z } = guest.remote.get(host.net.id).body.pos;
+    fireTestShot(host);
+    host.app.multiplayer.netUpdate(0);
+    await flushMessages();
+    const ping = [{ x, z, kind: 'enemy' }];
+    expect(visible()).toEqual(ping);
+    guest.app.runtime.userSettings.setMinimapStyle('radar');
+    expect(visible()).toEqual(ping);
+
+    guest.app.session.startMatch(false);
+    expect(visible()).toEqual([]);
+  },
+);
+
 // The multiplayer cases start two full clients with real arena rebuilds.
 describe('shooter ink', { timeout: 10_000 }, () => {
   it.each([
