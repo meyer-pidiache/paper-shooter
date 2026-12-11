@@ -345,7 +345,8 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     host.player.die();
     await flushMessages();
     const drop = host.state.pickups.find((pickup) => pickup.kind === 'shield');
-    expect(guest.state.pickups.some((pickup) => pickup.id === drop.id)).toBe(true);
+    const guestPickup = guest.state.pickups.find((pickup) => pickup.id === drop.id);
+    expect(guestPickup?.mesh.parent).toBe(guest.renderer.scene);
 
     host.app.match.respawnLocal();
     host.player.center.copy(drop.mesh.position);
@@ -370,10 +371,18 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     host.app.multiplayer.netUpdate(0.016);
     expect(host.remote.get(guest.net.id).snapB.p.distanceTo(drop.mesh.position)).toBeLessThan(2.5);
     await vi.advanceTimersByTimeAsync(310);
+    // The grant itself must clean up the exact pickup, even without the separate removal.
+    const send = host.net.send.bind(host.net);
+    const withoutTaken = vi.spyOn(host.net, 'send').mockImplementation((type, data, relay) => {
+      if (type !== 'taken') send(type, data, relay);
+    });
     guest.frame(0.016);
     await flushMessages();
+    withoutTaken.mockRestore();
     expect(host.state.pickups).not.toContain(drop);
     expect(guest.state.pickups.some((pickup) => pickup.id === drop.id)).toBe(false);
+    expect(drop.mesh.parent).toBeNull();
+    expect(guestPickup.mesh.parent).toBeNull();
     expect(guest.player.shieldDurability).toBe(5);
     expect(host.remote.get(guest.net.id).shieldDurability).toBe(5);
     expect(observer.remote.get(guest.net.id).shieldDurability).toBe(5);
@@ -413,6 +422,8 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     await flushMessages();
     host.app.multiplayer.netUpdate(0.05);
     expect(guest.player.shieldActive).toBe(true);
+    expect(guest.hud.el.crosshair.classList.contains('shield')).toBe(true);
+    expect(guest.hud.el.crosshair.classList.contains('ads')).toBe(false);
     expect(guest.player.firing).toBe(false);
     expect(rifle.mag).toBe(magazine);
     expect(shield.root.position.y).toBeGreaterThan(localRest);
@@ -430,6 +441,7 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     guest.player.switchTo(0);
     guest.frame(0.016, 3);
     await flushMessages();
+    expect(guest.hud.el.crosshair.classList.contains('shield')).toBe(false);
     expect(shield.root.visible).toBe(false);
     expect(rifle.root.visible).toBe(true);
     expect(remoteShield.parent).toBeNull();
@@ -445,6 +457,8 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
       (pickup) => pickup.kind === 'shield' && pickup.droppedBy === guest.net.id,
     );
     expect(guestDrop).toBeDefined();
+    const observedDrop = observer.state.pickups.find((pickup) => pickup.id === guestDrop.id);
+    expect(observedDrop?.mesh.parent).toBe(observer.renderer.scene);
     host.player.body.pos.set(
       guestDrop.mesh.position.x,
       guestDrop.base - 0.6,
@@ -454,6 +468,8 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     await flushMessages();
     expect(host.player.shieldDurability).toBe(5);
     expect(guest.remote.get(host.net.id).shieldDurability).toBe(5);
+    expect(observer.state.pickups).not.toContain(observedDrop);
+    expect(observedDrop.mesh.parent).toBeNull();
   });
 
   it('drops one shield at each multiplayer death and expires it on the host after 60 seconds', async () => {
@@ -483,7 +499,7 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     ]);
     expect(hostDrop.life).toBe(60);
 
-    // Collection is added in step 2; a premature take request cannot remove the shield.
+    // The original owner cannot collect their own drop.
     guest.net.send('take', { id: hostDrop.id });
     await flushMessages();
     const clock = vi.spyOn(performance, 'now');

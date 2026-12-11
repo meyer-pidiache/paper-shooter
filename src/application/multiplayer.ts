@@ -321,12 +321,15 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   net.onHost('pickup', (d) => {
     if (!net.isHost) spawnPickup(d.kind, new THREE.Vector3().fromArray(d.pos), d.id, d.owner);
   });
-  net.onHost('taken', (d) => {
-    const p = ports.local.pickups.find((x) => x.id === d.id);
-    if (!p) return;
-    if (p.kind === 'shield' && d.by === net.id && player.alive)
+  function confirmPickup(id: number, by?: string, shieldOnly = false) {
+    const p = ports.local.pickups.find((x) => x.id === id);
+    if (!p || (shieldOnly && p.kind !== 'shield')) return;
+    if (p.kind === 'shield' && by === net.id && player.alive)
       pickupCollected(p.kind, p.mesh.position);
     removePickup(p);
+  }
+  net.onHost('taken', (d) => {
+    confirmPickup(d.id, d.by);
   });
   net.on('take', (d, sender) => {
     if (!net.isHost) return;
@@ -348,13 +351,18 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       actor.setShield(SHIELD_MAX_DURABILITY);
       removePickup(p);
       net.send('taken', { id: d.id, by: sender });
-      net.send('shield-state', { id: sender, durability: SHIELD_MAX_DURABILITY });
+      net.send('shield-state', {
+        id: sender,
+        durability: SHIELD_MAX_DURABILITY,
+        pickupId: p.id,
+      });
       return;
     }
     removePickup(p);
     net.send('taken', { id: d.id });
   });
   net.onHost('shield-state', (data) => {
+    if (data.pickupId !== undefined) confirmPickup(data.pickupId, data.id, true);
     const previous =
       data.id === net.id ? player.shieldDurability : remote.get(data.id)?.shieldDurability;
     if (data.id === net.id) {

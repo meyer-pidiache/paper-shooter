@@ -268,6 +268,7 @@ const validators: Record<keyof import('./game-message-types.js').GamePayloads, V
   'shield-state': record({
     id,
     durability: (value) => integer(value) && (value as number) <= SHIELD_MAX_DURABILITY,
+    pickupId: optional(integer),
   }),
   ps: snapshot,
   'damage-intent': record({

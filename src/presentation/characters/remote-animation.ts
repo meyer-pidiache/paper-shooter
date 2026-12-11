@@ -135,7 +135,7 @@ export class RemoteAnimation {
     if (frame.shield) {
       J.torso.rotation.y = 0;
       this.shieldAnimation.update(frame.shieldActive, dt);
-      this.shieldAnimation.thirdPerson(J, frame.pitch);
+      this.shieldAnimation.thirdPerson(J);
     } else if (frame.blade) {
       const g = frame.blocking ? 1 : 0;
       J.armR.rotation.set(-0.9 - g * 0.9 - s * 0.6 * w * (1 - g), 0, -0.3 - g * 0.5);

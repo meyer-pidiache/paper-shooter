@@ -89,7 +89,7 @@ export interface GamePayloads {
   pickup: { id: number; kind: PickupKind; pos: WireVector; owner?: string };
   taken: { id: number; by?: string };
   take: { id: number };
-  'shield-state': { id: string; durability: number };
+  'shield-state': { id: string; durability: number; pickupId?: number };
   ps: number[];
   'damage-intent': PlayerDamage & { target: string };
   pdmg: PlayerDamage;
