@@ -21,31 +21,33 @@ export class ShieldAnimation {
 
   firstPerson(root: Object3D) {
     const g = this.raised;
-    // When fully raised, the viewport lines up with the camera's center reticle.
-    root.position.set(0.56 * (1 - g), -0.62 + 0.47 * g - 0.45 * (1 - this.equipped), -0.92);
+    // Pull the shield in as it rises, keeping the viewport aligned with the reticle.
+    root.position.set(
+      0.56 * (1 - g),
+      -0.62 + 0.47 * g - 0.45 * (1 - this.equipped),
+      -0.92 + 0.22 * g,
+    );
     root.rotation.set(-0.22 + 0.18 * g, -0.35 * (1 - g), 0.17 * (1 - g));
   }
 
   thirdPerson(joints: WalkingJoints) {
     const g = this.raised;
-    joints.armR.rotation.set(-0.28 - 1.32 * g + 0.18 * (1 - this.equipped), 0, 0.43 - 0.83 * g);
-    joints.foreR.rotation.set(-0.2 - 0.25 * g, 0, 0);
-    joints.armL.rotation.set(-0.16, 0, 0.12);
-    joints.foreL.rotation.set(-0.22, 0, 0);
-    // Keep the prop hand-mounted, but place its face relative to the torso so
-    // arm rotation and camera pitch cannot swing it away from the head.
-    const rest = 1 - g;
-    joints.gun.position.set(
-      0.51 * rest,
-      -0.12 + 0.73 * g - 0.13 * (1 - this.equipped),
-      0.18 + 0.38 * g,
+    // In guard, the elbow stays out and below the wrist, with the forearm angled toward the grip.
+    joints.armL.rotation.set(
+      -0.03 - 1.445 * g + 0.18 * (1 - this.equipped),
+      0.01 - 0.51 * g,
+      -0.52 + 1.07 * g,
     );
-    joints.torso.localToWorld(joints.gun.position);
-    joints.foreR.worldToLocal(joints.gun.position);
-    this.carryRotation.set(-0.16 * rest, 0.42 * rest, 0.14 * rest);
+    joints.foreL.rotation.set(-0.22 + 0.205 * g, -0.1 + 0.095 * g, 0.89 - 0.12 * g);
+    joints.armR.rotation.set(-0.16, 0, -0.12);
+    joints.foreR.rotation.set(-0.22, 0, 0);
+    // Keep the grip on the wrist while counter-rotating the shield face.
+    const rest = 1 - g;
+    joints.gun.position.set(0, -0.3, 0);
+    this.carryRotation.set(-0.16 * rest, -0.42 * rest, -0.14 * rest);
     joints.gun.quaternion
-      .copy(joints.armR.quaternion)
-      .multiply(joints.foreR.quaternion)
+      .copy(joints.armL.quaternion)
+      .multiply(joints.foreL.quaternion)
       .invert()
       .multiply(this.carryOrientation.setFromEuler(this.carryRotation));
   }

@@ -17,7 +17,8 @@ state followed different paths from the selected weapon.
 - Keep the durability message and late-join shield inventory, with the pose carried by the
   weapon snapshot. This removes a second command stream that could disagree with weapon
   selection. A separate reliably ordered input command would require reconciling it with snapshots.
-- Preserve new and legacy Katana shortcuts by giving shield selection its own default key, 6.
+- Use **4** for the katana and **5** for the shield. Migrate the old default pair and
+  preserve custom shortcuts.
 
 ## Consequences and verification
 

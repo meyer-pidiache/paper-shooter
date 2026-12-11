@@ -78,13 +78,13 @@ export const DEFAULT_KEY_BINDINGS: Readonly<KeyBindings> = {
   slot1: { keys: ['Digit1'], mouse: [] },
   slot2: { keys: ['Digit2'], mouse: [] },
   slot3: { keys: ['Digit3'], mouse: [] },
-  slot4: { keys: ['Digit4', 'Digit5'], mouse: [] },
+  slot4: { keys: ['Digit4'], mouse: [] },
   pause: { keys: ['Escape', 'KeyP'], mouse: [] },
   confirm: { keys: ['Enter'], mouse: [] },
   score: { keys: ['Tab'], mouse: [] },
   music: { keys: ['KeyM'], mouse: [] },
   emote: { keys: ['KeyE'], mouse: [] },
-  equipShield: { keys: ['Digit6'], mouse: [] },
+  equipShield: { keys: ['Digit5'], mouse: [] },
 };
 
 export function cloneKeyBindings(
@@ -175,12 +175,22 @@ export function normalizeKeyBindings(value: unknown): KeyBindings {
     );
   if (legacy.mouse)
     katana.mouse.push(...legacy.mouse.filter((button) => !occupiedMouse.has(button)));
-  // Preserve older assignments, including Katana aliases migrated from slot five.
-  if (source.equipShield === undefined) {
-    const keys = DEFAULT_KEY_BINDINGS.equipShield.keys.filter(
+  const shield = result.equipShield;
+  // Move only the old default pair. A custom assignment keeps priority over slot numbers.
+  if (
+    katana.keys.length === 2 &&
+    katana.keys.includes('Digit4') &&
+    katana.keys.includes('Digit5') &&
+    !katana.mouse.length &&
+    (!shield || (shield.keys.length === 1 && shield.keys[0] === 'Digit6' && !shield.mouse.length))
+  ) {
+    katana.keys = ['Digit4'];
+    result.equipShield = { keys: ['Digit5'], mouse: [] };
+  } else if (!shield) {
+    const key = [...DEFAULT_KEY_BINDINGS.equipShield.keys, 'Digit6'].find(
       (code) => !occupiedKeys.has(code) && !katana.keys.includes(code),
     );
-    result.equipShield = { keys, mouse: [] };
+    result.equipShield = { keys: key ? [key] : [], mouse: [] };
   }
   return result;
 }

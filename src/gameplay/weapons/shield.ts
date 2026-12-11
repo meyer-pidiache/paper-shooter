@@ -27,7 +27,7 @@ export class Shield {
     color: number,
     public durability: number,
   ) {
-    const { model, accent } = buildHeldShield(color);
+    const { model, accent } = buildHeldShield(color, { firstPerson: true });
     this.root = model;
     this.accent = accent;
     this.root.scale.setScalar(0.62);

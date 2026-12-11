@@ -399,9 +399,9 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(status.textContent).toContain('5/5');
     const rifle = guest.player.weapon;
     const magazine = rifle.mag;
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit6' }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit5' }));
     guest.frame(0.016, 3);
-    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Digit6' }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Digit5' }));
     await flushMessages();
     const shield = guest.player.weapon;
     expect(shield.kind).toBe('shield');
@@ -412,9 +412,10 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     const remote = host.remote.get(guest.net.id);
     const remoteShield = remote.J.gun.children.find((child) => child.isGroup);
     expect(remoteShield).toBeDefined();
+    expect(remote.J.gun.parent).toBe(remote.J.foreL);
     expect(remote.weaponIndex).toBe(4);
     host.app.multiplayer.netUpdate(0.05);
-    const remoteRest = remote.J.armR.rotation.x;
+    const remoteRest = remote.J.foreL.rotation.x;
     const localRest = shield.root.position.y;
 
     document.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
@@ -428,7 +429,7 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(rifle.mag).toBe(magazine);
     expect(shield.root.position.y).toBeGreaterThan(localRest);
     expect(remote.shieldActive).toBe(true);
-    expect(remote.J.armR.rotation.x).toBeLessThan(remoteRest);
+    expect(remote.J.foreL.rotation.x).not.toBeCloseTo(remoteRest);
     expect(observer.remote.get(guest.net.id).shieldActive).toBe(true);
     expect(status.textContent).toContain('BLOCKING');
 
@@ -445,6 +446,7 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(shield.root.visible).toBe(false);
     expect(rifle.root.visible).toBe(true);
     expect(remoteShield.parent).toBeNull();
+    expect(remote.J.gun.parent).toBe(remote.J.foreR);
 
     guest.player.reset(guest.player.body.pos.clone());
     guest.frame(0.016);
