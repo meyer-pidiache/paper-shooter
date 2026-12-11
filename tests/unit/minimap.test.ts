@@ -78,9 +78,7 @@ describe('minimap domain', () => {
       bounds,
     );
 
-    expect(layout.rects).toEqual([
-      { x: -40, z: -46, w: 80, d: 2, layer: 'platform' },
-    ]);
+    expect(layout.rects).toEqual([{ x: -40, z: -46, w: 80, d: 2, layer: 'platform' }]);
   });
 
   it('projects world positions and facing directions consistently', () => {
