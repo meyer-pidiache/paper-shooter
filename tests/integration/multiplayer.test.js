@@ -178,7 +178,7 @@ describe('shooter ink', { timeout: 10_000 }, () => {
 });
 
 describe('complete multiplayer sessions through an in-memory signaling boundary', () => {
-  it('lets the host block 25 frontal impacts while lateral and rear hits still count', async () => {
+  it('lets the host block five frontal impacts while lateral and rear hits still count', async () => {
     vi.useFakeTimers();
     const make = clients();
     const host = make();
@@ -196,8 +196,13 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     guest.player.shieldT = 0;
     host.player.shieldT = 0;
     const target = host.remote.get(guest.net.id);
-    target.setShield(25, true);
-    guest.player.setShield(25, true);
+    target.setShield(5);
+    guest.player.setShield(5);
+    guest.player.switchTo(4);
+    document.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
+    guest.frame(0.016, 3);
+    await flushMessages();
+    expect(target.shieldActive).toBe(true);
     const shot = () =>
       host.app.combat.hitPlayer(target, 10, {
         part: 'torso',
@@ -210,14 +215,14 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     shot();
     await flushMessages();
     expect(guest.player.hp).toBe(hp);
-    expect(guest.player.shieldDurability).toBe(24);
-    expect(target.shieldDurability).toBe(24);
+    expect(guest.player.shieldDurability).toBe(4);
+    expect(target.shieldDurability).toBe(4);
     guest.frame(0.016);
-    expect(guest.hud.el.shieldNum.textContent).toBe('24/25');
+    expect(guest.hud.el.shieldNum.textContent).toBe('4/5');
     host.app.multiplayer.resolveGrenadeBlast(target.center.clone().add(new Vector3(0, 0, -3)));
     await flushMessages();
     expect(guest.player.hp).toBe(hp);
-    expect(guest.player.shieldDurability).toBe(23);
+    expect(guest.player.shieldDurability).toBe(3);
 
     host.player.body.pos.set(8, 0, 0);
     host.player.center.copy(host.player.body.pos);
@@ -227,11 +232,11 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     shot();
     await flushMessages();
     expect(guest.player.hp).toBe(hp - 20);
-    expect(guest.player.shieldDurability).toBe(23);
+    expect(guest.player.shieldDurability).toBe(3);
 
     host.player.body.pos.set(0, 0, -8);
     host.player.center.copy(host.player.body.pos);
-    for (let i = 0; i < 23; i++) shot();
+    for (let i = 0; i < 3; i++) shot();
     await flushMessages();
     await flushMessages();
     await flushMessages();
@@ -239,6 +244,8 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(guest.player.shieldDurability).toBe(0);
     expect(guest.player.shieldActive).toBe(false);
     expect(target.shieldDurability).toBe(0);
+    expect(guest.player.weapon.kind).toBe('rifle');
+    document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }));
     guest.frame(0.016);
     expect(guest.hud.el.shieldStatus.hidden).toBe(true);
     shot();
@@ -262,13 +269,17 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     guest.frame(0.016, 3);
     await flushMessages();
     host.player.shieldT = 0;
-    host.player.setShield(25, true);
-    guest.remote.get(host.net.id).setShield(25, true);
+    host.player.setShield(5);
+    guest.remote.get(host.net.id).setShield(5);
+    host.player.switchTo(4);
+    document.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
+    host.frame(0.016, 3);
+    await flushMessages();
     const hp = host.player.hp;
     guest.net.sendTo(host.net.id, 'pdmg', { amount: 30, from: [0, 0, -8] });
     await flushMessages();
     expect(host.player.hp).toBe(hp);
-    expect(host.player.shieldDurability).toBe(25);
+    expect(host.player.shieldDurability).toBe(5);
     guest.app.multiplayer.reportDamage(host.net.id, {
       amount: 30,
       from: null,
@@ -276,14 +287,14 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     });
     await flushMessages();
     expect(host.player.hp).toBe(hp);
-    expect(host.player.shieldDurability).toBe(24);
-    expect(guest.remote.get(host.net.id).shieldDurability).toBe(24);
+    expect(host.player.shieldDurability).toBe(4);
+    expect(guest.remote.get(host.net.id).shieldDurability).toBe(4);
     for (const from of [undefined, null, host.player.center.toArray()]) {
       guest.net.send('damage-intent', { target: host.net.id, amount: 30, from, src: 'grenade' });
     }
     await flushMessages();
     expect(host.player.hp).toBe(hp);
-    expect(host.player.shieldDurability).toBe(24);
+    expect(host.player.shieldDurability).toBe(4);
 
     const knockdown = vi.spyOn(host.player, 'knockdown');
     const explode = async (point, disconnect = false) => {
@@ -310,18 +321,19 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
 
     await explode(host.player.center.clone().add(new Vector3(0, 0, -3)));
     expect(host.player.hp).toBe(hp);
-    expect(host.player.shieldDurability).toBe(23);
+    expect(host.player.shieldDurability).toBe(3);
     expect(knockdown).not.toHaveBeenCalled();
 
     const thrower = guest.net.id;
     await explode(host.player.center.clone().add(new Vector3(0, 0, 3)), true);
     expect(host.player.hp).toBe(hp - 37);
     expect(host.player.lastHitBy).toBe(thrower);
-    expect(host.player.shieldDurability).toBe(23);
+    expect(host.player.shieldDurability).toBe(3);
     expect(knockdown).toHaveBeenCalledOnce();
+    document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }));
   });
 
-  it('awards a nearby player one shield, shows B above HP and synchronizes the toggle', async () => {
+  it('equips a collected shield as the primary weapon and synchronizes held Fire', async () => {
     vi.useFakeTimers();
     const make = clients();
     const host = make();
@@ -362,66 +374,70 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     await flushMessages();
     expect(host.state.pickups).not.toContain(drop);
     expect(guest.state.pickups.some((pickup) => pickup.id === drop.id)).toBe(false);
-    expect(guest.player.shieldDurability).toBe(25);
-    expect(host.remote.get(guest.net.id).shieldDurability).toBe(25);
-    expect(observer.remote.get(guest.net.id).shieldDurability).toBe(25);
-    expect(guest.player.heldShield?.parent).toBe(guest.player.rig);
-    const visibleShield = host.remote
-      .get(guest.net.id)
-      .J.foreL.children.find((child) =>
-        child.children.some((piece) => piece.geometry?.parameters?.width === 0.92),
-      );
-    const shieldInk = visibleShield.children.find(
-      (piece) => piece.geometry?.parameters?.width === 0.92,
-    ).material;
-    expect(shieldInk.inkId).toBe(INK.BLUE);
+    expect(guest.player.shieldDurability).toBe(5);
+    expect(host.remote.get(guest.net.id).shieldDurability).toBe(5);
+    expect(observer.remote.get(guest.net.id).shieldDurability).toBe(5);
+    expect(guest.player.weapon.kind).toBe('rifle');
     const second = host.app.pickups.spawnPickup('shield', guest.player.body.pos.clone());
     await flushMessages();
     guest.net.send('take', { id: second.id });
     await flushMessages();
     expect(host.state.pickups).toContain(second);
-    expect(guest.player.shieldDurability).toBe(25);
+    expect(guest.player.shieldDurability).toBe(5);
     guest.frame(0.016);
     const status = guest.hud.el.shieldStatus;
     expect(status.hidden).toBe(false);
-    expect(status.textContent).toContain('PULSA B PARA ACTIVAR');
-    const weapon = guest.player.weapon;
-
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
-    guest.frame(0.016);
+    expect(status.textContent).toContain('5/5');
+    const rifle = guest.player.weapon;
+    const magazine = rifle.mag;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit6' }));
+    guest.frame(0.016, 3);
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Digit6' }));
     await flushMessages();
-    guest.frame(0.016);
-    expect(guest.player.shieldActive).toBe(true);
-    expect(guest.player.heldShieldInk?.uniforms.uFill.value).toBe(0);
-    expect(guest.player.heldShieldInk?.inkId).toBe(INK.RED);
-    expect(host.remote.get(guest.net.id).shieldActive).toBe(true);
-    host.app.multiplayer.netUpdate(0.016);
-    expect(host.remote.get(guest.net.id).J.armL.rotation.x).toBeCloseTo(-1.2);
-    expect(status.textContent).toContain('PULSA B PARA DESACTIVAR');
-    expect(guest.player.weapon).toBe(weapon);
-    expect(shieldInk.inkId).toBe(INK.RED);
-    expect(observer.remote.get(guest.net.id).shieldActive).toBe(true);
-    const magazine = weapon.mag;
+    const shield = guest.player.weapon;
+    expect(shield.kind).toBe('shield');
+    expect(shield.root.visible).toBe(true);
+    expect(rifle.root.visible).toBe(false);
+    expect(status.textContent).toContain('HOLD LMB TO BLOCK');
+
+    const remote = host.remote.get(guest.net.id);
+    const remoteShield = remote.J.gun.children.find((child) => child.isGroup);
+    expect(remoteShield).toBeDefined();
+    expect(remote.weaponIndex).toBe(4);
+    host.app.multiplayer.netUpdate(0.05);
+    const remoteRest = remote.J.armR.rotation.x;
+    const localRest = shield.root.position.y;
+
     document.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
-    guest.frame(0.016);
-    expect(guest.player.firing).toBe(true);
-    expect(weapon.mag).toBeLessThan(magazine);
+    guest.frame(0.016, 3);
+    await flushMessages();
+    host.app.multiplayer.netUpdate(0.05);
     expect(guest.player.shieldActive).toBe(true);
+    expect(guest.player.firing).toBe(false);
+    expect(rifle.mag).toBe(magazine);
+    expect(shield.root.position.y).toBeGreaterThan(localRest);
+    expect(remote.shieldActive).toBe(true);
+    expect(remote.J.armR.rotation.x).toBeLessThan(remoteRest);
+    expect(observer.remote.get(guest.net.id).shieldActive).toBe(true);
+    expect(status.textContent).toContain('BLOCKING');
+
     document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }));
-    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyB' }));
-    guest.frame(0.016);
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB' }));
-    guest.frame(0.016);
+    guest.frame(0.016, 3);
     await flushMessages();
     expect(guest.player.shieldActive).toBe(false);
-    expect(guest.player.heldShieldInk?.uniforms.uFill.value).toBe(0);
-    expect(guest.player.heldShieldInk?.inkId).toBe(INK.BLUE);
-    expect(host.remote.get(guest.net.id).shieldActive).toBe(false);
-    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyB' }));
+    expect(remote.shieldActive).toBe(false);
+
+    guest.player.switchTo(0);
+    guest.frame(0.016, 3);
+    await flushMessages();
+    expect(shield.root.visible).toBe(false);
+    expect(rifle.root.visible).toBe(true);
+    expect(remoteShield.parent).toBeNull();
+
     guest.player.reset(guest.player.body.pos.clone());
     guest.frame(0.016);
     expect(status.hidden).toBe(true);
-    expect(guest.player.heldShield).toBeNull();
+    expect(guest.player.shieldDurability).toBe(0);
 
     guest.player.die();
     await flushMessages();
@@ -436,8 +452,8 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     );
     host.frame(0.016);
     await flushMessages();
-    expect(host.player.shieldDurability).toBe(25);
-    expect(guest.remote.get(host.net.id).shieldDurability).toBe(25);
+    expect(host.player.shieldDurability).toBe(5);
+    expect(guest.remote.get(host.net.id).shieldDurability).toBe(5);
   });
 
   it('drops one shield at each multiplayer death and expires it on the host after 60 seconds', async () => {

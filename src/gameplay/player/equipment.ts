@@ -1,3 +1,4 @@
+import { SHIELD_WEAPON_INDEX } from '../../domain/shield.js';
 import type { Object3D } from 'three';
 import type { WeaponFrame, WeaponPose } from '../../domain/weapon-frame.js';
 export interface EquippableWeapon {
@@ -30,17 +31,33 @@ export interface EquipmentFeedback {
 // Selection, temporary melee and input dispatch belong to the loadout, not to locomotion.
 export class Equipment<W extends EquippableWeapon = EquippableWeapon> {
   index = 0;
+  private readonly loadout: W[];
   readonly meleeIndex: number;
   private previousIndex = 0;
   private returnTime = 0;
   firing = false;
   constructor(
-    readonly weapons: readonly W[],
+    weapons: readonly W[],
     private readonly feedback: EquipmentFeedback,
   ) {
     if (!weapons.length) throw new Error('A loadout requires at least one weapon');
+    this.loadout = [...weapons];
     this.meleeIndex = weapons.findIndex((weapon) => weapon.kind === 'katana');
     this.current.equip();
+  }
+  get weapons(): readonly W[] {
+    return this.loadout;
+  }
+  addWeapon(weapon: W) {
+    this.loadout.push(weapon);
+  }
+  removeLastWeapon(weapon: W) {
+    const index = this.loadout.length - 1;
+    if (index < 1 || this.loadout[index] !== weapon) return;
+    if (this.index === index) this.switchTo(this.previousIndex === index ? 0 : this.previousIndex);
+    if (this.previousIndex === index) this.previousIndex = 0;
+    this.loadout.pop();
+    weapon.dispose?.();
   }
   get current() {
     return this.weapons[this.index];
@@ -110,6 +127,7 @@ export class Equipment<W extends EquippableWeapon = EquippableWeapon> {
   private selectFromInput(input: EquipmentInput) {
     for (let i = 0; i < Math.min(4, this.weapons.length); i++)
       if (input.pressed('slot' + (i + 1))) this.switchTo(i);
+    if (input.pressed('equipShield')) this.switchTo(SHIELD_WEAPON_INDEX);
     if (input.pressed('nextWeapon')) this.switchTo((this.index + 1) % this.weapons.length);
     if (input.pressed('prevWeapon'))
       this.switchTo((this.index + this.weapons.length - 1) % this.weapons.length);

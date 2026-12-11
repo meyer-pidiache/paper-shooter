@@ -51,7 +51,7 @@ export interface MatchStart {
   spawn?: number;
   spawns?: Record<string, number>;
   broken?: number[];
-  shields?: Array<{ id: string; durability: number; active: boolean }>;
+  shields?: Array<{ id: string; durability: number }>;
 }
 export interface MovablePropStates {
   s: number[];
@@ -89,8 +89,7 @@ export interface GamePayloads {
   pickup: { id: number; kind: PickupKind; pos: WireVector; owner?: string };
   taken: { id: number; by?: string };
   take: { id: number };
-  'shield-toggle': EmptyPayload;
-  'shield-state': { id: string; active: boolean; durability: number };
+  'shield-state': { id: string; durability: number };
   ps: number[];
   'damage-intent': PlayerDamage & { target: string };
   pdmg: PlayerDamage;

@@ -1,4 +1,5 @@
-import { Quaternion, type Object3D, type Vector3 } from 'three';
+import type { Object3D, Vector3 } from 'three';
+import { ShieldAnimation } from '../weapons/shield-animation.js';
 import { HeldWeaponPose } from './held-weapon-pose.js';
 import { clamp, damp } from '../../engine/math.js';
 import type { EmoteId } from '../../domain/emotes.js';
@@ -27,7 +28,6 @@ export interface RemoteAnimationRig {
   joints: WalkingJoints;
   tag: Object3D;
   face: { eyes: Object3D; xeyes: Object3D } | null;
-  shield?: Object3D | null;
 }
 export function remoteAnimationFrame(velocity: Vector3, position: Vector3): RemoteAnimationFrame {
   return {
@@ -53,7 +53,11 @@ export class RemoteAnimation {
   private phase = 0;
   private aim = 0;
   private readonly weaponPose = new HeldWeaponPose();
-  private readonly shieldRotation = new Quaternion();
+  private readonly shieldAnimation = new ShieldAnimation();
+
+  resetShield() {
+    this.shieldAnimation.reset();
+  }
 
   resetAim(aiming: boolean) {
     this.aim = Number(aiming);
@@ -128,7 +132,11 @@ export class RemoteAnimation {
     J.torso.rotation.x = -0.2 * w + (frame.sliding ? 0.5 : 0) + (frame.crouching ? 0.25 : 0);
     J.torso.rotation.y = frame.blade ? 0 : -0.14 - 0.16 * this.aim;
     J.gun.position.set(0, -0.3, 0);
-    if (frame.blade) {
+    if (frame.shield) {
+      J.torso.rotation.y = 0;
+      this.shieldAnimation.update(frame.shieldActive, dt);
+      this.shieldAnimation.thirdPerson(J, frame.pitch);
+    } else if (frame.blade) {
       const g = frame.blocking ? 1 : 0;
       J.armR.rotation.set(-0.9 - g * 0.9 - s * 0.6 * w * (1 - g), 0, -0.3 - g * 0.5);
       J.foreR.rotation.set(-1.0 - g * 0.6, 0, 0);
@@ -140,15 +148,7 @@ export class RemoteAnimation {
         J.gun.rotation.set(0, 0, 0);
       }
     } else {
-      this.weaponPose.poseGun(J, this.aim, frame.pitch, 0, s * 0.1 * w, !frame.shield);
-    }
-    if (frame.shield) {
-      // The left hand holds the shield; the right remains free to aim or slash.
-      J.armL.rotation.set(frame.shieldActive ? -1.2 : -0.35, 0.3, 0.15);
-      J.foreL.rotation.set(frame.shieldActive ? -0.9 : -0.45, 0, 0);
-      rig.shield?.quaternion.copy(
-        this.shieldRotation.copy(J.armL.quaternion).multiply(J.foreL.quaternion).invert(),
-      );
+      this.weaponPose.poseGun(J, this.aim, frame.pitch, 0, s * 0.1 * w);
     }
     J.hips.position.y = (frame.crouching ? 0.55 : 0.86) + Math.abs(c) * 0.07 * w;
     J.headG.rotation.x = clamp(-frame.pitch, -0.7, 0.7) * 0.7;

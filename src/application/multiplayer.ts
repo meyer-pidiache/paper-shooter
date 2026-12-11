@@ -132,7 +132,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     effects.strokeBurst(point, INK.ORANGE, 8, 4, { life: 0.2, size: 0.03 });
     if (id === net.id) {
       input.rumble(0.3, 0.2, 70);
-      hud.tip(durability ? `ESCUDO ${durability}/${SHIELD_MAX_DURABILITY}` : 'ESCUDO ROTO', 1);
+      hud.tip(durability ? `SHIELD ${durability}/${SHIELD_MAX_DURABILITY}` : 'SHIELD BROKEN', 1);
     }
   }
   function adjudicateDamage(
@@ -172,9 +172,9 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       shieldBlocks(victim.shieldActive, victim.shieldDurability, yaw, pose, origin)
     ) {
       const durability = victim.shieldDurability - 1;
-      victim.setShield(durability, durability > 0);
+      victim.setShield(durability);
       shieldFeedback(data.target, durability);
-      net.send('shield-state', { id: data.target, active: durability > 0, durability });
+      net.send('shield-state', { id: data.target, durability });
       return;
     }
     const approved = { amount: data.amount, from: origin, crit: data.crit, src: data.src };
@@ -224,11 +224,11 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     movablePropStates: () => movablePropSync.snapshot(),
     shields: () => [
       ...(net.id && player.shieldDurability > 0
-        ? [{ id: net.id, durability: player.shieldDurability, active: player.shieldActive }]
+        ? [{ id: net.id, durability: player.shieldDurability }]
         : []),
       ...[...remote].flatMap(([id, actor]) =>
         actor.alive && actor.shieldDurability > 0
-          ? [{ id, durability: actor.shieldDurability, active: actor.shieldActive }]
+          ? [{ id, durability: actor.shieldDurability }]
           : [],
       ),
     ],
@@ -305,8 +305,8 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
         if (br) breakProp(br, null, false, true);
       }
     for (const shield of d.shields ?? []) {
-      if (shield.id === net.id) player.setShield(shield.durability, shield.active);
-      else remote.get(shield.id)?.setShield(shield.durability, shield.active);
+      if (shield.id === net.id) player.setShield(shield.durability);
+      else remote.get(shield.id)?.setShield(shield.durability);
     }
   });
   net.on('startreq', () => {
@@ -345,32 +345,21 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
         actor.snapB.p.distanceTo(p.mesh.position) > 2.5
       )
         return;
-      actor.setShield(SHIELD_MAX_DURABILITY, false);
+      actor.setShield(SHIELD_MAX_DURABILITY);
       removePickup(p);
       net.send('taken', { id: d.id, by: sender });
-      net.send('shield-state', { id: sender, active: false, durability: SHIELD_MAX_DURABILITY });
+      net.send('shield-state', { id: sender, durability: SHIELD_MAX_DURABILITY });
       return;
     }
     removePickup(p);
     net.send('taken', { id: d.id });
   });
-  net.on('shield-toggle', (_data, sender) => {
-    if (!net.isHost || (game.state !== 'play' && game.state !== 'dying')) return;
-    const actor = remote.get(sender);
-    if (!actor?.alive || !actor.root || actor.shieldDurability === 0) return;
-    actor.setShield(actor.shieldDurability, !actor.shieldActive);
-    net.send('shield-state', {
-      id: sender,
-      active: actor.shieldActive,
-      durability: actor.shieldDurability,
-    });
-  });
   net.onHost('shield-state', (data) => {
     const previous =
       data.id === net.id ? player.shieldDurability : remote.get(data.id)?.shieldDurability;
     if (data.id === net.id) {
-      if (player.alive) player.setShield(data.durability, data.active);
-    } else remote.get(data.id)?.setShield(data.durability, data.active);
+      if (player.alive) player.setShield(data.durability);
+    } else remote.get(data.id)?.setShield(data.durability);
     if (previous !== undefined && previous > data.durability)
       shieldFeedback(data.id, data.durability);
   });
@@ -527,19 +516,6 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       sync.update(dt, clockElapsed, frameAt),
       movablePropSync.update(dt)
     ),
-    toggleShield: () => {
-      if (!online() || game.state !== 'play' || !player.alive || player.shieldDurability === 0)
-        return;
-      if (net.isHost) {
-        player.setShield(player.shieldDurability, !player.shieldActive);
-        if (net.id)
-          net.send('shield-state', {
-            id: net.id,
-            active: player.shieldActive,
-            durability: player.shieldDurability,
-          });
-      } else net.send('shield-toggle', {});
-    },
     reportDamage,
     resolveGrenadeBlast,
     leaveOnline,

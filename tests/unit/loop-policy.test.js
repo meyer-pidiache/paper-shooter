@@ -269,7 +269,7 @@ it('keeps online death/menu simulation live and sends arena/network updates in r
   f.game.mode = 'ffa';
   f.game.menu = true;
   f.loop.step(f.start + 50);
-  expect(f.player.update).toHaveBeenCalledWith(0.05);
+  expect(f.player.update).toHaveBeenCalledWith(0.05, false);
   expect(f.actions.endFocus).toHaveBeenCalledOnce();
   expect(f.actions.updateArenaPickups).toHaveBeenCalledWith(0.05);
   expect(f.actions.updateWaves).not.toHaveBeenCalled();

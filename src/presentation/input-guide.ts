@@ -40,7 +40,7 @@ export function controlsHTML(
 <div class="cols">
   <div><div class="colhead">MOUSE + KEYBOARD</div>
     <div><b>${key('forward')} / ${key('back')} / ${key('left')} / ${key('right')}</b> move &nbsp; <b>Mouse</b> look &nbsp; <b>${key('sprint')}</b> sprint</div>
-    <div><b>${key('fire')}</b> fire / slash &nbsp; <b>${key('aim')}</b> aim down sights / block</div>
+    <div><b>${key('fire')}</b> fire / slash / raise equipped shield &nbsp; <b>${key('aim')}</b> aim down sights / block</div>
     <div><b>${key('jump')}</b> jump (again on a wall = wall jump)</div>
     <div><b>${key('jump')}</b> again in the air = double jump</div>
     <div><b>${key('crouch')}</b> crouch / slide on the ground · also air dash while airborne</div>
@@ -51,11 +51,11 @@ export function controlsHTML(
     <div><b>${key('dash')}</b> air dash</div>
     <div><b>${focusBindingLabel(key)}</b> charged katana dash when the gauge is lit (solo only)</div>
     <div><b>${key('slot1')}</b> rifle · <b>${key('slot2')}</b> shotgun · <b>${key('slot3')}</b> sniper · <b>${key('slot4')}</b> katana</div>
-    <div><b>Mouse wheel</b> cycle weapons</div>
+    <div><b>${key('equipShield')}</b> equip a collected shield (online) · <b>Mouse wheel</b> cycle weapons</div>
   </div>
   <div><div class="colhead">PS5 CONTROLLER</div>
     <div><b>L stick</b> move &nbsp; <b>R stick</b> look &nbsp; <b>L3</b> sprint</div>
-    <div><b>R2</b> fire / slash &nbsp; <b>L2</b> aim / block</div>
+    <div><b>R2</b> fire / slash / raise equipped shield &nbsp; <b>L2</b> aim / block</div>
     <div><b>✕</b> jump &nbsp; <b>○</b> slide · air dash</div>
     <div><b>L1</b> grapple (hold to reel, ✕ to launch)</div>
     <div><b>${PAD_KEYS.focus}</b> charged katana dash when the gauge is lit (solo only)</div>

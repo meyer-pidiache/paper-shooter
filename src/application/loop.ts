@@ -75,12 +75,6 @@ export class GameLoop {
     const elapsed = Math.max(0, (now - this.last) / 1000);
     const dt = Math.min(0.05, elapsed);
     this.last = now;
-    input.setShieldControl?.(
-      online() &&
-        game.state === 'play' &&
-        !game.menu &&
-        (this.ports.player.shieldDurability ?? 0) > 0,
-    );
     input.update(dt);
     const phase = game.state;
     const previousPhase = this.lastPhase;
@@ -131,15 +125,13 @@ export class GameLoop {
     }
   }
   private simulate(phase: GamePhase, dt: number, scaled: number, clockElapsed: number) {
-    const { game, player, input, enemies, effects, actions, online } = this.ports;
+    const { game, player, enemies, effects, actions, online } = this.ports;
     game.time += scaled;
     if (player.shieldT > 0) player.shieldT -= dt;
     this.recoverMusic(phase, dt);
     this.enforceBounds();
-    player.update(scaled);
+    player.update(scaled, phase === 'play' && !game.menu);
     actions.updateMovableProps(scaled);
-    if (phase === 'play' && online() && !game.menu && input.pressed?.('shield'))
-      actions.toggleShield?.();
     enemies.update(scaled);
     effects.update(scaled);
     actions.updatePickups(scaled);

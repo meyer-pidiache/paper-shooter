@@ -435,7 +435,6 @@ export function createApplication(options: ApplicationOptions) {
       updatePickups: (...args) => pickups.updatePickups(...args),
       updateMovableProps: (dt) =>
         updateMovableProps(runtime.world, runtime.state.level.movableProps, dt),
-      toggleShield: () => multiplayer.toggleShield(),
       netUpdate: (...args) => multiplayer.netUpdate(...args),
       updateWaves: (...args) => waves.updateWaves(...args),
       updateArenaPickups: (...args) => pickups.updateArenaPickups(...args),

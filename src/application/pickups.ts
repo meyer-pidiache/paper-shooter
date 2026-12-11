@@ -65,7 +65,7 @@ export class PickupController {
         (pickup.expiresAt !== null && pickup.expiresAt <= performance.now())
       )
         return false;
-      player.setShield(SHIELD_MAX_DURABILITY, false);
+      player.setShield(SHIELD_MAX_DURABILITY);
     } else if (pickup.kind === 'ammo') {
       player.addAmmoAll(0.4);
       player.grenades = Math.min(player.maxGrenades, player.grenades + 1);
@@ -101,7 +101,6 @@ export class PickupController {
           if (pickup.kind === 'shield' && transport.isHost && transport.id)
             transport.send('shield-state', {
               id: transport.id,
-              active: false,
               durability: SHIELD_MAX_DURABILITY,
             });
           continue;

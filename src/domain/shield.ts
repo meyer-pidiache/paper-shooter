@@ -1,3 +1,5 @@
+export const SHIELD_WEAPON_INDEX = 4;
+
 /** The host judges a horizontal ±60° cone; missing origins never block. */
 export function shieldBlocks(
   active: boolean,

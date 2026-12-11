@@ -32,7 +32,7 @@ export type MultiplayerPeer = RosterPeer &
     readonly shieldDurability: number;
     readonly shieldActive: boolean;
     readonly spawnProtectedUntil: number;
-    setShield(durability: number, active: boolean): void;
+    setShield(durability: number): void;
   };
 export interface MultiplayerTransport extends LobbyTransport {
   readonly active: boolean;
@@ -87,7 +87,7 @@ export interface MultiplayerPorts {
       setColor(color: CharacterColor): void;
       readonly shieldDurability: number;
       readonly shieldActive: boolean;
-      setShield(durability: number, active: boolean): void;
+      setShield(durability: number): void;
     };
   input: NetworkCombatFeedbackPorts['input'] & { readonly idleSeconds: number };
   effects: NetworkCombatFeedbackPorts['effects'];

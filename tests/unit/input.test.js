@@ -13,71 +13,27 @@ const key = (type, code, options = {}) =>
   window.dispatchEvent(new KeyboardEvent(type, { code, ...options }));
 
 describe('browser input adapter', () => {
-  it('routes B to the shield while equipped online and preserves emotes and grapple', () => {
-    input = new Input(document.createElement('canvas'));
-    key('keydown', 'KeyE');
-    input.update(1 / 60);
-    expect(input.pressed('emote')).toBe(true);
-    expect(input.down('shield')).toBe(false);
-    key('keyup', 'KeyE');
-    input.update(1 / 60);
-    input.setShieldControl(true);
-    key('keydown', 'KeyB');
-    key('keydown', 'KeyE');
-    input.update(1 / 60);
-    expect(input.pressed('shield')).toBe(true);
-    expect(input.pressed('emote')).toBe(true);
-    expect(input.down('grapple')).toBe(false);
-    key('keydown', 'KeyQ');
-    document.dispatchEvent(new MouseEvent('mousedown', { button: 1 }));
-    input.update(1 / 60);
-    expect(input.down('grapple')).toBe(true);
-    key('keyup', 'KeyQ');
-    document.dispatchEvent(new MouseEvent('mouseup', { button: 1 }));
-    input.update(1 / 60);
-    expect(input.down('grapple')).toBe(false);
-    input.setShieldControl(false);
-    input.update(1 / 60);
-    expect(input.down('grapple')).toBe(false);
-    expect(input.down('emote')).toBe(true);
-    expect(input.down('shield')).toBe(false);
-  });
-
-  it('requires the shield binding to be released after control resumes', () => {
-    input = new Input(document.createElement('canvas'));
-    input.setShieldControl(true);
-    key('keydown', 'KeyB');
-    input.update(1 / 60);
-    expect(input.pressed('shield')).toBe(true);
-
-    input.setShieldControl(false);
-    input.update(1 / 60);
-    input.setShieldControl(true);
-    input.update(1 / 60);
-    expect(input.down('shield')).toBe(false);
-    key('keyup', 'KeyB');
-    key('keydown', 'KeyB');
-    input.update(1 / 60);
-    expect(input.pressed('shield')).toBe(true);
-  });
-
-  it('honors a saved B binding and lets the shield be assigned another key', () => {
+  it('preserves saved controls and uses the regular Fire and selection bindings for the shield', () => {
     input = new Input(document.createElement('canvas'));
     const saved = input.getKeyBindings();
-    delete saved.shield;
-    saved.jump.keys = ['KeyB'];
+    delete saved.equipShield;
+    saved.shield = { keys: ['KeyB'], mouse: [] };
+    saved.jump.keys = ['KeyH'];
     input.setKeyBindings(saved);
-    input.setShieldControl(true);
-    expect(input.keyLabel('shield')).toBe('unassigned');
-    expect(input.updateBinding('shield', 'key', 'KeyB')).toBe('jump');
-    expect(input.updateBinding('shield', 'key', 'KeyH')).toBeNull();
     key('keydown', 'KeyB');
     input.update(1 / 60);
-    expect(input.pressed('jump')).toBe(true);
-    expect(input.down('shield')).toBe(false);
-    key('keydown', 'KeyH');
+    expect(input.anyPressed()).toBe(false);
+    expect(input.keyLabel('jump')).toBe('H');
+    expect(input.keyLabel('equipShield')).toBe('6');
+    expect(input.updateBinding('equipShield', 'key', 'KeyH')).toBe('jump');
+    key('keydown', 'Digit6');
+    document.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
     input.update(1 / 60);
-    expect(input.pressed('shield')).toBe(true);
+    expect(input.pressed('equipShield')).toBe(true);
+    expect(input.down('fire')).toBe(true);
+    document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }));
+    input.update(1 / 60);
+    expect(input.released('fire')).toBe(true);
   });
 
   it('normalizes keyboard movement, detects edges and releases held keys on blur', () => {
