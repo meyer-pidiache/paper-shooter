@@ -21,8 +21,10 @@ import { NetworkCombatFeedback } from '../presentation/network-combat-feedback.j
 import { MovablePropSync } from './movable-prop-sync.js';
 import { SHIELD_MAX_DURABILITY } from '../domain/pickups.js';
 import { shieldBlocks } from '../domain/shield.js';
+import { GUNS } from '../domain/weapons.js';
 import { INK } from '../shared/ink.js';
 import type { GamePayloads } from '../network/game-message-types.js';
+import { MultiplayerMinimap } from './multiplayer-minimap.js';
 
 export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerActions) {
   const audio = ports.audio;
@@ -86,6 +88,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     player.setColor(ports.local.playerColor);
   };
   const migrateHost = () => connection.migrateHost();
+  const minimap = new MultiplayerMinimap();
   const combatFeedback = new NetworkCombatFeedback({
     player,
     opponents: remote,
@@ -399,7 +402,11 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     if (net.active && (net.isHost || sender !== net.authorityId)) return;
     combatMessages.damage(data, net.active ? (data.by ?? sender) : sender, net.active);
   });
-  net.on('pdead', (data, sender) => combatMessages.death(data, sender));
+  net.on('pdead', (data, sender) => {
+    const actor = remote.get(sender);
+    if (actor) minimap.forget(actor);
+    combatMessages.death(data, sender);
+  });
   net.on('nade', (data, sender) => {
     const member = lobby.players.get(sender);
     if (member && (game.state === 'play' || game.state === 'dying'))
@@ -411,6 +418,15 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   });
   net.on('parry', (data) => combatMessages.parry(data));
   net.on('shots', (data, sender) => {
+    const actor = remote.get(sender);
+    if (
+      actor?.root &&
+      lobby.players.has(sender) &&
+      (game.state === 'play' || game.state === 'dying') &&
+      data.e.length >= 3 &&
+      Object.hasOwn(GUNS, data.k)
+    )
+      minimap.recordShot(actor, performance.now());
     const color = actions.colorFor(sender);
     combatFeedback.shots(
       data.k,
@@ -523,6 +539,17 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   return {
     cancelPending,
     dispose,
+    clearMinimapShots: () => minimap.clear(),
+    minimapBlips: () => {
+      const localTeam =
+        lobby.mode === 'teams' && net.id ? lobby.players.get(net.id)?.team : undefined;
+      return minimap.blips(
+        remote,
+        localTeam,
+        (id) => lobby.players.get(id)?.team,
+        performance.now(),
+      );
+    },
     beginMatch: () => roster.beginMatch(),
     clearRejoins: () => roster.clearRejoins(),
     addRemote,

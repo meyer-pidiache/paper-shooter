@@ -6,6 +6,13 @@ which team you are on. In Free for All, the **Bandana** choice in **Settings & C
 your neckerchief and shot-trail color for everyone. In solo play, shot trails use your selected
 color.
 
+## Multiplayer minimap
+
+The square **Map** and circular **Radar** show teammates continuously in Teams. Opponents in
+Teams or Free for All only appear when they fire a gun. The ping marks where the shot was
+detected and disappears after one second; it does not follow the shooter as they move.
+Solo enemy and boss indicators are unchanged.
+
 ## Browser spot check
 
 1. With two clients, choose Green and Amber, then start a Teams match. Compare both views:

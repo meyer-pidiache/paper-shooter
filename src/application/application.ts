@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three';
 import type { PickupKind } from '../domain/pickups.js';
+import type { MinimapBlip } from '../domain/minimap.js';
 import type { ApplicationOptions } from './contracts.js';
 import type { ApplicationDebug, DebugCommands } from './application-debug.js';
 import { SessionController } from './session-controller.js';
@@ -205,7 +206,10 @@ export function createApplication(options: ApplicationOptions) {
     player: runtime.player,
     remote: () => runtime.remote.values(),
     setArena: runtime.setArena,
-    resetRun: () => reset.reset(),
+    resetRun: () => {
+      multiplayer.clearMinimapShots();
+      reset.reset();
+    },
     clearWave: () => reset.clearWave(),
     startWave: (wave) => waves.startWave(wave),
     spawnSpots: () => match.spawnSpots(),
@@ -393,21 +397,8 @@ export function createApplication(options: ApplicationOptions) {
       remoteCount: () => runtime.remote.size,
       minimapBlips: () => {
         if (!runtime.state.minimap) return [];
-        if (runtime.online()) {
-          const localTeam =
-            runtime.lobby.mode === 'teams' && runtime.net.id
-              ? runtime.lobby.players.get(runtime.net.id)?.team
-              : undefined;
-          const blips: { x: number; z: number; kind: 'enemy' | 'boss' | 'ally' }[] = [];
-          for (const remote of runtime.remote.values()) {
-            if (!remote.alive || remote.body.pos.y < -20) continue;
-            const remoteTeam = runtime.lobby.players.get(remote.id)?.team;
-            const kind = localTeam && remoteTeam === localTeam ? 'ally' : 'enemy';
-            blips.push({ x: remote.body.pos.x, z: remote.body.pos.z, kind });
-          }
-          return blips;
-        }
-        const blips: { x: number; z: number; kind: 'enemy' | 'boss' | 'ally' }[] = [];
+        if (runtime.online()) return multiplayer.minimapBlips();
+        const blips: MinimapBlip[] = [];
         for (const enemy of runtime.enemies.enemies) {
           if (!enemy.alive) continue;
           blips.push({
