@@ -120,6 +120,19 @@ it('lets the host expire pickups while followers retain them until a removal rep
   expect(send).toHaveBeenLastCalledWith('taken', { id: pickup.id });
 });
 
+it('reserves received pickup IDs before promoting the follower to host', () => {
+  fixture = applicationFixture();
+  const { app, net, state } = fixture;
+  net.authorityId = 'host';
+  net._emit('pickup', { id: 8, kind: 'shield', pos: [100, 0, 100] }, 'host');
+  net._emit('pickup', { id: 3, kind: 'ammo', pos: [105, 0, 105] }, 'host');
+  net._emit('taken', { id: 8 }, 'host');
+  net.isHost = true;
+  const shield = app.pickups.spawnPickup('shield', new Vector3(110, 0, 110));
+  expect(shield.id).toBe(9);
+  expect(state.pickups.map((pickup) => pickup.id)).toEqual([3, 9]);
+});
+
 it('caps host arena replenishment and resolves new level spawn points after replacement', () => {
   fixture = applicationFixture();
   const { app, state, net } = fixture;

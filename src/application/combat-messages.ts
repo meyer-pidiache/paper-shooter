@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { applyGrenadeImpulse } from '../gameplay/combat/grenade-blast.js';
+import type { GrenadeThrower } from '../gameplay/player/grenades.js';
 import type { GamePayloads } from '../network/game-message-types.js';
 import type { GamePhase, Score } from '../domain/match.js';
 import type { PlayerHitReceipt } from '../gameplay/player/services.js';
@@ -23,7 +24,7 @@ export interface CombatMessagePorts {
     takeDamage(amount: number, from: Vector3 | null): void;
     knockback(direction: Vector3, amount: number): void;
     knockdown(): void;
-    throwGrenade(data: GamePayloads['nade'], charge?: number, sender?: string): void;
+    throwGrenade(data: GamePayloads['nade'], charge?: number, thrower?: GrenadeThrower): void;
     detachGrapple(jump: boolean): void;
   };
   game: {
@@ -49,13 +50,14 @@ export interface CombatMessagePorts {
 /** Applies already validated combat messages; transport decoding and views have separate owners. */
 export class CombatMessages {
   constructor(private readonly ports: CombatMessagePorts) {}
-  damage(data: GamePayloads['pdmg'], sender: string) {
+  damage(data: GamePayloads['pdmg'], sender: string, hostApproved = false) {
     const { player, game } = this.ports;
     if (
       !player.alive ||
       game.state !== 'play' ||
       player.shieldT > 0 ||
-      this.ports.canReceiveDamage?.(sender) === false
+      (data.src === 'grenade' && !data.from) ||
+      (!(hostApproved && data.src === 'grenade') && this.ports.canReceiveDamage?.(sender) === false)
     )
       return;
     player.lastHitBy = sender || null;
@@ -102,8 +104,8 @@ export class CombatMessages {
       );
     if (transport.isHost) tally(sender, data.killer);
   }
-  grenade(data: GamePayloads['nade'], sender?: string) {
-    if (sender !== undefined) this.ports.player.throwGrenade(data, 0, sender);
+  grenade(data: GamePayloads['nade'], thrower?: GrenadeThrower) {
+    if (thrower) this.ports.player.throwGrenade(data, 0, thrower);
     else this.ports.player.throwGrenade(data);
   }
   parry(data: GamePayloads['parry']) {

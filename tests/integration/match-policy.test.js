@@ -262,7 +262,7 @@ it('ends a team match on combined kills and does not credit allied kills', () =>
   expect(game.state).toBe('over');
 });
 
-it('applies enemy grenade damage only after host approval and rejects teammates', () => {
+it('keeps the thrower’s team when a pending grenade outlives their connection', () => {
   const { app, net, lobby, player } = host();
   lobby.mode = 'teams';
   lobby.players.set('local', { name: 'player', team: 'red' });
@@ -273,23 +273,27 @@ it('applies enemy grenade damage only after host approval and rejects teammates'
   player.shieldT = 0;
   player.hp = 100;
   player.body.vel.set(0, 0, 0);
-  const pos = player.center.toArray();
-  const hit = { target: 'local', amount: 30, from: pos, src: 'grenade' };
-
-  for (const sender of ['ally', 'other']) {
+  const pos = player.center
+    .clone()
+    .add(new Vector3(0, -0.25, 0))
+    .toArray();
+  const explodeAfterLeave = (sender) => {
     net._emit('nade', { pos, vel: [0, 0, 0] }, sender);
     expect(player.grenadeSystem.projectiles).toHaveLength(1);
-    player.grenadeSystem.projectiles[0].fuse = 0;
+    net.onPeerLeave(sender);
+    expect(lobby.players.has(sender)).toBe(false);
+    const [grenade] = player.grenadeSystem.projectiles;
+    grenade.fuse = 0;
+    grenade.rest = true;
     player.grenadeSystem.update(0.02);
-    expect(player.hp).toBe(100);
-    expect(player.body.vel.length()).toBe(0);
-  }
+  };
 
-  net._emit('damage-intent', hit, 'ally');
+  explodeAfterLeave('ally');
   expect(player.hp).toBe(100);
   expect(player.body.vel.length()).toBe(0);
-  net._emit('damage-intent', hit, 'other');
-  expect(player.hp).toBe(70);
+  explodeAfterLeave('other');
+  expect(player.hp).toBe(38);
+  expect(player.lastHitBy).toBe('other');
   expect(player.body.vel.length()).toBeGreaterThan(0);
 });
 

@@ -27,8 +27,10 @@ export class PickupController {
     mesh.position.y += 0.6;
     scene.add(mesh);
     resources.track(mesh);
+    const pickupId = id ?? this.pickupId;
+    this.pickupId = Math.max(this.pickupId, pickupId + 1);
     const pickup = {
-      id: id ?? this.pickupId++,
+      id: pickupId,
       kind,
       mesh,
       base: mesh.position.y,

@@ -3,7 +3,7 @@ import type { PlayerServices, PlayerHitReceipt } from './player/services.js';
 import type { Body } from '../engine/physics.js';
 import type { FirstPersonFrame } from '../presentation/first-person.js';
 import type { WeaponPose } from '../domain/weapon-frame.js';
-import type { GrenadePacket, GrenadePose } from './player/grenades.js';
+import type { GrenadePacket, GrenadePose, GrenadeThrower } from './player/grenades.js';
 import type { DeflectedProjectile } from './player/combat-state.js';
 import type { Gun } from './weapons/guns.js';
 import { PlayerCombat } from './player/combat-state.js';
@@ -442,8 +442,8 @@ export class Player {
   clearNades() {
     this.grenadeSystem.clear();
   }
-  throwGrenade(remote: GrenadePacket | null = null, charge = 0, sender?: string) {
-    this.grenadeSystem.throw(remote, charge, this.grenadePose, sender);
+  throwGrenade(remote: GrenadePacket | null = null, charge = 0, thrower?: GrenadeThrower) {
+    this.grenadeSystem.throw(remote, charge, this.grenadePose, thrower);
   }
   updateNades(dt: number) {
     this.grenadeSystem.update(dt);

@@ -1,7 +1,7 @@
 import type { Vector3 } from 'three';
 import type { Score, ScoreRow, Winner } from '../domain/match.js';
 import type { GamePayloads } from '../network/game-message-types.js';
-import type { RemoteDamageTarget, RemoteServices } from '../gameplay/remote/services.js';
+import type { RemoteServices } from '../gameplay/remote/services.js';
 import type { Breakable } from '../gameplay/combat/props.js';
 import type { CombatMessagePorts, CombatMessagePeer } from './combat-messages.js';
 import type {
@@ -33,7 +33,6 @@ export type MultiplayerPeer = RosterPeer &
     readonly shieldActive: boolean;
     readonly spawnProtectedUntil: number;
     setShield(durability: number, active: boolean): void;
-    onDamage: ((target: RemoteDamageTarget, amount: number, from: Vector3 | null) => void) | null;
   };
 export interface MultiplayerTransport extends LobbyTransport {
   readonly active: boolean;
@@ -99,14 +98,12 @@ export interface MultiplayerPorts {
   };
   hud: NetworkCombatFeedbackPorts['hud'] & {
     kill(entry: KillFeedEntry, points: number): void;
-    hitmarker(kill: boolean, critical: boolean): void;
     setTimer(text: string, urgent?: boolean): void;
     message(title: string, detail: string, duration: number): void;
   };
   shotQueue: number[];
   inMatch(): boolean;
   online(): boolean;
-  canHurt(target: RemoteDamageTarget): boolean;
 }
 export interface MultiplayerActions {
   renderLobby(): void;

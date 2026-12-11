@@ -2,7 +2,7 @@ import type { Vector3 } from 'three';
 import { PropCombat } from '../gameplay/combat/props.js';
 import { PropFeedback } from '../presentation/prop-feedback.js';
 import { PvpDamage } from '../gameplay/combat/pvp-damage.js';
-import { GrenadeBlast } from '../gameplay/combat/grenade-blast.js';
+import { GrenadeBlast, grenadeSplashDamage } from '../gameplay/combat/grenade-blast.js';
 import { RopeCuts } from '../gameplay/combat/rope-cuts.js';
 import { PlayerQueries } from '../gameplay/combat/player-queries.js';
 import type { CombatPorts, CombatActions } from './combat-contracts.js';
@@ -59,8 +59,6 @@ export function createCombat(ports: CombatPorts, actions: CombatActions) {
   });
   const blast = new GrenadeBlast({
     local: player,
-    targets: ports.targets,
-    canHurt,
     present: (point, radius) => {
       effects.boom(point, radius);
       audio.explosion(point);
@@ -69,15 +67,26 @@ export function createCombat(ports: CombatPorts, actions: CombatActions) {
     enemies: ports.blastEnemies,
     props: (point, radius) => props.blast(point, radius),
   });
-  // Online opponents take damage through the thrower's report and the host's shield decision.
-  player.grenadeSystem.onExplosion = (point, mine) =>
-    blast.explode(point, mine, mine || !net.active);
+  player.grenadeSystem.onExplosion = (point, mine, thrower) => {
+    blast.explode(point, mine, mine || (!net.active && !thrower));
+    if (
+      mine &&
+      [...remote.values()].some(
+        (target) =>
+          target.alive &&
+          canHurt(target) &&
+          grenadeSplashDamage(target.center.distanceTo(point)) > 0,
+      )
+    )
+      hud.hitmarker(false, false);
+    // The host resolves its copy even after a remote thrower leaves the roster.
+    if (net.isHost && (mine || thrower)) actions.resolveGrenadeBlast(point, thrower);
+  };
   const onShot = (end: Vector3) => {
     if (net.active && inMatch())
       shotQueue.push(+end.x.toFixed(1), +end.y.toFixed(1), +end.z.toFixed(1));
   };
   return {
-    canHurt,
     onShot,
     raycastPlayers: queries.raycast.bind(queries),
     playersInArc: queries.inArc.bind(queries),

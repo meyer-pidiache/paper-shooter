@@ -29,6 +29,7 @@ export function createApplication(options: ApplicationOptions) {
   const runtime = createRuntime(options, {
     spawnPickup: (...args) => pickups.spawnPickup(...args),
     reportDamage: (id, hit) => multiplayer.reportDamage(id, hit),
+    resolveGrenadeBlast: (point, thrower) => multiplayer.resolveGrenadeBlast(point, thrower),
     playerColorChanged: (color) => multiplayer.setPlayerColor(color),
   });
   const audio = runtime.audio;
@@ -286,7 +287,6 @@ export function createApplication(options: ApplicationOptions) {
       shotQueue: runtime.shotQueue,
       inMatch: runtime.inMatch,
       online: runtime.online,
-      canHurt: (target) => runtime.combat.canHurt(target),
     },
     {
       renderLobby: (...args) => screens.renderLobby(...args),

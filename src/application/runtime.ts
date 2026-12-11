@@ -272,7 +272,6 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
     {
       player,
       remote,
-      targets,
       canAttack: (id) =>
         lobby.mode !== 'teams' ||
         (!!net.id &&

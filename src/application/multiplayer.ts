@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { LobbyConnection } from './lobby-connection.js';
 import { connectionError } from '../presentation/network-errors.js';
 import { CHARACTER_INKS, type CharacterColor } from '../shared/character-color.js';
+import { grenadeSplashDamage } from '../gameplay/combat/grenade-blast.js';
+import type { GrenadeThrower } from '../gameplay/player/grenades.js';
 import { RemotePlayer } from '../gameplay/remote-player.js';
 import { knownMap } from '../domain/maps.js';
 import { teamWinner } from '../domain/match.js';
@@ -133,19 +135,22 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       hud.tip(durability ? `ESCUDO ${durability}/${SHIELD_MAX_DURABILITY}` : 'ESCUDO ROTO', 1);
     }
   }
-  function adjudicateDamage(data: GamePayloads['damage-intent'], sender: string) {
+  function adjudicateDamage(
+    data: GamePayloads['damage-intent'],
+    sender: string,
+    thrower?: GrenadeThrower,
+  ) {
     if (!net.isHost || (game.state !== 'play' && game.state !== 'dying')) return;
     const attacker = sender === net.id ? player : remote.get(sender);
     const victim = data.target === net.id ? player : remote.get(data.target);
-    const source = lobby.players.get(sender);
+    const source = thrower ?? lobby.players.get(sender);
     const destination = lobby.players.get(data.target);
     if (
       !source ||
       !destination ||
       sender === data.target ||
-      !attacker ||
-      (!attacker.alive && data.src !== 'grenade') ||
       !victim?.alive ||
+      (data.src === 'grenade' ? !thrower || !data.from : !attacker?.alive) ||
       (lobby.mode === 'teams' &&
         (!source.team || !destination.team || source.team === destination.team))
     )
@@ -173,7 +178,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       return;
     }
     const approved = { amount: data.amount, from: origin, crit: data.crit, src: data.src };
-    if (data.target === net.id) combatMessages.damage(approved, sender);
+    if (data.target === net.id) combatMessages.damage(approved, sender, true);
     else
       net.sendTo(data.target, 'pdmg', {
         amount: approved.amount,
@@ -183,8 +188,22 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
         src: approved.src,
       });
   }
+  function resolveGrenadeBlast(point: THREE.Vector3, thrower?: GrenadeThrower) {
+    if (!net.active || !net.isHost || !net.id) return;
+    const source = thrower ?? { id: net.id, team: lobby.players.get(net.id)?.team };
+    const from = point.toArray();
+    const visit = (target: string, center: THREE.Vector3) => {
+      if (target === source.id) return;
+      const amount = Math.round(grenadeSplashDamage(center.distanceTo(point)));
+      if (amount > 0) adjudicateDamage({ target, amount, from, src: 'grenade' }, source.id, source);
+    };
+    visit(net.id, player.center);
+    for (const [id, actor] of remote) {
+      if (actor.snapB) visit(id, actor.center);
+    }
+  }
   function reportDamage(target: string, hit: GamePayloads['pdmg']) {
-    if (!net.active || !net.id) return;
+    if (!net.active || !net.id || hit.src === 'grenade') return;
     const request = { target, amount: hit.amount, from: hit.from, crit: hit.crit, src: hit.src };
     if (net.isHost) adjudicateDamage(request, net.id);
     else net.send('damage-intent', request);
@@ -222,17 +241,6 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   function makeRemote(id: string, name: string, color: CharacterColor) {
     const rp = new RemotePlayer(remoteServices, id, name, 0, CHARACTER_INKS[color]);
     rp.lastSeen = performance.now();
-    rp.onDamage = (t, amount, fromPos) => {
-      if (!ports.canHurt(t) || !t.alive) return;
-      hud.hitmarker(false, false);
-      reportDamage(t.id, {
-        amount: Math.round(amount),
-        from: fromPos
-          ? [+fromPos.x.toFixed(1), +fromPos.y.toFixed(1), +fromPos.z.toFixed(1)]
-          : null,
-        src: 'grenade',
-      });
-    };
     return rp;
   }
   function addRemote(id: string, name: string) {
@@ -380,10 +388,14 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   net.on('damage-intent', (data, sender) => adjudicateDamage(data, sender));
   net.on('pdmg', (data, sender) => {
     if (net.active && (net.isHost || sender !== net.authorityId)) return;
-    combatMessages.damage(data, net.active ? (data.by ?? sender) : sender);
+    combatMessages.damage(data, net.active ? (data.by ?? sender) : sender, net.active);
   });
   net.on('pdead', (data, sender) => combatMessages.death(data, sender));
-  net.on('nade', (data, sender) => combatMessages.grenade(data, sender));
+  net.on('nade', (data, sender) => {
+    const member = lobby.players.get(sender);
+    if (member && (game.state === 'play' || game.state === 'dying'))
+      combatMessages.grenade(data, { id: sender, team: member.team });
+  });
   net.on('brk', (d) => {
     const br = ports.local.level.breakables[d.id];
     if (br) breakProp(br, null, false);
@@ -529,6 +541,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       } else net.send('shield-toggle', {});
     },
     reportDamage,
+    resolveGrenadeBlast,
     leaveOnline,
     createLobby: (isPublic: boolean) => connection.createLobby(isPublic),
     joinLobby: (code: string) => connection.joinLobby(code),

@@ -59,21 +59,8 @@ function blastFixture() {
       events.push('knockdown');
     }),
   };
-  const remote = {
-    isLocal: false,
-    alive: true,
-    center: new Vector3(1, 0, 0),
-    takeDamage: vi.fn((_amount: number, _from: Vector3) => {
-      events.push('remote');
-    }),
-  };
-  const blocked = { ...remote, takeDamage: vi.fn() },
-    dead = { ...remote, alive: false, takeDamage: vi.fn() },
-    distant = { ...remote, center: new Vector3(30, 0, 0), takeDamage: vi.fn() };
   const ports: GrenadeBlastPorts = {
     local,
-    targets: vi.fn(() => [local, remote, blocked, dead, distant]),
-    canHurt: (target) => target !== blocked,
     present: vi.fn(() => {
       events.push('present');
     }),
@@ -84,38 +71,23 @@ function blastFixture() {
       events.push('props');
     }),
   };
-  return { local, remote, blocked, dead, distant, events, ports, blast: new GrenadeBlast(ports) };
+  return { local, events, ports, blast: new GrenadeBlast(ports) };
 }
-it('orders owned blast presentation, enemy/prop damage, local impulse and eligible remote damage', () => {
+it('orders owned blast presentation, enemy/prop damage and local impulse', () => {
   const f = blastFixture();
   const point = new Vector3();
   f.blast.explode(point, true);
-  expect(f.events).toEqual([
-    'present',
-    'enemies',
-    'props',
-    'local',
-    'knockback',
-    'knockdown',
-    'remote',
-  ]);
+  expect(f.events).toEqual(['present', 'enemies', 'props', 'local', 'knockback', 'knockdown']);
   expect(f.ports.enemies).toHaveBeenCalledWith(point, 6.4, 120);
   expect(f.local.takeDamage).toHaveBeenCalledWith(44, point);
   expect(f.local.knockback).toHaveBeenCalledWith(new Vector3(), 9);
   expect(f.local.knockdown).toHaveBeenCalledOnce();
-  expect(vi.mocked(f.remote.takeDamage).mock.calls[0][0]).toBeCloseTo(
-    12 + 50 * (1 - 1 / (6.4 * 0.95)),
-  );
-  expect(f.blocked.takeDamage).not.toHaveBeenCalled();
-  expect(f.dead.takeDamage).not.toHaveBeenCalled();
-  expect(f.distant.takeDamage).not.toHaveBeenCalled();
   expect(point).toEqual(new Vector3());
 });
 it('applies a foreign grenade only to the local player and skips dead or distant locals', () => {
   const f = blastFixture();
   f.blast.explode(new Vector3(), false);
   expect(f.events).toEqual(['present', 'local', 'knockback', 'knockdown']);
-  expect(f.ports.targets).not.toHaveBeenCalled();
   expect(f.ports.enemies).not.toHaveBeenCalled();
   expect(f.ports.props).not.toHaveBeenCalled();
   f.events.length = 0;

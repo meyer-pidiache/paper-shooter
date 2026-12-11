@@ -178,7 +178,7 @@ describe('shooter ink', { timeout: 10_000 }, () => {
 });
 
 describe('complete multiplayer sessions through an in-memory signaling boundary', () => {
-  it('lets the host block 25 frontal impacts while lateral, rear and originless hits still count', async () => {
+  it('lets the host block 25 frontal impacts while lateral and rear hits still count', async () => {
     vi.useFakeTimers();
     const make = clients();
     const host = make();
@@ -214,11 +214,7 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(target.shieldDurability).toBe(24);
     guest.frame(0.016);
     expect(guest.hud.el.shieldNum.textContent).toBe('24/25');
-    host.app.multiplayer.reportDamage(guest.net.id, {
-      amount: 10,
-      from: [0, 0, -3],
-      src: 'grenade',
-    });
+    host.app.multiplayer.resolveGrenadeBlast(target.center.clone().add(new Vector3(0, 0, -3)));
     await flushMessages();
     expect(guest.player.hp).toBe(hp);
     expect(guest.player.shieldDurability).toBe(23);
@@ -229,9 +225,8 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     host.player.body.pos.set(0, 0, 8);
     host.player.center.copy(host.player.body.pos);
     shot();
-    host.app.multiplayer.reportDamage(guest.net.id, { amount: 5, from: null, src: 'grenade' });
     await flushMessages();
-    expect(guest.player.hp).toBe(hp - 25);
+    expect(guest.player.hp).toBe(hp - 20);
     expect(guest.player.shieldDurability).toBe(23);
 
     host.player.body.pos.set(0, 0, -8);
@@ -240,7 +235,7 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     await flushMessages();
     await flushMessages();
     await flushMessages();
-    expect(guest.player.hp).toBe(hp - 25);
+    expect(guest.player.hp).toBe(hp - 20);
     expect(guest.player.shieldDurability).toBe(0);
     expect(guest.player.shieldActive).toBe(false);
     expect(target.shieldDurability).toBe(0);
@@ -248,10 +243,10 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(guest.hud.el.shieldStatus.hidden).toBe(true);
     shot();
     await flushMessages();
-    expect(guest.player.hp).toBe(hp - 35);
+    expect(guest.player.hp).toBe(hp - 30);
   });
 
-  it('uses the host to adjudicate damage to itself and ignores direct peer damage packets', async () => {
+  it('adjudicates grenade damage on the host even after the thrower disconnects', async () => {
     vi.useFakeTimers();
     const make = clients();
     const host = make();
@@ -283,12 +278,33 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(host.player.hp).toBe(hp);
     expect(host.player.shieldDurability).toBe(24);
     expect(guest.remote.get(host.net.id).shieldDurability).toBe(24);
-    const hostReplica = guest.remote.get(host.net.id);
-    hostReplica.center.copy(host.player.center);
+    for (const from of [undefined, null, host.player.center.toArray()]) {
+      guest.net.send('damage-intent', { target: host.net.id, amount: 30, from, src: 'grenade' });
+    }
+    await flushMessages();
+    expect(host.player.hp).toBe(hp);
+    expect(host.player.shieldDurability).toBe(24);
+
     const knockdown = vi.spyOn(host.player, 'knockdown');
-    const explode = async (point) => {
-      host.player.grenadeSystem.onExplosion(point, false, guest.net.id);
-      guest.player.grenadeSystem.onExplosion(point, true);
+    const explode = async (point, disconnect = false) => {
+      guest.net.broadcast('nade', {
+        pos: point
+          .clone()
+          .add(new Vector3(0, -0.25, 0))
+          .toArray(),
+        vel: [0, 0, 0],
+      });
+      await flushMessages();
+      if (disconnect) {
+        const id = guest.net.id;
+        guest.app.multiplayer.leaveOnline();
+        await flushMessages();
+        expect(host.remote.has(id)).toBe(false);
+      } else guest.player.grenadeSystem.onExplosion(point, true);
+      const [grenade] = host.player.grenadeSystem.projectiles;
+      grenade.fuse = 0;
+      grenade.rest = true;
+      host.player.grenadeSystem.update(0.02);
       await flushMessages();
     };
 
@@ -297,8 +313,10 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(host.player.shieldDurability).toBe(23);
     expect(knockdown).not.toHaveBeenCalled();
 
-    await explode(host.player.center.clone().add(new Vector3(0, 0, 3)));
+    const thrower = guest.net.id;
+    await explode(host.player.center.clone().add(new Vector3(0, 0, 3)), true);
     expect(host.player.hp).toBe(hp - 37);
+    expect(host.player.lastHitBy).toBe(thrower);
     expect(host.player.shieldDurability).toBe(23);
     expect(knockdown).toHaveBeenCalledOnce();
   });
