@@ -36,7 +36,7 @@
     "breakables": 0,
     "animated": 3,
     "vertices": 31956,
-    "digest": "df6c936c5b06d247dae1ed5540661ad6ea65459e8631d409ecffd265e9946c7d"
+    "digest": "5080bf69114c5daf0969f06f6fac1720a0cf2d894fc358a188af10f407c2a20e"
   },
   "district-true": {
     "key": "district",
@@ -91,7 +91,7 @@
     "breakables": 0,
     "animated": 0,
     "vertices": 31911,
-    "digest": "a97575b76725bd76bdd4733a8c9c36e3547c574abf8ac4e91898d59acf5c5358"
+    "digest": "f078a0d0866f431c4982fca9fc28fcf234b5b9a0b4f2d1aaf46296e4f50ba322"
   },
   "mexico-false": {
     "key": "mexico",
@@ -139,7 +139,7 @@
     "breakables": 48,
     "animated": 6,
     "vertices": 35041,
-    "digest": "af0b645c8ec3cc61442bf6dfa1e1fe32450828a7f5527dd9a68600d072428d3b"
+    "digest": "74cd043e646c1ac254c9a4270ed4ecd268824353d14d3029f98bcd1ed2ca41da"
   },
   "mexico-true": {
     "key": "mexico",
@@ -187,6 +187,6 @@
     "breakables": 48,
     "animated": 6,
     "vertices": 35041,
-    "digest": "af0b645c8ec3cc61442bf6dfa1e1fe32450828a7f5527dd9a68600d072428d3b"
+    "digest": "74cd043e646c1ac254c9a4270ed4ecd268824353d14d3029f98bcd1ed2ca41da"
   }
 }

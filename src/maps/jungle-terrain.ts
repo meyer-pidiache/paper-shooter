@@ -3,6 +3,7 @@ import { INK } from '../shared/ink.js';
 import type { MapKit } from './builder.js';
 
 const WALL = { noNav: true, noGrapple: true };
+const SKY_LID = { noNav: true, noGrapple: true, tag: 'sky-lid' };
 const GROUND = { ink: INK.GREEN };
 const RIVER_POINTS = [
   [-50, 62],
@@ -84,7 +85,7 @@ function addPerimeter(kit: MapKit) {
   kit.collider(0, height, extent, size, 60, thickness, WALL);
   kit.collider(-extent, height, 0, thickness, 60, size, WALL);
   kit.collider(extent, height, 0, thickness, 60, size, WALL);
-  kit.collider(0, 84, 0, size + 60, 8, size + 60, WALL);
+  kit.collider(0, 84, 0, size + 60, 8, size + 60, SKY_LID);
 
   for (let i = -9; i <= 9; i++) {
     const offset = i * 11;

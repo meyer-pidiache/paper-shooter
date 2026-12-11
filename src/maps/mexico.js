@@ -210,7 +210,11 @@ export function buildMexico(B, arena = false) {
     spawn(P - 5, 0, i * 24 + 12);
   }
   // an invisible lid so nobody leaves through the sky; the hook will not bite it
-  collider(0, 62, 0, 2 * P + 40, 6, 2 * P + 40, { noNav: true, noGrapple: true });
+  collider(0, 62, 0, 2 * P + 40, 6, 2 * P + 40, {
+    noNav: true,
+    noGrapple: true,
+    tag: 'sky-lid',
+  });
 
   // ---------------- the plaza: paving, a fountain, and a sombrero floating above it ----------------
   slab(-24, -24, 24, 24, 0.15, 0.15);

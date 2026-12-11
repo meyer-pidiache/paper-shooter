@@ -72,7 +72,8 @@ export function extractMinimapLayout(
 
   for (const box of boxes) {
     if (box.data?.breakable || box.data?.movable) continue;
-    if (box.max.y <= 0.15 || box.min.y >= 16) continue;
+    if (box.max.y <= 0.15) continue;
+    if (box.data?.tag === 'sky-lid') continue;
 
     const rawW = box.max.x - box.min.x;
     const rawD = box.max.z - box.min.z;

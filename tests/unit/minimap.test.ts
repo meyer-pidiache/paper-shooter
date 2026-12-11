@@ -25,7 +25,11 @@ describe('minimap domain', () => {
         // Ground slab (filtered)
         { min: { x: -55, y: -1, z: -55 }, max: { x: 55, y: 0, z: 55 } },
         // Sky lid (filtered)
-        { min: { x: -60, y: 56, z: -60 }, max: { x: 60, y: 64, z: 60 } },
+        {
+          min: { x: -60, y: 56, z: -60 },
+          max: { x: 60, y: 64, z: 60 },
+          data: { noNav: true, noGrapple: true, tag: 'sky-lid' },
+        },
         // Breakable prop (filtered)
         {
           min: { x: 0, y: 0, z: 0 },
@@ -54,6 +58,29 @@ describe('minimap domain', () => {
     const wall = layout.rects[2];
     expect(wall.x).toBe(-50);
     expect(wall.w).toBe(5);
+  });
+
+  it('preserves elevated solid geometry while filtering tagged sky lids', () => {
+    const bounds = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
+    const layout = extractMinimapLayout(
+      [
+        {
+          min: { x: -60, y: 56, z: -60 },
+          max: { x: 60, y: 64, z: 60 },
+          data: { noNav: true, noGrapple: true, tag: 'sky-lid' },
+        },
+        {
+          min: { x: -40, y: 39.95, z: -46 },
+          max: { x: 40, y: 40.2, z: -44 },
+          data: { tag: 'canopy-bridge' },
+        },
+      ],
+      bounds,
+    );
+
+    expect(layout.rects).toEqual([
+      { x: -40, z: -46, w: 80, d: 2, layer: 'platform' },
+    ]);
   });
 
   it('projects world positions and facing directions consistently', () => {

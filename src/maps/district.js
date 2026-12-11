@@ -41,7 +41,7 @@ export function buildDistrict(B, arena = false) {
   collider(0, PH, P, 2 * P + T, 40, T, NG);
   collider(-P, PH, 0, T, 40, 2 * P + T, NG);
   collider(P, PH, 0, T, 40, 2 * P + T, NG);
-  collider(0, 56, 0, 2 * P + 40, 8, 2 * P + 40, NG);
+  collider(0, 56, 0, 2 * P + 40, 8, 2 * P + 40, { ...NG, tag: 'sky-lid' });
   const R = 96,
     C = -22;
   for (let k = 0; k < 6; k++) {
