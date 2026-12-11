@@ -165,18 +165,20 @@ it('replaces the right-hand weapon with the selected shield and recolors its acc
     expect(shield).toBeDefined();
     expect(shield?.parent).toBe(remote.J.gun);
     expect(rifle?.parent).toBeNull();
-    const resting = remote.J.armR.rotation.x;
+    // The rig faces +Z, so its negative-X arm (armL) holds the shield.
+    const resting = remote.J.armL.rotation.x;
     remote.push(state(4, true), 1.2);
     remote.update(0.05, 1.2);
     expect(remote.shieldActive).toBe(true);
     expect(remote.blocking).toBe(false);
-    expect(remote.J.armR.rotation.x).toBeLessThan(resting);
+    expect(remote.J.armL.rotation.x).toBeLessThan(resting);
     remote.setColor('green');
-    expect(
-      shield?.children.some(
-        (part) => 'material' in part && (part.material as { inkId?: number }).inkId === INK.GREEN,
-      ),
-    ).toBe(true);
+    let recolored = false;
+    shield?.traverse((part) => {
+      if ('material' in part && (part.material as { inkId?: number }).inkId === INK.GREEN)
+        recolored = true;
+    });
+    expect(recolored).toBe(true);
     remote.push(state(0, true), 1.3);
     expect(remote.shieldDurability).toBe(5);
     expect(remote.shieldActive).toBe(false);
