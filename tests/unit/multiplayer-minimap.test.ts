@@ -48,3 +48,20 @@ it('tracks teammates without shots and retires enemy pings on death, departure o
   minimap.clear();
   expect(blips()).toEqual([ally]);
 });
+
+it('preserves a shot until a valid pose arrives without extending its expiry', () => {
+  const minimap = new MultiplayerMinimap();
+  const peer = { ...player(3, 4), root: {} };
+  const peers = new Map([['opponent', peer]]);
+  const blips = (now: number) => minimap.blips(peers, undefined, () => undefined, now);
+
+  minimap.recordPendingShot('opponent', 100);
+  expect(blips(500)).toEqual([]);
+  minimap.receivePose('opponent', peer, [8, 0, 6, 0, 0], 500);
+  expect(blips(1099)).toEqual([{ x: 8, z: 6, kind: 'enemy' }]);
+  expect(blips(1100)).toEqual([]);
+
+  minimap.recordPendingShot('opponent', 100);
+  minimap.receivePose('opponent', peer, [8, 0, 6, 0, 0], 1101);
+  expect(blips(1101)).toEqual([]);
+});

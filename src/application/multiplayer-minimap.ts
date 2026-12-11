@@ -3,6 +3,7 @@ import type { MinimapBlip } from '../domain/minimap.js';
 
 interface MinimapPeer {
   readonly alive: boolean;
+  readonly root?: unknown;
   readonly body: { readonly pos: { readonly x: number; readonly y: number; readonly z: number } };
 }
 
@@ -11,6 +12,7 @@ const SHOT_PING_MS = 1000;
 /** Keeps one stationary gunfire ping per replica, separate from continuous teammate markers. */
 export class MultiplayerMinimap {
   private shots = new WeakMap<MinimapPeer, { blip: MinimapBlip; expiresAt: number }>();
+  private pending = new Map<string, number>();
 
   recordShot(peer: MinimapPeer, now: number) {
     const { x, y, z } = peer.body.pos;
@@ -18,12 +20,32 @@ export class MultiplayerMinimap {
     this.shots.set(peer, { blip: { x, z, kind: 'enemy' }, expiresAt: now + SHOT_PING_MS });
   }
 
+  recordPendingShot(id: string, now: number) {
+    this.pending.set(id, now + SHOT_PING_MS);
+  }
+
+  receivePose(id: string, peer: MinimapPeer, pose: readonly number[], now: number) {
+    const expiresAt = this.pending.get(id);
+    if (expiresAt === undefined) return;
+    this.pending.delete(id);
+    if (now >= expiresAt || !peer.alive || !peer.root || pose[1] < -20) return;
+    this.shots.set(peer, {
+      blip: { x: pose[0], z: pose[2], kind: 'enemy' },
+      expiresAt,
+    });
+  }
+
   forget(peer: MinimapPeer) {
     this.shots.delete(peer);
   }
 
+  forgetPending(id: string) {
+    this.pending.delete(id);
+  }
+
   clear() {
     this.shots = new WeakMap();
+    this.pending.clear();
   }
 
   blips(
