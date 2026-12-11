@@ -1,6 +1,9 @@
 import { isRecord } from '../shared/ice.js';
 import { MAX_PLAYERS } from '../domain/match.js';
 
+/** Peers must advertise the same version before a session is seated. */
+export const PROTOCOL_VERSION = 1;
+
 export function lobbyCount(value: unknown, fallback = 0, min = 0): number {
   return typeof value === 'number' && Number.isSafeInteger(value)
     ? Math.min(MAX_PLAYERS, Math.max(min, value))

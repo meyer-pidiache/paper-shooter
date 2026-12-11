@@ -64,6 +64,7 @@ const offerFields = {
   max: count,
   inMatch: boolean,
   hostName: text(128),
+  protocol: optional(number),
   rejoinKey: optional(isRejoinSecret),
   rejoinChallenge: optional(challenge),
 };

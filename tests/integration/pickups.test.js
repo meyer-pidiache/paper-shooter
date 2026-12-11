@@ -158,6 +158,30 @@ it('renders one shield per pickup ID and removes it at its deadline without a ho
   }
 });
 
+it('shows shield collection feedback when the host grant arrives after a local deadline', () => {
+  fixture = applicationFixture();
+  const { app, net, player, hud, state } = fixture;
+  net.connected = true;
+  net.peer = { destroy() {} };
+  net.isHost = false;
+  net.authorityId = 'host';
+  net.id = 'local';
+  net._emit('pickup', { id: 8, kind: 'shield', pos: [100, 0, 100] }, 'host');
+  const [pickup] = state.pickups;
+  const kill = vi.spyOn(hud, 'kill');
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(pickup.expiresAt);
+  try {
+    app.pickups.updatePickups(0);
+  } finally {
+    clock.mockRestore();
+  }
+  expect(state.pickups).toHaveLength(0);
+  net._emit('taken', { id: 8, by: 'local' }, 'host');
+  net._emit('shield-state', { id: 'local', durability: 5, pickupId: 8 }, 'host');
+  expect(player.shieldDurability).toBe(5);
+  expect(kill.mock.calls.filter(([message]) => message === 'SHIELD PICKED UP')).toHaveLength(1);
+});
+
 it('caps host arena replenishment and resolves new level spawn points after replacement', () => {
   fixture = applicationFixture();
   const { app, state, net } = fixture;

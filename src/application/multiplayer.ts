@@ -321,12 +321,23 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   net.onHost('pickup', (d) => {
     if (!net.isHost) spawnPickup(d.kind, new THREE.Vector3().fromArray(d.pos), d.id, d.owner);
   });
+  const confirmedShieldCollections = new Set<number>();
   function confirmPickup(id: number, by?: string, shieldOnly = false) {
     const p = ports.local.pickups.find((x) => x.id === id);
-    if (!p || (shieldOnly && p.kind !== 'shield')) return;
-    if (p.kind === 'shield' && by === net.id && player.alive)
-      pickupCollected(p.kind, p.mesh.position);
+    if (!p) {
+      // A local deadline can remove the mesh before the host's grant arrives. Keep the
+      // collection feedback deduplicated on the confirmation instead of the pickup mesh.
+      confirmShieldCollection(id, by, player.center);
+      return;
+    }
+    if (shieldOnly && p.kind !== 'shield') return;
+    if (p.kind === 'shield') confirmShieldCollection(id, by, p.mesh.position);
     removePickup(p);
+  }
+  function confirmShieldCollection(id: number, by: string | undefined, point: THREE.Vector3) {
+    if (by !== net.id || !player.alive || confirmedShieldCollections.has(id)) return;
+    confirmedShieldCollections.add(id);
+    pickupCollected('shield', point);
   }
   net.onHost('taken', (d) => {
     confirmPickup(d.id, d.by);

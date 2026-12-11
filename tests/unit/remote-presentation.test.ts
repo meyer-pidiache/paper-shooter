@@ -101,6 +101,31 @@ it('lets the knockdown pose own the root pitch and recovers to standing afterwar
   }
 });
 
+it('lowers a held shield while knocked down so recovery does not snap it back up', () => {
+  const resources = new SceneResources();
+  const model = buildHumanoid(new MeshBasicMaterial(), new MeshBasicMaterial(), {
+    weapon: 'rifle',
+    scale: 1,
+  });
+  resources.track(model.root);
+  try {
+    const rig = { root: model.root, joints: model.J, face: model.face, tag: new Group() };
+    const frame = remoteAnimationFrame(new Vector3(), new Vector3());
+    frame.shield = true;
+    frame.shieldActive = true;
+    const animation = new RemoteAnimation();
+    for (let i = 0; i < 60; i++) animation.update(frame, rig, 1 / 60);
+    frame.knockedDown = true;
+    frame.shieldActive = false;
+    for (let i = 0; i < 60; i++) animation.update(frame, rig, 1 / 60);
+    frame.knockedDown = false;
+    animation.update(frame, rig, 1 / 60);
+    expect(model.J.armL.rotation.z).toBeLessThan(-0.4);
+  } finally {
+    resources.dispose();
+  }
+});
+
 it('clears emote-only joint transforms before applying knockdown', () => {
   const resources = new SceneResources();
   const model = buildHumanoid(new MeshBasicMaterial(), new MeshBasicMaterial(), {

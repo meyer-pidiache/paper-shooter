@@ -1,5 +1,6 @@
 import { isRecord } from '../shared/ice.js';
 import { decodeGameMessage } from './game-messages.js';
+import { PROTOCOL_VERSION } from './protocol.js';
 import type { GamePayloads } from './game-message-types.js';
 import type { RejoinChallenge } from './rejoin-proof.js';
 import type { ConnectionPort, DiscoveryPeerPort } from './peer-ports.js';
@@ -309,6 +310,11 @@ export class LobbyQuery {
     const message = decodeGameMessage(value);
     if (!message || (message.t !== 'welcome' && message.t !== 'refused')) return;
     attempt.channelOpened = true;
+    if (message.t === 'welcome' && message.d.protocol !== PROTOCOL_VERSION) {
+      this.lastError = new Error('the host needs a game update');
+      this.complete(attempt, true);
+      return;
+    }
     if (message.t === 'welcome') this.welcomed++;
     else this.refused++;
     if (message.t === 'refused' && this.options.mode !== 'all') {

@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { vi } from 'vitest';
+import { PROTOCOL_VERSION } from '../../src/network/protocol.js';
 
 export class ControlledConnection extends EventEmitter {
   open = true;
@@ -45,6 +46,7 @@ export const welcome = (players = 1) => ({
     max: 10,
     inMatch: false,
     hostName: 'paper',
+    protocol: PROTOCOL_VERSION,
   },
 });
 export function unavailable(peer: ControlledPeer, id: string) {

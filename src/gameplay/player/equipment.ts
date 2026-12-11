@@ -64,6 +64,8 @@ export class Equipment<W extends EquippableWeapon = EquippableWeapon> {
   }
   switchTo(index: number, silent = false) {
     if (index < 0 || index >= this.weapons.length) return;
+    // Any explicit selection cancels a pending quick-melee return.
+    this.returnTime = 0;
     if (index === this.index && !silent) return;
     if (this.current.kind !== 'katana') this.previousIndex = this.index;
     this.current.unequip();

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LobbyQuery } from '../../src/network/lobby-query.js';
+import { PROTOCOL_VERSION } from '../../src/network/protocol.js';
 import { ControlledPeer, unavailable, welcome } from '../support/discovery-peer';
 
 beforeEach(() => vi.useFakeTimers());
@@ -30,6 +31,27 @@ describe('disposable lobby queries', () => {
     expect(peer.connections.get('a')!.close).not.toHaveBeenCalled();
     expect(peer.connections.get('b')!.close).toHaveBeenCalledOnce();
     expect(peer.listenerCount('error')).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('rejects a host that advertises a different protocol version', async () => {
+    const peer = new ControlledPeer(),
+      adopt = vi.fn();
+    const result = new LobbyQuery(
+      peer,
+      ['a'],
+      {},
+      { mode: 'first', timeout: 1000, gather: 0, adopt },
+    ).run();
+    peer.connections.get('a')!.emit('data', {
+      ...welcome(),
+      d: { ...welcome().d, protocol: PROTOCOL_VERSION + 1 },
+    });
+    await expect(result).rejects.toMatchObject({
+      reason: 'empty',
+      message: 'the host needs a game update',
+    });
+    expect(adopt).not.toHaveBeenCalled();
+    expect(peer.connections.get('a')!.close).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
   });
   it.each([
