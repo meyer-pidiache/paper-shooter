@@ -391,6 +391,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     if (r) {
       r.push(d, performance.now() / 1000);
       r.lastSeen = performance.now();
+      minimap.receivePose(from, r, d, performance.now());
     }
   });
   net.on('pstate', (data, sender) => {
@@ -405,6 +406,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   net.on('pdead', (data, sender) => {
     const actor = remote.get(sender);
     if (actor) minimap.forget(actor);
+    minimap.forgetPending(sender);
     combatMessages.death(data, sender);
   });
   net.on('nade', (data, sender) => {
@@ -420,13 +422,17 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   net.on('shots', (data, sender) => {
     const actor = remote.get(sender);
     if (
-      actor?.root &&
       lobby.players.has(sender) &&
       (game.state === 'play' || game.state === 'dying') &&
       data.e.length >= 3 &&
       Object.hasOwn(GUNS, data.k)
-    )
-      minimap.recordShot(actor, performance.now());
+    ) {
+      const now = performance.now();
+      if (actor?.root && actor.alive && actor.body.pos.y >= -20) {
+        minimap.recordShot(actor, now);
+        minimap.forgetPending(sender);
+      } else minimap.recordPendingShot(sender, now);
+    }
     const color = actions.colorFor(sender);
     combatFeedback.shots(
       data.k,
