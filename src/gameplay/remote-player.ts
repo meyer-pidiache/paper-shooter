@@ -23,7 +23,7 @@ import { decodeEmoteFlags, type EmoteId } from '../domain/emotes.js';
 import { buildHumanoid } from '../presentation/models/humanoid.js';
 import { buildHeldWeapon } from '../presentation/models/held-weapon.js';
 import { SHIELD_WEAPON_INDEX } from '../domain/shield.js';
-import { buildHeldShield } from '../presentation/models/held-shield.js';
+import { buildRemoteShield } from '../presentation/models/held-shield.js';
 import {
   RemoteAnimation,
   remoteAnimationFrame,
@@ -200,6 +200,7 @@ export class RemotePlayer {
       },
       this.bandana,
     );
+    this.mountWeapon(model.J);
     model.root.visible = false;
     this.services.scene.add(model.root);
     const tagG = new THREE.Group();
@@ -221,12 +222,17 @@ export class RemotePlayer {
   }
   private buildWeapon(): { model: THREE.Group; accent?: InkMaterial } | null {
     if (this.weaponIndex === SHIELD_WEAPON_INDEX)
-      return this.shieldDurability > 0 ? buildHeldShield(this.ink) : null;
+      return this.shieldDurability > 0 ? buildRemoteShield(this.ink) : null;
     return buildHeldWeapon(WEAPON_KINDS[this.weaponIndex], {
       mat: this.mat,
       dark: this.solid,
       red: this.sight,
     });
+  }
+  private mountWeapon(joints: RemoteModel['J']) {
+    // The rig faces +Z; its negative-X limb (foreL) is the avatar's own right.
+    const hand = this.weaponIndex === SHIELD_WEAPON_INDEX ? joints.foreL : joints.foreR;
+    if (joints.gun.parent !== hand) hand.add(joints.gun);
   }
   // knocked flat with some physics: the whole figure tumbles away as debris (bits come off on a
   // big hit), and a fresh figure is drawn when the player comes back
@@ -273,6 +279,7 @@ export class RemotePlayer {
   private replaceWeapon() {
     if (!this.root) return;
     if (this.model.weapon) this.services.resources.release(this.model.weapon.model);
+    this.mountWeapon(this.J);
     this.model.weapon = this.buildWeapon();
     if (this.model.weapon) {
       this.J.gun.add(this.model.weapon.model);

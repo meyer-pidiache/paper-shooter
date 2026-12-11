@@ -21,7 +21,7 @@ color.
 
 ## Player shield
 
-In multiplayer, collect a shield to add it to your weapon loadout. Press **6** by default or
+In multiplayer, collect a shield to add it to your weapon loadout. Press **5** by default or
 cycle weapons with the mouse wheel or controller to equip it. Hold **Fire** (**left mouse button**
 or **R2** by default) to raise it, then release **Fire** to lower it. Switching weapons lowers the
 shield. A shield breaks after absorbing five frontal impacts. The equip shortcut can be remapped

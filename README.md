@@ -94,7 +94,8 @@ in-game under **Settings & Controls**; the in-game guide follows the active conf
 | Grenade (hold to throw further)                        | G                            | R3 / D-pad Up                                 |
 | Charged katana dash (solo only, when the gauge is lit) | RMB + LMB or X / Alt         | L2 + R2                                       |
 | Rifle / Shotgun / Sniper                               | 1 / 2 / 3                    | Cycle weapons                                 |
-| Katana                                                 | 4 / 5                        | D-pad Down                                    |
+| Katana                                                 | 4                            | D-pad Down                                    |
+| Equip a collected shield (online)                      | 5                            | Cycle weapons                                 |
 | Cycle weapons                                          | Mouse wheel                  | △ / D-pad Right (next), D-pad Left (previous) |
 | Scoreboard (online)                                    | Tab                          | Create                                        |
 | Pause / menu                                           | Esc / P                      | Options                                       |

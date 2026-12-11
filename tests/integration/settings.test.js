@@ -229,7 +229,7 @@ it('shows each remapped weapon and the solo-only charged dash in the control gui
   expect(guide).toContain('1 rifle');
   expect(guide).toContain('J shotgun');
   expect(guide).toContain('K sniper');
-  expect(guide).toContain('4 / 5 katana');
+  expect(guide).toContain('4 katana');
   expect(guide).toContain('RMB + LMB or Z');
   expect(guide).toContain('D-pad Down');
   expect(guide.match(/solo only/g)).toHaveLength(2);
@@ -240,12 +240,13 @@ it('uses real default bindings in standalone guide and HUD hints', () => {
   const root = document.createElement('div');
   root.innerHTML = CONTROLS_HTML;
   expect(root.textContent).toContain('X / Alt air dash');
-  expect(root.textContent).toContain('4 / 5 katana');
+  expect(root.textContent).toContain('4 katana');
+  expect(root.textContent).toContain('5 equip a collected shield');
   expect(root.textContent).not.toMatch(/slot[1-4]/);
   const hud = new HUD(root);
   expect(hud.key('dash')).toBe('X / Alt');
   expect(hud.key('focus')).toBe('RMB + LMB or X / Alt');
-  expect(hud.key('slot4')).toBe('4 / 5');
+  expect(hud.key('slot4')).toBe('4');
 });
 
 it.each([
@@ -299,7 +300,7 @@ it.each([
   },
 );
 
-it('selects the fourth weapon with 5 and D-pad Down and updates its HUD shortcut', () => {
+it('selects the fourth weapon with 4 and D-pad Down and updates its HUD shortcut', () => {
   fixture = applicationFixture();
   const { app, frame, input, player } = fixture;
   const katanaShortcut = () => document.querySelector('#slots .slot:last-child .num').textContent;
@@ -311,9 +312,9 @@ it('selects the fourth weapon with 5 and D-pad Down and updates its HUD shortcut
     window.dispatchEvent(new KeyboardEvent('keyup', { code }));
   };
   app.session.begin();
-  press('Digit5');
+  press('Digit4');
   expect(player.weaponIndex).toBe(3);
-  expect(katanaShortcut()).toBe('4 / 5');
+  expect(katanaShortcut()).toBe('4');
   press('Digit1');
   expect(player.weaponIndex).toBe(0);
   pad.buttons[13].pressed = true;

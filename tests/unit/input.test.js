@@ -24,9 +24,9 @@ describe('browser input adapter', () => {
     input.update(1 / 60);
     expect(input.anyPressed()).toBe(false);
     expect(input.keyLabel('jump')).toBe('H');
-    expect(input.keyLabel('equipShield')).toBe('6');
+    expect(input.keyLabel('equipShield')).toBe('5');
     expect(input.updateBinding('equipShield', 'key', 'KeyH')).toBe('jump');
-    key('keydown', 'Digit6');
+    key('keydown', 'Digit5');
     document.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
     input.update(1 / 60);
     expect(input.pressed('equipShield')).toBe(true);
@@ -60,21 +60,22 @@ describe('browser input adapter', () => {
     expect(input.idleSeconds).toBeGreaterThanOrEqual(0);
   });
 
-  it('leaves T free and routes both Katana keys to slot four', () => {
+  it('leaves T free and gives katana and shield separate number keys', () => {
     input = new Input(document.createElement('canvas'));
     key('keydown', 'KeyT');
     input.update(1 / 60);
     expect(input.pressed('talk')).toBe(false);
     expect(input.updateBinding('jump', 'key', 'KeyT')).toBeNull();
-    for (const code of ['Digit4', 'Digit5']) {
-      key('keydown', code);
-      input.update(1 / 60);
-      expect(input.pressed('slot4')).toBe(true);
-      expect(input.down('slot5')).toBe(false);
-      key('keyup', code);
-      input.update(1 / 60);
-    }
-    expect(input.keyLabel('slot4')).toBe('4 / 5');
+    key('keydown', 'Digit4');
+    input.update(1 / 60);
+    expect(input.pressed('slot4')).toBe(true);
+    expect(input.pressed('equipShield')).toBe(false);
+    key('keyup', 'Digit4');
+    key('keydown', 'Digit5');
+    input.update(1 / 60);
+    expect(input.pressed('slot4')).toBe(false);
+    expect(input.pressed('equipShield')).toBe(true);
+    expect(input.keyLabel('slot4')).toBe('4');
   });
 
   it('supports safe, persistent action remapping and reports conflicts', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { browserPreferences, Preferences } from '../../src/platform/preferences';
-import { DEFAULT_KEY_BINDINGS } from '../../src/shared/key-bindings';
+import { DEFAULT_KEY_BINDINGS, normalizeKeyBindings } from '../../src/shared/key-bindings';
 
 describe('browser preferences', () => {
   it('preserves old Doodle saves and gives Paper values precedence', () => {
@@ -59,7 +59,7 @@ describe('browser preferences', () => {
     [
       { keys: ['Digit4'], mouse: [] },
       { keys: ['Digit5'], mouse: [] },
-      { keys: ['Digit4', 'Digit5'], mouse: [] },
+      { keys: ['Digit4'], mouse: [] },
     ],
     [
       { keys: ['KeyK'], mouse: [2] },
@@ -108,14 +108,39 @@ describe('browser preferences', () => {
       expect(keyBindings).not.toHaveProperty('talk');
       expect(keyBindings).not.toHaveProperty('slot5');
       expect(keyBindings.slot4).toEqual(expected);
-      expect(keyBindings.equipShield.keys).toEqual(
-        expected.keys.includes('Digit6') ? [] : ['Digit6'],
-      );
+      expect(keyBindings.equipShield.keys).toEqual(['Digit5']);
       expect(keyBindings.jump).toEqual({ keys: ['KeyT'], mouse: [] });
       expect(keyBindings.aim).toEqual({ keys: [], mouse: [] });
       expect(setItem).not.toHaveBeenCalled();
     },
   );
+  it('migrates the previous default 4/5 + 6 layout but preserves explicit custom keys', () => {
+    const old = {
+      ...DEFAULT_KEY_BINDINGS,
+      slot4: { keys: ['Digit4', 'Digit5'], mouse: [] },
+      equipShield: { keys: ['Digit6'], mouse: [] },
+    };
+    expect(normalizeKeyBindings(old)).toEqual(DEFAULT_KEY_BINDINGS);
+
+    const customShield = { ...old, equipShield: { keys: ['KeyB'], mouse: [] } };
+    expect(normalizeKeyBindings(customShield)).toEqual(customShield);
+
+    const customKatana = {
+      ...old,
+      slot4: { keys: ['Digit5'], mouse: [] },
+      equipShield: undefined,
+    };
+    expect(normalizeKeyBindings(customKatana)).toMatchObject({
+      slot4: customKatana.slot4,
+      equipShield: { keys: ['Digit6'], mouse: [] },
+    });
+    expect(
+      normalizeKeyBindings({
+        ...customKatana,
+        jump: { keys: ['Digit6'], mouse: [] },
+      }).equipShield.keys,
+    ).toEqual([]);
+  });
   it('loads theme, stats, and validated keyboard bindings with safe defaults', () => {
     const values = new Map<string, string>([
       ['paper_appearance', 'dark'],
