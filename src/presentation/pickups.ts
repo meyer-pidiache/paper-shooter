@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeInkMaterial } from './ink/materials.js';
 import { INK } from '../shared/ink.js';
+import { buildHeldShield } from './models/held-shield.js';
 import type { PickupKind } from '../domain/pickups.js';
 import type { MapKey } from '../domain/maps.js';
 import type { ResourceLeasePort } from '../engine/ports.js';
@@ -57,16 +58,9 @@ export class PickupModels {
     const pmat = this.materials;
     const g = new THREE.Group();
     if (kind === 'shield') {
-      const shield = new THREE.Group();
-      shield.rotation.x = -0.3;
-      shield.add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.3, 0.07), pmat.ammo));
-      const horizontal = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.09), pmat.cap);
-      horizontal.position.set(0, 0.26, 0.04);
-      shield.add(horizontal);
-      const vertical = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.09), pmat.cap);
-      vertical.position.set(0, 0.26, 0.04);
-      shield.add(vertical);
-      g.add(shield);
+      const { model } = buildHeldShield(INK.BLUE);
+      model.rotation.x = -0.3;
+      g.add(model);
     } else if (kind === 'ammo') {
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.5, 10), pmat.ammo));
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 8), pmat.cap);

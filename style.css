@@ -265,6 +265,21 @@ canvas#c {
 .crosshair.katana .ch-r {
   display: none;
 }
+.crosshair.shield {
+  mix-blend-mode: normal;
+}
+.crosshair.shield::before {
+  content: '';
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--red);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.crosshair.shield i:not(.ch-dot) {
+  display: none;
+}
 .grapple-ret {
   position: absolute;
   left: 50%;

@@ -22,6 +22,10 @@ export class PickupController {
     droppedBy: string | null = null,
   ): Pickup {
     const { scene, resources, state, transport } = this.ports;
+    if (id !== null) {
+      const existing = state.pickups.find((pickup) => pickup.id === id);
+      if (existing) return existing;
+    }
     const mesh = this.makePickup(kind);
     mesh.position.copy(point);
     mesh.position.y += 0.6;
@@ -59,12 +63,7 @@ export class PickupController {
   private collectPickup(pickup: Pickup) {
     const { player, collected } = this.ports;
     if (pickup.kind === 'shield') {
-      if (
-        player.shieldDurability > 0 ||
-        this.ports.transport.id === pickup.droppedBy ||
-        (pickup.expiresAt !== null && pickup.expiresAt <= performance.now())
-      )
-        return false;
+      if (player.shieldDurability > 0 || this.ports.transport.id === pickup.droppedBy) return false;
       player.setShield(SHIELD_MAX_DURABILITY);
     } else if (pickup.kind === 'ammo') {
       player.addAmmoAll(0.4);
@@ -77,6 +76,16 @@ export class PickupController {
     const { state, player, transport } = this.ports;
     for (let index = state.pickups.length - 1; index >= 0; index--) {
       const pickup = state.pickups[index];
+      if (pickup.expiresAt !== null) {
+        // The host still owns collection. The local deadline only prevents
+        // stale shield meshes if a removal report never reaches this peer.
+        pickup.life = Math.max(0, (pickup.expiresAt - performance.now()) / 1000);
+        if (pickup.life === 0) {
+          this.removePickup(pickup);
+          if (transport.isHost) transport.send('taken', { id: pickup.id });
+          continue;
+        }
+      }
       pickup.t += dt;
       pickup.mesh.position.y = pickup.base + Math.sin(pickup.t * 2.5) * 0.12;
       pickup.mesh.rotation.y += dt * 1.8;
@@ -102,15 +111,13 @@ export class PickupController {
             transport.send('shield-state', {
               id: transport.id,
               durability: SHIELD_MAX_DURABILITY,
+              pickupId: pickup.id,
             });
           continue;
         }
       }
-      if (!transport.active || transport.isHost) {
-        pickup.life =
-          pickup.expiresAt === null
-            ? pickup.life - dt
-            : Math.max(0, (pickup.expiresAt - performance.now()) / 1000);
+      if (pickup.expiresAt === null && (!transport.active || transport.isHost)) {
+        pickup.life -= dt;
         if (pickup.life <= 0) {
           this.removePickup(pickup);
           if (transport.isHost) transport.send('taken', { id: pickup.id });

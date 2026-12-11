@@ -110,7 +110,9 @@ export class Player {
       selected: (weapon, silent) => {
         if (!silent) feedback.audio.switchWeapon();
         feedback.hud.setWeapon(weapon.name, weapon.hint);
-        feedback.hud.setCrosshairMode(weapon.kind === 'katana' ? 'katana' : '');
+        feedback.hud.setCrosshairMode(
+          weapon.kind === 'katana' || weapon.kind === 'shield' ? weapon.kind : '',
+        );
       },
       sights: (ads, scope) => {
         feedback.hud.setAds(ads);

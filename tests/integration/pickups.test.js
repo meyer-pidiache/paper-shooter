@@ -133,6 +133,31 @@ it('reserves received pickup IDs before promoting the follower to host', () => {
   expect(state.pickups.map((pickup) => pickup.id)).toEqual([3, 9]);
 });
 
+it('renders one shield per pickup ID and removes it at its deadline without a host report', () => {
+  fixture = applicationFixture();
+  const { app, net, player, state, resources } = fixture;
+  net.connected = true;
+  net.peer = { destroy() {} };
+  net.authorityId = 'host';
+  const before = resources.resourceCount;
+  const data = { id: 8, kind: 'shield', pos: [100, 0, 100] };
+  net._emit('pickup', data, 'host');
+  net._emit('pickup', data, 'host');
+  expect(state.pickups).toHaveLength(1);
+  const [pickup] = state.pickups;
+  expect(pickup.mesh.children[0].children[0].geometry.type).toBe('ExtrudeGeometry');
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(pickup.expiresAt);
+  try {
+    app.pickups.updatePickups(0);
+    expect(state.pickups).toHaveLength(0);
+    expect(pickup.mesh.parent).toBeNull();
+    expect(resources.resourceCount).toBe(before);
+    expect(player.shieldDurability).toBe(0);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it('caps host arena replenishment and resolves new level spawn points after replacement', () => {
   fixture = applicationFixture();
   const { app, state, net } = fixture;
