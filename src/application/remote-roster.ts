@@ -18,6 +18,7 @@ export interface RosterPorts<Peer extends RosterPeer> {
   peers: Map<string, Peer>;
   lobby: LobbyState;
   scores: Map<string, Score>;
+  onRemove?(id: string): void;
   transport: {
     readonly id: string | null;
     readonly code: string | null;
@@ -147,6 +148,7 @@ export class RemoteRoster<Peer extends RosterPeer> {
   remove(id: string) {
     const { peers, lobby, scores } = this.ports;
     this.leaveHints.delete(id);
+    this.ports.onRemove?.(id);
     const peer = peers.get(id);
     if (peer) {
       peer.dispose();

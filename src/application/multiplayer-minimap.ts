@@ -12,7 +12,10 @@ const SHOT_PING_MS = 1000;
 /** Keeps one stationary gunfire ping per replica, separate from continuous teammate markers. */
 export class MultiplayerMinimap {
   private shots = new WeakMap<MinimapPeer, { blip: MinimapBlip; expiresAt: number }>();
-  private pending = new Map<string, number>();
+  private pending = new Map<
+    string,
+    { expiresAt: number; origin?: { readonly x: number; readonly z: number } }
+  >();
 
   recordShot(peer: MinimapPeer, now: number) {
     const { x, y, z } = peer.body.pos;
@@ -20,17 +23,22 @@ export class MultiplayerMinimap {
     this.shots.set(peer, { blip: { x, z, kind: 'enemy' }, expiresAt: now + SHOT_PING_MS });
   }
 
-  recordPendingShot(id: string, now: number) {
-    this.pending.set(id, now + SHOT_PING_MS);
+  recordPendingShot(id: string, now: number, peer?: MinimapPeer) {
+    const origin =
+      peer && peer.alive && peer.body.pos.y >= -20
+        ? { x: peer.body.pos.x, z: peer.body.pos.z }
+        : undefined;
+    this.pending.set(id, { expiresAt: now + SHOT_PING_MS, origin });
   }
 
   receivePose(id: string, peer: MinimapPeer, pose: readonly number[], now: number) {
-    const expiresAt = this.pending.get(id);
-    if (expiresAt === undefined) return;
+    const pending = this.pending.get(id);
+    if (!pending) return;
     this.pending.delete(id);
+    const { expiresAt, origin } = pending;
     if (now >= expiresAt || !peer.alive || !peer.root || pose[1] < -20) return;
     this.shots.set(peer, {
-      blip: { x: pose[0], z: pose[2], kind: 'enemy' },
+      blip: { x: origin?.x ?? pose[0], z: origin?.z ?? pose[2], kind: 'enemy' },
       expiresAt,
     });
   }
