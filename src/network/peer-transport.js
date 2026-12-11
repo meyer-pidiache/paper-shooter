@@ -1,7 +1,7 @@
 import { Peer } from 'peerjs';
 import { networkConfig } from './config.js';
 import { createIceClient } from './ice-client.js';
-import { isWireMessage, lobbyCode } from './protocol.js';
+import { isWireMessage, lobbyCode, PROTOCOL_VERSION } from './protocol.js';
 import { MAX_PLAYERS } from '../domain/match.js';
 import { characterColor } from '../shared/character-color.js';
 import { isGamePayload } from './game-messages.js';
@@ -389,6 +389,7 @@ export class Net {
       max: this.maxPlayers,
       inMatch: !!this.inMatch,
       hostName: this.hostName,
+      protocol: PROTOCOL_VERSION,
     };
   }
   _refuse(conn, reason = this.accepting ? 'that lobby is full' : 'that lobby is closed') {
@@ -438,6 +439,10 @@ export class Net {
     conn.on('open', () => {
       if (generation !== this.generation) {
         closeConnection(conn);
+        return;
+      }
+      if (conn.metadata?.protocol !== PROTOCOL_VERSION) {
+        this._refuse(conn, 'update the game to join this lobby');
         return;
       }
       const resume = conn.metadata?.resume === true;
@@ -601,6 +606,7 @@ export class Net {
         meta.prev ? [exact] : this._sameCodeIds(code, credential.hostId),
         {
           ...meta,
+          protocol: PROTOCOL_VERSION,
           resume: true,
           probe: true,
           rejoinVerifier: credential.verifier,
@@ -626,7 +632,9 @@ export class Net {
     const key = await createRejoinKey();
     if (generation !== this.generation) throw new Error('lobby operation cancelled');
     this.proofKey = key;
-    return key ? { ...meta, rejoinVerifier: key.verifier } : meta;
+    return key
+      ? { ...meta, protocol: PROTOCOL_VERSION, rejoinVerifier: key.verifier }
+      : { ...meta, protocol: PROTOCOL_VERSION };
   }
   clearMatchProof() {
     this.boundProof = undefined;
@@ -666,7 +674,11 @@ export class Net {
         return this.code;
       if (meta.prev) {
         this.proofKey = migration?.key;
-        const metadata = this.proofKey ? { ...meta, rejoinVerifier: this.proofKey.verifier } : meta;
+        const metadata = {
+          ...meta,
+          protocol: PROTOCOL_VERSION,
+          ...(this.proofKey ? { rejoinVerifier: this.proofKey.verifier } : {}),
+        };
         await this._queryLobby(this.peer, ids, metadata);
       } else await this._queryLobby(this.peer, ids, await this._joinMetadata(meta, generation));
     } catch (error) {

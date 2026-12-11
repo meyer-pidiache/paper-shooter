@@ -13,6 +13,7 @@ export interface LobbyOffer {
   max: number;
   inMatch: boolean;
   hostName: string;
+  protocol: number;
   rejoinKey?: string;
   rejoinChallenge?: RejoinChallenge;
 }

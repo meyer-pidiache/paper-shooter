@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeGameMessage, isGamePayload } from '../../src/network/game-messages.js';
 import type { GamePayloads } from '../../src/network/game-message-types.js';
+import { PROTOCOL_VERSION } from '../../src/network/protocol.js';
 import { EMOTE_FLAG_SHIFT } from '../../src/domain/emotes.js';
 
 const offer = {
@@ -11,6 +12,7 @@ const offer = {
   max: 10,
   inMatch: false,
   hostName: 'paper',
+  protocol: PROTOCOL_VERSION,
 };
 const valid: GamePayloads = {
   welcome: offer,

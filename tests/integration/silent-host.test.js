@@ -9,6 +9,7 @@ import { clearTimeout as clearRealTimeout, setTimeout as setRealTimeout } from '
 import { NavGrid } from '../../src/engine/navigation.js';
 import { RejoinCredentials } from '../../src/network/rejoin-credentials.js';
 import { createRejoinKey, signRejoin } from '../../src/network/rejoin-proof.js';
+import { PROTOCOL_VERSION } from '../../src/network/protocol.js';
 const fixtures = [];
 function skipSoloNavigation() {
   // These cases exercise online matches, not enemy pathfinding. Keep the real arena and collision world.
@@ -398,6 +399,7 @@ it('restores a disconnected Teams row across migration and transfers its banked 
   const challenge = async (answer) => {
     const connection = attacker.connect(successor.net.id, {
       metadata: {
+        protocol: PROTOCOL_VERSION,
         resume: true,
         prev: guestId,
         rejoinMatch: credential.match,
@@ -423,7 +425,12 @@ it('restores a disconnected Teams row across migration and transfers its banked 
   await challenge((offer) => signRejoin(wrongKey, offer, successor.net.id, attacker.id));
   await challenge((offer) => signRejoin(credential, offer, successor.net.id, guestId));
   const forgedPrevious = attacker.connect(successor.net.id, {
-    metadata: { name: 'imposter', prev: guestId, rejoinVerifier: credential.verifier },
+    metadata: {
+      protocol: PROTOCOL_VERSION,
+      name: 'imposter',
+      prev: guestId,
+      rejoinVerifier: credential.verifier,
+    },
   });
   const [{ t }] = await nextEvent('ordinary join response', forgedPrevious, 'data');
   expect(t).toBe('welcome');
@@ -431,7 +438,9 @@ it('restores a disconnected Teams row across migration and transfers its banked 
   forgedPrevious.close();
   const reusedId = new Peer(guestId, {});
   await nextEvent('existing seat ID peer open', reusedId, 'open');
-  const reusedConnection = reusedId.connect(successor.net.id, { metadata: {} });
+  const reusedConnection = reusedId.connect(successor.net.id, {
+    metadata: { protocol: PROTOCOL_VERSION },
+  });
   const [refusal] = await nextEvent('existing seat ID response', reusedConnection, 'data');
   expect(refusal).toMatchObject({ t: 'refused', d: { reason: 'score recovery is unavailable' } });
   reusedConnection.close();

@@ -182,6 +182,21 @@ describe('PeerJS lobby transport', () => {
     await expect(hosting).rejects.toThrow('cancelled');
     expect(peers.size).toBe(0);
   });
+  it('refuses a peer without the current protocol version', async () => {
+    const { Peer, client } = setup();
+    const host = client();
+    await host.host({ code: 'ABCDE' });
+    const stale = new Peer(null, {});
+    const connection = stale.connect(host.id, { metadata: { name: 'old' } });
+    const message = await new Promise((resolve) => connection.on('data', resolve));
+    expect(message).toMatchObject({
+      t: 'refused',
+      d: { reason: 'update the game to join this lobby' },
+    });
+    expect(host.peerIds).toHaveLength(0);
+    connection.close();
+    stale.destroy();
+  });
   it('hosts, joins, relays, sends direct messages and notifies disconnections', async () => {
     const { client } = setup();
     const host = client(),

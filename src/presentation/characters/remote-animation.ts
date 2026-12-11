@@ -86,6 +86,7 @@ export class RemoteAnimation {
     }
     if (frame.knockedDown) {
       J.gun.visible = true;
+      if (frame.shield) this.shieldAnimation.update(frame.shieldActive, dt);
       J.hips.position.x = 0;
       J.hips.rotation.y = 0;
       J.hips.rotation.z = 0;

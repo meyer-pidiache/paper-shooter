@@ -10,7 +10,7 @@ function fixture(kinds = ['rifle', 'shotgun', 'sniper', 'katana']) {
         kind,
         name: kind,
         hint: kind,
-        isGun: kind !== 'katana',
+        isGun: kind !== 'katana' && kind !== 'shield',
         scope: kind === 'sniper',
         aimAmt: 0,
         adsFov: 60,
@@ -58,6 +58,21 @@ describe('loadout commands', () => {
     f.edges.clear();
     f.equipment.update(1, f.input, f.pose);
     expect(f.equipment.current.kind).toBe('shotgun');
+  });
+  it('cancels a pending melee return when the shield shortcut is used', () => {
+    const f = fixture(['rifle', 'shotgun', 'sniper', 'katana', 'shield']);
+    f.equipment.switchTo(1);
+    f.edges.add('melee');
+    f.equipment.update(0.02, f.input, f.pose);
+    expect(f.equipment.current.kind).toBe('katana');
+    f.edges.clear();
+    f.edges.add('equipShield');
+    f.keys.add('fire');
+    f.equipment.update(0.02, f.input, f.pose);
+    expect(f.equipment.current.kind).toBe('shield');
+    f.edges.clear();
+    f.equipment.update(1, f.input, f.pose);
+    expect(f.equipment.current.kind).toBe('shield');
   });
   it.each(['fire', 'aim', 'melee'])(
     'keeps the blade equipped after a deliberate %s command',

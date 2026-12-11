@@ -1,5 +1,5 @@
 import { MAX_PLAYERS } from '../domain/match.js';
-import { lobbyCode, lobbyCount } from './protocol.js';
+import { lobbyCode, lobbyCount, PROTOCOL_VERSION } from './protocol.js';
 import { LobbyQuery, LobbyQueryError } from './lobby-query.js';
 import type { LobbyOffer, WelcomeOffer, QueryOptions, QuerySelection } from './lobby-query.js';
 import type { GamePayloads } from './game-message-types.js';
@@ -158,7 +158,7 @@ export class LobbyDiscovery {
       query = new LobbyQuery(
         peer,
         publicIds(this.prefix),
-        { ...metadata, probe: true },
+        { ...metadata, protocol: PROTOCOL_VERSION, probe: true },
         {
           timeout: 11000,
           signal: operation.signal,
