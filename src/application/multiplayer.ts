@@ -216,6 +216,11 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     peers: remote,
     lobby,
     scores,
+    onRemove: (id) => {
+      const actor = remote.get(id);
+      if (actor) minimap.forget(actor);
+      minimap.forgetPending(id);
+    },
     transport: net,
     createPeer: makeRemote,
     map: () => ports.local.mapKey,
@@ -431,7 +436,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
       if (actor?.root && actor.alive && actor.body.pos.y >= -20) {
         minimap.recordShot(actor, now);
         minimap.forgetPending(sender);
-      } else minimap.recordPendingShot(sender, now);
+      } else minimap.recordPendingShot(sender, now, actor);
     }
     const color = actions.colorFor(sender);
     combatFeedback.shots(
