@@ -1,5 +1,21 @@
 import { expect, test } from '@playwright/test';
 
+test('the minimap is outside the decorative HUD rotation', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#soloBtn').click();
+  const minimap = page.locator('#minimap');
+  await expect(minimap).toBeVisible();
+  await expect(page.locator('.hud-tl-text')).not.toHaveCSS('transform', 'none');
+  const transformedAncestors = await minimap.evaluate((node) => {
+    const transformed = [];
+    for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+      if (getComputedStyle(parent).transform !== 'none') transformed.push(parent.className);
+    }
+    return transformed;
+  });
+  expect(transformedAncestors).toEqual([]);
+});
+
 test('a static deployment starts Mexico without a project API', async ({ page }) => {
   const errors = [];
   const apiRequests = [];

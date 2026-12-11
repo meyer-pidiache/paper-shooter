@@ -95,6 +95,9 @@ canvas#c {
   left: 9%;
   top: 3%;
   font-size: 30px;
+}
+/* Keep the decoration off the minimap's ancestors: Firefox can clip the rotated canvas. */
+.hud-tl-text {
   transform: rotate(-1.5deg);
 }
 .hud-tr {
@@ -1987,7 +1990,7 @@ html[data-theme='dark'] .ink-option span {
 
 /* Minimap (square map & circular radar) */
 .minimap {
-  margin-top: 8px;
+  margin-top: 4px;
   width: clamp(92px, 14vw, 152px);
   height: clamp(92px, 14vw, 152px);
   background: var(--paper);
@@ -2019,7 +2022,7 @@ html[data-theme='dark'] .minimap {
 }
 @media (max-width: 760px), (max-height: 540px) {
   .minimap {
-    margin-top: 6px;
+    margin-top: 2px;
     width: clamp(78px, 21vw, 112px);
     height: clamp(78px, 21vw, 112px);
     border-width: 2px;
