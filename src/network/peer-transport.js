@@ -1,7 +1,7 @@
 import { Peer } from 'peerjs';
 import { networkConfig } from './config.js';
 import { createIceClient } from './ice-client.js';
-import { isWireMessage, lobbyCode, PROTOCOL_VERSION } from './protocol.js';
+import { isWireMessage, lobbyCode, PROTOCOL_MISMATCH, PROTOCOL_VERSION } from './protocol.js';
 import { MAX_PLAYERS } from '../domain/match.js';
 import { characterColor } from '../shared/character-color.js';
 import { isGamePayload } from './game-messages.js';
@@ -442,7 +442,7 @@ export class Net {
         return;
       }
       if (conn.metadata?.protocol !== PROTOCOL_VERSION) {
-        this._refuse(conn, 'update the game to join this lobby');
+        this._refuse(conn, PROTOCOL_MISMATCH);
         return;
       }
       const resume = conn.metadata?.resume === true;
