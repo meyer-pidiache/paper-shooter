@@ -1,6 +1,8 @@
 import { isRecord } from '../shared/ice.js';
 import { FFA_DURATIONS, MAX_PLAYERS, isMatchDuration, parseScoreRows } from '../domain/match.js';
 import { EMOTE_FLAG_MASK, EMOTE_FLAG_SHIFT, EMOTES } from '../domain/emotes.js';
+import { SHIELD_WEAPON_INDEX } from '../domain/shield.js';
+import { SHIELD_MAX_DURABILITY } from '../domain/pickups.js';
 import { LEVELS } from '../domain/maps.js';
 import { isWireMessage } from './protocol.js';
 import { isRejoinSecret } from './rejoin-credentials.js';
@@ -145,8 +147,7 @@ const startShape = record({
     array(
       record({
         id,
-        durability: (value) => integer(value) && (value as number) <= 25,
-        active: boolean,
+        durability: (value) => integer(value) && (value as number) <= SHIELD_MAX_DURABILITY,
       }),
       MAX_PLAYERS,
     ),
@@ -168,7 +169,7 @@ function snapshot(value: unknown): boolean {
     return false;
   return (
     index(value[5]) &&
-    value[5] < 4 &&
+    value[5] <= SHIELD_WEAPON_INDEX &&
     integer(value[6]) &&
     value[6] <= 65535 &&
     (value[6] & EMOTE_FLAG_MASK) >>> EMOTE_FLAG_SHIFT <= EMOTES.length &&
@@ -264,11 +265,9 @@ const validators: Record<keyof import('./game-message-types.js').GamePayloads, V
   }),
   taken: record({ id: integer, by: optional(id) }),
   take: reference,
-  'shield-toggle': empty,
   'shield-state': record({
     id,
-    active: boolean,
-    durability: (value) => integer(value) && (value as number) <= 25,
+    durability: (value) => integer(value) && (value as number) <= SHIELD_MAX_DURABILITY,
   }),
   ps: snapshot,
   'damage-intent': record({

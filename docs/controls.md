@@ -18,3 +18,15 @@ color.
    shorten from the right without hiding or recoloring the name. Check both paper themes, then
    confirm the nameplate starts full again after respawn. There should be no chest heart or
    forehead bandana.
+
+## Player shield
+
+In multiplayer, collect a shield to add it to your weapon loadout. Press **6** by default or
+cycle weapons with the mouse wheel or controller to equip it. Hold **Fire** (**left mouse button**
+or **R2** by default) to raise it, then release **Fire** to lower it. Switching weapons lowers the
+shield. A shield breaks after absorbing five frontal impacts. The equip shortcut can be remapped
+under **Settings & Controls**.
+
+To check the animation, equip a shield next to a second client, hold and release **Fire**, then
+switch to a gun. Compare the raise and lower motions, right-hand placement, and player-color accent
+in each view.

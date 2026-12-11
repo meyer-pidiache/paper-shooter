@@ -22,6 +22,7 @@ import { CHARACTER_INKS, type CharacterColor } from '../shared/character-color.j
 import { decodeEmoteFlags, type EmoteId } from '../domain/emotes.js';
 import { buildHumanoid } from '../presentation/models/humanoid.js';
 import { buildHeldWeapon } from '../presentation/models/held-weapon.js';
+import { SHIELD_WEAPON_INDEX } from '../domain/shield.js';
 import { buildHeldShield } from '../presentation/models/held-shield.js';
 import {
   RemoteAnimation,
@@ -50,8 +51,7 @@ type RemoteModel = ReturnType<typeof buildHumanoid> & {
   tagG: THREE.Group;
   nameTag: ReturnType<typeof buildRemoteNameTag>;
   animation: RemoteAnimationRig;
-  weapon: THREE.Group;
-  shield: { root: THREE.Group; ink: InkMaterial } | null;
+  weapon: ReturnType<RemotePlayer['buildWeapon']>;
 };
 export class RemotePlayer {
   private displayName = 'paper';
@@ -67,7 +67,7 @@ export class RemotePlayer {
   readonly isLocal = false;
   alive = true;
   shieldDurability = 0;
-  shieldActive = false;
+  private shieldRaised = false;
   spawnProtectedUntil = 0;
   parryWindow = false;
   knockedDown = false;
@@ -163,7 +163,10 @@ export class RemotePlayer {
     const ink = CHARACTER_INKS[color];
     setInk(this.bandana, ink);
     this.ropeView.setInk(ink);
-    if (this.root) this.model.nameTag.setHealthInk(ink);
+    if (this.root) {
+      this.model.nameTag.setHealthInk(ink);
+      if (this.model.weapon?.accent) setInk(this.model.weapon.accent, ink);
+    }
   }
   get parts() {
     return this.model.parts;
@@ -193,11 +196,10 @@ export class RemotePlayer {
       this.solid,
       this.T,
       (gun) => {
-        gun.add(weapon);
+        if (weapon) gun.add(weapon.model);
       },
       this.bandana,
     );
-    const shield = this.shieldDurability > 0 ? this.buildShield(model.J.foreL) : null;
     model.root.visible = false;
     this.services.scene.add(model.root);
     const tagG = new THREE.Group();
@@ -212,36 +214,25 @@ export class RemotePlayer {
       joints: model.J,
       tag: tagG,
       face: model.face,
-      shield: shield?.root ?? null,
     };
     this.corpse = false;
     this.services.resources.track(model.root);
-    return { ...model, tagG, nameTag, animation, weapon, shield };
+    return { ...model, tagG, nameTag, animation, weapon };
   }
-  private buildShield(forearm: THREE.Group) {
-    const ink = makeInkMaterial({
-      ink: this.shieldActive ? INK.RED : INK.BLUE,
-      shadeScale: 0,
-      shadeBias: 1,
-    });
-    const root = buildHeldShield(ink, this.solid);
-    root.position.set(-0.3, -0.3, -0.18);
-    forearm.add(root);
-    return { root, ink };
-  }
-  private buildWeapon() {
+  private buildWeapon(): { model: THREE.Group; accent?: InkMaterial } | null {
+    if (this.weaponIndex === SHIELD_WEAPON_INDEX)
+      return this.shieldDurability > 0 ? buildHeldShield(this.ink) : null;
     return buildHeldWeapon(WEAPON_KINDS[this.weaponIndex], {
       mat: this.mat,
       dark: this.solid,
       red: this.sight,
-    }).model;
+    });
   }
-
   // knocked flat with some physics: the whole figure tumbles away as debris (bits come off on a
   // big hit), and a fresh figure is drawn when the player comes back
   ragdoll(dir: THREE.Vector3 | null = null, over = false) {
     if (this.corpse) return;
-    this.setShield(0, false);
+    this.setShield(0);
     this.corpse = true;
     this.tagG.visible = false;
     this.ropeView.hide();
@@ -252,35 +243,42 @@ export class RemotePlayer {
   get isBlocking() {
     return this.blocking;
   }
-  setShield(durability: number, active: boolean) {
+  get shieldActive() {
+    return (
+      this.alive &&
+      !this.away &&
+      !this.knockedDown &&
+      !this.emote &&
+      this.weaponIndex === SHIELD_WEAPON_INDEX &&
+      this.shieldDurability > 0 &&
+      this.shieldRaised
+    );
+  }
+  setShield(durability: number) {
+    const hadShield = this.shieldDurability > 0;
     this.shieldDurability = durability;
-    this.shieldActive = durability > 0 && active;
-    if (!this.root) return;
-    if (durability > 0 && !this.model.shield) {
-      const shield = this.buildShield(this.J.foreL);
-      this.model.shield = shield;
-      this.model.animation.shield = shield.root;
-      this.services.resources.track(shield.root);
-    } else if (durability === 0 && this.model.shield) {
-      this.services.resources.release(this.model.shield.root);
-      this.model.shield = null;
-      this.model.animation.shield = null;
-    } else if (this.model.shield) {
-      setInk(this.model.shield.ink, this.shieldActive ? INK.RED : INK.BLUE);
-    }
+    if (durability === 0) this.shieldRaised = false;
+    if (this.weaponIndex === SHIELD_WEAPON_INDEX && hadShield !== durability > 0)
+      this.replaceWeapon();
   }
   get blockRadius() {
     return 0;
   }
   setWeapon(i: number) {
-    if (!WEAPON_KINDS[i]) i = 0;
+    if (i !== SHIELD_WEAPON_INDEX && !WEAPON_KINDS[i]) i = 0;
     if (i === this.weaponIndex) return;
     this.weaponIndex = i;
+    this.replaceWeapon();
+  }
+  private replaceWeapon() {
     if (!this.root) return;
-    this.services.resources.release(this.model.weapon);
+    if (this.model.weapon) this.services.resources.release(this.model.weapon.model);
     this.model.weapon = this.buildWeapon();
-    this.services.resources.track(this.model.weapon);
-    this.J.gun.add(this.model.weapon);
+    if (this.model.weapon) {
+      this.J.gun.add(this.model.weapon.model);
+      this.services.resources.track(this.model.weapon.model);
+    }
+    this.animation.resetShield();
   }
   get snapA() {
     return this.interpolation.previous;
@@ -295,7 +293,9 @@ export class RemotePlayer {
     const f = snap[6];
     this.crouching = !!(f & 1);
     this.sliding = !!(f & 2);
-    this.blocking = !!(f & 4);
+    const holdingShield = this.weaponIndex === SHIELD_WEAPON_INDEX;
+    this.shieldRaised = holdingShield && !!(f & 4);
+    this.blocking = !holdingShield && !!(f & 4);
     this.aiming = !!(f & 8);
     this.body.onGround = !!(f & 16);
     this.firing = !!(f & 32);
@@ -406,7 +406,7 @@ export class RemotePlayer {
     frame.blade = WEAPON_KINDS[this.weaponIndex] === 'blade';
     frame.aiming = this.aiming;
     frame.blocking = this.blocking;
-    frame.shield = this.shieldDurability > 0;
+    frame.shield = this.weaponIndex === SHIELD_WEAPON_INDEX && this.shieldDurability > 0;
     frame.shieldActive = this.shieldActive;
     frame.pitch = this.pitch;
     frame.sliding = this.sliding;

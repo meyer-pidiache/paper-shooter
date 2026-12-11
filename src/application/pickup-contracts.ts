@@ -34,7 +34,7 @@ export interface PickupPorts {
     hp: number;
     grenades: number;
     addAmmoAll(fraction: number): void;
-    setShield(durability: number, active: boolean): void;
+    setShield(durability: number): void;
   };
   transport: {
     readonly isHost: boolean;

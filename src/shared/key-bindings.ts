@@ -22,7 +22,7 @@ export const KEY_BINDING_ACTIONS = [
   'score',
   'music',
   'emote',
-  'shield',
+  'equipShield',
 ] as const;
 
 export type KeyBindingAction = (typeof KEY_BINDING_ACTIONS)[number];
@@ -42,7 +42,7 @@ export const KEY_BINDING_LABELS: Record<KeyBindingAction, string> = {
   sprint: 'Sprint',
   crouch: 'Crouch / slide / air dash',
   dash: 'Air dash / dash slash',
-  fire: 'Fire / slash',
+  fire: 'Fire / slash / raise shield',
   aim: 'Aim / block',
   grapple: 'Grapple',
   melee: 'Quick katana slash',
@@ -57,7 +57,7 @@ export const KEY_BINDING_LABELS: Record<KeyBindingAction, string> = {
   score: 'Scoreboard',
   music: 'Music',
   emote: 'Emote wheel',
-  shield: 'Shield',
+  equipShield: 'Equip shield',
 };
 
 export const DEFAULT_KEY_BINDINGS: Readonly<KeyBindings> = {
@@ -84,7 +84,7 @@ export const DEFAULT_KEY_BINDINGS: Readonly<KeyBindings> = {
   score: { keys: ['Tab'], mouse: [] },
   music: { keys: ['KeyM'], mouse: [] },
   emote: { keys: ['KeyE'], mouse: [] },
-  shield: { keys: ['KeyB'], mouse: [] },
+  equipShield: { keys: ['Digit6'], mouse: [] },
 };
 
 export function cloneKeyBindings(
@@ -147,7 +147,7 @@ export function normalizeKeyBindings(value: unknown): KeyBindings {
       if (fallback) occupiedKeys.add(fallback);
       continue;
     }
-    if (action === 'shield' && source[action] === undefined) continue;
+    if (action === 'equipShield' && source[action] === undefined) continue;
     const { keys, mouse } = bindingLists(
       source[action],
       action === 'slot4' ? KATANA_KEY_LIMIT : KEY_LIMIT,
@@ -176,11 +176,11 @@ export function normalizeKeyBindings(value: unknown): KeyBindings {
   if (legacy.mouse)
     katana.mouse.push(...legacy.mouse.filter((button) => !occupiedMouse.has(button)));
   // Preserve older assignments, including Katana aliases migrated from slot five.
-  if (source.shield === undefined) {
-    const keys = DEFAULT_KEY_BINDINGS.shield.keys.filter(
+  if (source.equipShield === undefined) {
+    const keys = DEFAULT_KEY_BINDINGS.equipShield.keys.filter(
       (code) => !occupiedKeys.has(code) && !katana.keys.includes(code),
     );
-    result.shield = { keys, mouse: [] };
+    result.equipShield = { keys, mouse: [] };
   }
   return result;
 }

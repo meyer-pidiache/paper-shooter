@@ -246,7 +246,7 @@ export class SessionController {
     game.clockStarted = false;
     for (const actor of remote()) {
       actor.lastSeen = performance.now();
-      actor.setShield?.(0, false);
+      actor.setShield?.(0);
     }
     if (!scores.size)
       for (const [id, member] of lobby.players)

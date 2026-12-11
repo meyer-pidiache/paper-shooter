@@ -13,6 +13,7 @@ export interface LocalSnapshotSource {
   crouching: boolean;
   sliding: boolean;
   isBlocking: boolean;
+  shieldActive?: boolean;
   _aiming: boolean;
   alive: boolean;
   parryWindow: boolean;
@@ -44,7 +45,7 @@ export function encodeLocal(
     weaponIndex,
     (player.crouching ? 1 : 0) |
       (player.sliding ? 2 : 0) |
-      (player.isBlocking ? 4 : 0) |
+      (player.isBlocking || player.shieldActive ? 4 : 0) |
       (player._aiming ? 8 : 0) |
       (body.onGround ? 16 : 0) |
       (extra.firing ? 32 : 0) |

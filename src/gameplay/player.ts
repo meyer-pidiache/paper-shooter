@@ -26,11 +26,9 @@ import { Rifle, Shotgun, Sniper, Katana } from './weapons.js';
 import { clamp, damp } from '../engine/math.js';
 import { KnockdownTimer } from '../domain/knockdown.js';
 import { emoteById, type EmoteId } from '../domain/emotes.js';
-import type { CharacterColor } from '../shared/character-color.js';
+import { CHARACTER_INKS, type CharacterColor } from '../shared/character-color.js';
 import { LocalEmoteBody } from '../presentation/characters/local-emote-body.js';
-import { buildHeldShield } from '../presentation/models/held-shield.js';
-import { makeInkMaterial, setInk, type InkMaterial } from '../presentation/ink/materials.js';
-import { INK } from '../shared/ink.js';
+import { Shield } from './weapons/shield.js';
 
 const STAND_H = 1.75;
 
@@ -44,7 +42,7 @@ export class Player {
   readonly right: THREE.Vector3;
   private readonly viewFrame: FirstPersonFrame;
   readonly rig: THREE.Group;
-  readonly equipment: Equipment<Gun | Katana>;
+  readonly equipment: Equipment<Gun | Katana | Shield>;
   private readonly equipmentPose: WeaponPose;
   private readonly grenadePose: GrenadePose;
   readonly grenadeSystem: Grenades;
@@ -61,10 +59,8 @@ export class Player {
   emoteT = 0;
   private emoteFacingYaw = 0;
   emoteWheelOpen = false;
-  shieldDurability = 0;
-  shieldActive = false;
-  private heldShield: THREE.Group | null = null;
-  private heldShieldInk: InkMaterial | null = null;
+  private shield: Shield | null = null;
+  private colorInk = CHARACTER_INKS.graphite;
   lastHitBy: string | null = null;
   lastHit: PlayerHitReceipt | null = null;
   onFall: (() => void) | null = null;
@@ -110,7 +106,7 @@ export class Player {
       new Katana(services.weapons.blade),
     ];
     for (const weapon of weapons) this.rig.add(weapon.root);
-    this.equipment = new Equipment(weapons, {
+    this.equipment = new Equipment<Gun | Katana | Shield>(weapons, {
       selected: (weapon, silent) => {
         if (!silent) feedback.audio.switchWeapon();
         feedback.hud.setWeapon(weapon.name, weapon.hint);
@@ -181,14 +177,14 @@ export class Player {
         },
         () => {
           this.detachGrapple(false);
-          this.setShield(0, false);
+          this.setShield(0);
           services.died();
         },
       ),
     );
   }
   dispose() {
-    this.setShield(0, false);
+    this.setShield(0);
     this.grenadeSystem.clear();
     this.grenadeSystem.onThrow = null;
     this.grenadeSystem.onExplosion = null;
@@ -197,6 +193,8 @@ export class Player {
   }
   setColor(color: CharacterColor) {
     this.emoteBody.setColor(color);
+    this.colorInk = CHARACTER_INKS[color];
+    this.shield?.setColor(this.colorInk);
   }
   setEmoteWheelOpen(open: boolean) {
     this.emoteWheelOpen = open;
@@ -230,7 +228,7 @@ export class Player {
     b.height = STAND_H;
     this.combat.reset();
     this.knockdownState.reset();
-    this.setShield(0, false);
+    this.setShield(0);
     this.view.reset();
     this.locomotion.reset();
     this.grappleSystem.reset();
@@ -254,27 +252,26 @@ export class Player {
   get alive() {
     return this.combat.alive;
   }
-  setShield(durability: number, active: boolean) {
-    this.shieldDurability = durability;
-    this.shieldActive = durability > 0 && active;
-    if (durability > 0 && !this.heldShield) {
-      const ink = makeInkMaterial({ ink: INK.BLUE, shadeScale: 0, shadeBias: 1 });
-      const shield = buildHeldShield(ink, makeInkMaterial({ ink: INK.BLACK }));
-      shield.scale.setScalar(0.55);
-      this.rig.add(shield);
-      this.services.environment.resources.track(shield);
-      this.heldShield = shield;
-      this.heldShieldInk = ink;
-    } else if (durability === 0 && this.heldShield) {
-      this.services.environment.resources.release(this.heldShield);
-      this.heldShield = null;
-      this.heldShieldInk = null;
-    }
-    if (this.heldShield) {
-      // Keep both poses below the combat view, close to the player's left side.
-      if (this.heldShieldInk) setInk(this.heldShieldInk, this.shieldActive ? INK.RED : INK.BLUE);
-      this.heldShield.position.set(-0.48, this.shieldActive ? -0.64 : -0.72, -0.65);
-      this.heldShield.rotation.set(-0.12, this.shieldActive ? 0.2 : 0.55, -0.08);
+  get shieldDurability() {
+    return this.shield?.durability ?? 0;
+  }
+  get shieldActive() {
+    return this.weapon.kind === 'shield' && this.weapon.active;
+  }
+  setShield(durability: number) {
+    if (this.shield) {
+      if (durability > 0) this.shield.durability = durability;
+      else {
+        this.equipment.removeLastWeapon(this.shield);
+        this.shield = null;
+      }
+    } else if (durability > 0) {
+      const { resources } = this.services.environment;
+      const shield = new Shield(resources, this.colorInk, durability);
+      this.rig.add(shield.root);
+      resources.track(shield.root);
+      this.equipment.addWeapon(shield);
+      this.shield = shield;
     }
   }
   get regenDelay() {
@@ -481,7 +478,8 @@ export class Player {
     this.equipment.addAmmo(fraction);
   }
 
-  update(dt: number) {
+  update(dt: number, allowShield = true) {
+    if (this.shield) this.shield.inputEnabled = allowShield;
     this.knockdownState.update(dt);
     this.combat.age(dt);
     if (!this.alive) {

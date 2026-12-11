@@ -126,7 +126,7 @@ it('clears emote-only joint transforms before applying knockdown', () => {
   }
 });
 
-it('mounts a held shield on the left forearm while the weapon stays in the right hand', () => {
+it('replaces the right-hand weapon with the selected shield and recolors its accent', () => {
   const scene = new Scene();
   const resources = new SceneResources();
   const remote = new RemotePlayer(
@@ -143,34 +143,43 @@ it('mounts a held shield on the left forearm while the weapon stays in the right
   );
   try {
     const before = resources.resourceCount;
-    remote.push([0, 0, 0, 0, 0, 0, 64 | 16, 100, 0, 0, 0], 1);
-    remote.setShield(25, false);
-    remote.update(0.016, 1.1);
-    const shield = remote.J.foreL.children.find(
-      (child) =>
-        child instanceof Group &&
-        child.children.some(
-          (piece) =>
-            piece instanceof Mesh &&
-            piece.geometry instanceof BoxGeometry &&
-            piece.geometry.parameters.width === 0.92,
-        ),
-    );
+    const state = (weapon: number, blocking: boolean) => [
+      0,
+      0,
+      0,
+      0,
+      0,
+      weapon,
+      64 | 16 | (blocking ? 4 : 0),
+      100,
+      0,
+      0,
+      0,
+    ];
+    const rifle = remote.J.gun.children.find((child) => child instanceof Group);
+    remote.setShield(5);
+    expect(rifle?.parent).toBe(remote.J.gun);
+    remote.push(state(4, false), 1);
+    remote.update(0.05, 1.1);
+    const shield = remote.J.gun.children.find((child) => child instanceof Group);
     expect(shield).toBeDefined();
-    expect(shield?.parent).toBe(remote.J.foreL);
-    expect(remote.J.armL.rotation.x).toBeCloseTo(-0.35);
-    const weapon = remote.J.gun.children.find((child) => child instanceof Group);
-    expect(weapon?.parent).toBe(remote.J.gun);
-    remote.setShield(25, true);
-    remote.update(0.016, 1.2);
-    expect(remote.J.armL.rotation.x).toBeCloseTo(-1.2);
-    expect(weapon?.parent).toBe(remote.J.gun);
-    remote.setWeapon(3);
-    remote.update(0.016, 1.3);
-    expect(shield?.parent).toBe(remote.J.foreL);
-    expect(remote.J.gun.children.some((child) => child instanceof Group)).toBe(true);
-    remote.setWeapon(0);
-    remote.setShield(0, false);
+    expect(shield?.parent).toBe(remote.J.gun);
+    expect(rifle?.parent).toBeNull();
+    const resting = remote.J.armR.rotation.x;
+    remote.push(state(4, true), 1.2);
+    remote.update(0.05, 1.2);
+    expect(remote.shieldActive).toBe(true);
+    expect(remote.blocking).toBe(false);
+    expect(remote.J.armR.rotation.x).toBeLessThan(resting);
+    remote.setColor('green');
+    expect(
+      shield?.children.some(
+        (part) => 'material' in part && (part.material as { inkId?: number }).inkId === INK.GREEN,
+      ),
+    ).toBe(true);
+    remote.push(state(0, true), 1.3);
+    expect(remote.shieldDurability).toBe(5);
+    expect(remote.shieldActive).toBe(false);
     expect(shield?.parent).toBeNull();
     expect(resources.resourceCount).toBe(before);
   } finally {

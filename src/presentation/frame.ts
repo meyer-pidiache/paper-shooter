@@ -1,3 +1,4 @@
+import { SHIELD_MAX_DURABILITY } from '../domain/pickups.js';
 import type { Vector3 } from 'three';
 import { KATANA_CHARGE_KILLS } from '../domain/focus.js';
 import type { MinimapBlip, MinimapPose } from '../domain/minimap.js';
@@ -52,11 +53,13 @@ export interface FrameDisplayPorts {
   hud: {
     setAmmo(mag: number, reserve: number, size: number, reloading: boolean): void;
     setKatana(): void;
-    setSlots(slots: { name: string; active: boolean; ammo: string; empty: boolean }[]): void;
+    setSlots(
+      slots: { name: string; active: boolean; ammo: string; empty: boolean; binding?: string }[],
+    ): void;
     setGrenades(amount: number): void;
     setGrappleStamina(amount: number): void;
     setHealth(hp: number, maximum: number): void;
-    setShield(durability: number, active: boolean, visible: boolean): void;
+    setShield(durability: number, active: boolean, visible: boolean, equipped: boolean): void;
     setSpread(amount: number): void;
     update(dt: number): void;
     setFocusMeter(visible: boolean, fraction: number, active: boolean, label: string): void;
@@ -100,12 +103,19 @@ export class FramePresentation {
     const { game, player, hud, online } = this.ports;
     const weapon = player.weapon;
     if (weapon.isGun) hud.setAmmo(weapon.mag, weapon.reserve, weapon.magSize, weapon.reloading);
+    else if (weapon.kind === 'shield')
+      hud.setAmmo(player.shieldDurability, SHIELD_MAX_DURABILITY, SHIELD_MAX_DURABILITY, false);
     else hud.setKatana();
     hud.setSlots(
       player.weapons.map((item, index) => ({
         name: item.name,
         active: index === player.weaponIndex,
-        ammo: item.isGun ? item.mag + '/' + item.reserve : '∞',
+        ammo: item.isGun
+          ? item.mag + '/' + item.reserve
+          : item.kind === 'shield'
+            ? player.shieldDurability + '/' + SHIELD_MAX_DURABILITY
+            : '∞',
+        binding: item.kind === 'shield' ? 'equipShield' : undefined,
         empty: item.isGun && item.mag === 0 && item.reserve === 0,
       })),
     );
@@ -116,6 +126,7 @@ export class FramePresentation {
       player.shieldDurability,
       player.shieldActive,
       playing && player.alive && online(),
+      weapon.kind === 'shield',
     );
     hud.setSpread(weapon.spreadPx);
     if (player.forward) {

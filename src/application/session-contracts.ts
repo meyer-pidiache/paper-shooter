@@ -80,7 +80,7 @@ export interface SessionPorts {
   player: { reset(position: Vector3): void; shieldT: number };
   remote: () => Iterable<{
     lastSeen: number;
-    setShield?(durability: number, active: boolean): void;
+    setShield?(durability: number): void;
   }>;
   setArena(arena: boolean): void;
   resetRun(): void;
