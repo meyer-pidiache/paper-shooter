@@ -4,6 +4,9 @@ import { MAX_PLAYERS } from '../domain/match.js';
 /** Peers must advertise the same version before a session is seated. */
 export const PROTOCOL_VERSION = 1;
 
+/** Direction-neutral so either side can report a version gap without blaming the other. */
+export const PROTOCOL_MISMATCH = 'game versions do not match';
+
 export function lobbyCount(value: unknown, fallback = 0, min = 0): number {
   return typeof value === 'number' && Number.isSafeInteger(value)
     ? Math.min(MAX_PLAYERS, Math.max(min, value))

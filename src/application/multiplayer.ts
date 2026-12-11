@@ -321,7 +321,7 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
   net.onHost('pickup', (d) => {
     if (!net.isHost) spawnPickup(d.kind, new THREE.Vector3().fromArray(d.pos), d.id, d.owner);
   });
-  const confirmedShieldCollections = new Set<number>();
+  const confirmedShieldCollections = new Set<string>();
   function confirmPickup(id: number, by?: string, shieldOnly = false) {
     const p = ports.local.pickups.find((x) => x.id === id);
     if (!p) {
@@ -335,8 +335,9 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
     removePickup(p);
   }
   function confirmShieldCollection(id: number, by: string | undefined, point: THREE.Vector3) {
-    if (by !== net.id || !player.alive || confirmedShieldCollections.has(id)) return;
-    confirmedShieldCollections.add(id);
+    const key = `${net.code ?? ''}:${id}`;
+    if (by !== net.id || !player.alive || confirmedShieldCollections.has(key)) return;
+    confirmedShieldCollections.add(key);
     pickupCollected('shield', point);
   }
   net.onHost('taken', (d) => {

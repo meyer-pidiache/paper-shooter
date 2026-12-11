@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { Net, makeCode } from '../../src/network/peer-transport.js';
-import { isWireMessage } from '../../src/network/protocol.js';
+import { isWireMessage, PROTOCOL_MISMATCH } from '../../src/network/protocol.js';
 import { RejoinCredentials } from '../../src/network/rejoin-credentials.js';
 import { flushMessages, peerNetwork } from '../support/peer-network.js';
 
@@ -191,7 +191,7 @@ describe('PeerJS lobby transport', () => {
     const message = await new Promise((resolve) => connection.on('data', resolve));
     expect(message).toMatchObject({
       t: 'refused',
-      d: { reason: 'update the game to join this lobby' },
+      d: { reason: PROTOCOL_MISMATCH },
     });
     expect(host.peerIds).toHaveLength(0);
     connection.close();

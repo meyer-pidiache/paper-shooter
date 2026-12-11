@@ -179,7 +179,14 @@ it('shows shield collection feedback when the host grant arrives after a local d
   net._emit('taken', { id: 8, by: 'local' }, 'host');
   net._emit('shield-state', { id: 'local', durability: 5, pickupId: 8 }, 'host');
   expect(player.shieldDurability).toBe(5);
-  expect(kill.mock.calls.filter(([message]) => message === 'SHIELD PICKED UP')).toHaveLength(1);
+  const feedback = () =>
+    kill.mock.calls.filter(([message]) => message === 'SHIELD PICKED UP').length;
+  expect(feedback()).toBe(1);
+  net._emit('shield-state', { id: 'local', durability: 5, pickupId: 8 }, 'host');
+  expect(feedback()).toBe(1);
+  net.code = 'OTHER';
+  net._emit('shield-state', { id: 'local', durability: 5, pickupId: 8 }, 'host');
+  expect(feedback()).toBe(2);
 });
 
 it('caps host arena replenishment and resolves new level spawn points after replacement', () => {

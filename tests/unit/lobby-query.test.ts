@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LobbyQuery } from '../../src/network/lobby-query.js';
-import { PROTOCOL_VERSION } from '../../src/network/protocol.js';
+import { PROTOCOL_MISMATCH, PROTOCOL_VERSION } from '../../src/network/protocol.js';
 import { ControlledPeer, unavailable, welcome } from '../support/discovery-peer';
 
 beforeEach(() => vi.useFakeTimers());
@@ -48,9 +48,31 @@ describe('disposable lobby queries', () => {
     });
     await expect(result).rejects.toMatchObject({
       reason: 'empty',
-      message: 'the host needs a game update',
+      message: PROTOCOL_MISMATCH,
     });
     expect(adopt).not.toHaveBeenCalled();
+    expect(peer.connections.get('a')!.close).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('excludes an incompatible refusal from browse results', async () => {
+    const peer = new ControlledPeer();
+    const result = new LobbyQuery(
+      peer,
+      ['a', 'b'],
+      {},
+      { mode: 'all', timeout: 1000, gather: 100 },
+    ).run();
+    peer.connections.get('a')!.emit('data', {
+      t: 'refused',
+      d: { reason: 'full', players: 10, max: 10, protocol: PROTOCOL_VERSION + 1 },
+    });
+    peer.connections.get('b')!.emit('data', {
+      t: 'refused',
+      d: { reason: 'full', players: 10, max: 10, protocol: PROTOCOL_VERSION },
+    });
+    await expect(result).resolves.toMatchObject([
+      { hostId: 'b', kind: 'refused', details: { protocol: PROTOCOL_VERSION } },
+    ]);
     expect(peer.connections.get('a')!.close).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -146,7 +168,10 @@ describe('disposable lobby queries', () => {
         expect(standby.send).not.toHaveBeenCalled();
       }
       if (outcome === 'refused') {
-        alias.emit('data', { t: 'refused', d: { reason: 'score recovery is unavailable' } });
+        alias.emit('data', {
+          t: 'refused',
+          d: { reason: 'score recovery is unavailable', protocol: PROTOCOL_VERSION },
+        });
         await vi.advanceTimersByTimeAsync(0);
       }
 
@@ -212,7 +237,10 @@ describe('disposable lobby queries', () => {
       { mode: 'best', timeout: 11000, gather: 1500, adopt },
     ).run();
     peer.connections.get('a')!.emit('data', welcome(2));
-    peer.connections.get('b')!.emit('data', { t: 'refused', d: { reason: 'full' } });
+    peer.connections.get('b')!.emit('data', {
+      t: 'refused',
+      d: { reason: 'full', protocol: PROTOCOL_VERSION },
+    });
     peer.connections.get('c')!.emit('data', welcome(5));
     await result;
     expect(adopt.mock.calls[0][0].hostId).toBe('c');
@@ -268,7 +296,10 @@ describe('disposable lobby queries', () => {
     peer.connections.get('a')!.emit('data', { t: 'welcome', d: null });
     peer.connections.get('a')!.emit('data', welcome());
     peer.connections.get('a')!.close();
-    peer.connections.get('b')!.emit('data', { t: 'refused', d: { reason: 'closed' } });
+    peer.connections.get('b')!.emit('data', {
+      t: 'refused',
+      d: { reason: 'closed', protocol: PROTOCOL_VERSION },
+    });
     await result;
     expect(adopt).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
@@ -287,7 +318,7 @@ describe('disposable lobby queries', () => {
     ).run();
     peer.connections.get('a')!.emit('data', {
       t: 'refused',
-      d: { reason: 'full', players: 10, max: 10 },
+      d: { reason: 'full', players: 10, max: 10, protocol: PROTOCOL_VERSION },
     });
     peer.connections.get('a')!.close();
     unavailable(peer, 'b');
