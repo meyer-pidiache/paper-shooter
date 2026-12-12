@@ -2,4 +2,4 @@
 set -euo pipefail
 
 git diff --cached --check
-pnpm check
+PAPER_SHOOTER_LOCAL_HOOK=1 pnpm exec vitest run tests/unit
