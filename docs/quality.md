@@ -5,6 +5,22 @@ Sonar report contained 388 open issues: 7 vulnerabilities, 8 bugs and 373 code s
 adds behavior baselines, typed boundaries, import checks, unit/integration tests and browser smoke
 tests. Sonar receives a generated LCOV report before each scan; its quality gate remains enabled.
 
+## Test layout
+
+Tests follow the same domain boundaries as `src/`:
+
+- `tests/unit/<domain>/` mirrors the module under test. Domains are `core`, `networking`,
+  `presentation`, and `gameplay/` with `combat`, `enemies`, `focus`, `maps` and `player`.
+- `tests/integration/<domain>/` holds cross-module flows in `application`, `networking`,
+  `presentation`, and `gameplay/` with `combat`, `enemies`, `focus`, `maps`, `player` and `world`.
+- `tests/e2e/` keeps the Chromium smoke tests, and `tests/fixtures/` plus `tests/support/` remain the
+  shared fixture and helper directories. Snapshots stay in an `__snapshots__` directory beside their
+  test file.
+
+Vitest and Playwright discover nested test directories automatically. Add a new test to the closest
+matching domain instead of the suite root, and keep shared helpers in `tests/support/` rather than
+duplicating them per domain.
+
 ## Coverage policy
 
 `pnpm test:coverage` uses V8 and includes **all** `src/**/*.{js,ts}`, `server/**/*.ts` and `api/**/*.ts`,
