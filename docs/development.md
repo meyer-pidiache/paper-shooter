@@ -49,6 +49,26 @@ VITEST_MAX_WORKERS=2 pnpm test:coverage
 VITEST_MAX_WORKERS=2 pnpm check
 ```
 
+### Local hook policy
+
+The Git hooks set `PAPER_SHOOTER_LOCAL_HOOK=1`, which enables a CPU-aware policy in
+`vitest.config.ts` based on `os.availableParallelism()`: one worker when exactly one CPU is
+available and two workers when exactly two are available. With three or more CPUs the hooks keep
+Vitest's upstream default. CI and direct `pnpm test` runs do not set the variable and are unchanged.
+An explicit `VITEST_MAX_WORKERS` value always wins over the policy.
+
+The policy follows the benchmark below. On the two-vCPU host, two workers produced the shortest
+local test and coverage runs and completed coverage without timeouts, while three or four workers
+timed out. One worker is the only safe choice on a single CPU. To verify the policy, compare the
+hook command with and without the variable:
+
+```bash
+PAPER_SHOOTER_LOCAL_HOOK=1 pnpm exec vitest run tests/unit
+VITEST_MAX_WORKERS=1 PAPER_SHOOTER_LOCAL_HOOK=1 pnpm exec vitest run tests/unit
+```
+
+On Linux, `taskset` can simulate another CPU count, for example `taskset -c 0,1` for two CPUs.
+
 ### Benchmark
 
 Measured at `b1e092d` on 2026-11-23 with Node 22.23.1, pnpm 12.18.0, and Vitest 5.1.0.

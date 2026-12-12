@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-pnpm check
+PAPER_SHOOTER_LOCAL_HOOK=1 pnpm check
