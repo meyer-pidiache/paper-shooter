@@ -71,11 +71,27 @@ git pull --ff-only origin main
 git switch -c fix/36
 ```
 
-Before updating the pull request:
+### Resolve pull request conflicts
+
+When GitHub reports that a pull request targeting `main` has conflicts, rebase the working branch
+onto the latest `origin/main` and resolve the conflicts during that rebase. Do not merge `main` into
+the working branch: the merge commit breaks the linear-history policy and hides the conflict from
+review.
 
 ```bash
 git fetch origin
+git switch fix/36
 git rebase origin/main
+```
+
+Edit each conflicted file, remove every conflict marker, stage the resolution with
+`git add <file>` and continue with `git rebase --continue`. Repeat until the rebase completes. To
+discard the attempt and return the branch to its state before the rebase, run `git rebase --abort`.
+Do not commit or push a rebase that still contains conflict markers or a partially resolved file.
+
+After the rebase completes, rerun the required checks before updating the pull request:
+
+```bash
 pnpm check
 pnpm format:check
 ```
