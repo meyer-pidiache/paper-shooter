@@ -116,10 +116,14 @@ fix(net): reject forged host-control messages
 test(player): preserve the recorded movement trace
 ```
 
-The enabled hooks check staged whitespace and Conventional Commit subjects and run `pnpm check`
-before commits/pushes. CI runs type, import-boundary, lint, formatting, unit/integration, build,
-Chromium and container checks. The SonarCloud workflow generates LCOV before scanning.
-Same-repository PRs require the configured
+The enabled hooks check staged whitespace and Conventional Commit subjects. The pre-commit hook
+runs the unit suite only (`tests/unit/`, including nested domain directories) and blocks the commit
+when a unit test fails; integration and browser tests do not run at commit time. The pre-push hook
+runs the full `pnpm check` pipeline: import boundaries, types, lint, unit/integration tests and both
+builds. Both hooks enable the CPU-aware Vitest worker policy described in
+[development](docs/development.md#vitest-workers); set `VITEST_MAX_WORKERS` to override it. CI still
+runs type, import-boundary, lint, formatting, unit/integration, build, Chromium and container checks.
+The SonarCloud workflow generates LCOV before scanning. Same-repository PRs require the configured
 `SONAR_TOKEN` repository secret. External fork PRs skip that secret-bearing analysis.
 
 See [automation workflows](docs/workflows.md) for triggers, permissions and required checks, and
