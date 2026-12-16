@@ -401,20 +401,36 @@ it('moves the colored cloth from the forehead to a triangular neckerchief on the
   });
 });
 
-it('plays one positional celebration per remote emote, even across repeated snapshots', () => {
+it('limits celebration audio independently for each peer while applying every emote', () => {
   const celebration = vi.fn();
   withRemote((remote) => {
-    const flags = 64 | (emoteCode('wave') << EMOTE_FLAG_SHIFT);
-    const pose = [8, 1, -4, 0, 0, 0, flags, 100];
-    remote.push(pose, 1);
-    remote.push(pose, 1.1);
-    expect(celebration).toHaveBeenCalledTimes(1);
+    const pose = (emote: 'wave' | 'floss' | null, flags = 64) => [
+      8,
+      1,
+      -4,
+      0,
+      0,
+      0,
+      flags | (emoteCode(emote) << EMOTE_FLAG_SHIFT),
+      100,
+    ];
+    remote.push(pose('wave'), 0);
     expect(celebration).toHaveBeenCalledWith(new Vector3(8, 1, -4));
-    pose[6] = 64;
-    remote.push(pose, 1.2);
-    pose[6] = flags;
-    remote.push(pose, 1.3);
+    remote.push(pose('floss'), 0.1);
+    expect(remote.emote).toBe('floss');
+    remote.push(pose(null), 0.2);
+    expect(remote.emote).toBeNull();
+    remote.push(pose('wave'), 0.99);
+    expect(remote.emote).toBe('wave');
+    remote.push(pose('wave'), 1);
+    expect(celebration).toHaveBeenCalledTimes(1);
+    withRemote((other) => other.push(pose('wave'), 0.5), celebration);
     expect(celebration).toHaveBeenCalledTimes(2);
+    remote.push(pose('floss'), 1);
+    expect(celebration).toHaveBeenCalledTimes(3);
+    remote.push(pose('wave', 64 | 2048), 2);
+    remote.push(pose('floss', 0), 3);
+    expect(celebration).toHaveBeenCalledTimes(3);
   }, celebration);
 });
 

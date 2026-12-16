@@ -30,7 +30,14 @@ describe('procedural audio', () => {
       expect(gain).toBeGreaterThan(0);
       expect(gain).toBeLessThan(0.25);
     }
-    expect(gains(range)).toEqual(Array(layers).fill(0));
+    if (sound === 'celebration') {
+      const before = audio.ctx.nodes.length;
+      expect(gains(range)).toEqual([]);
+      expect(gains(range + 1)).toEqual([]);
+      expect(audio.ctx.nodes).toHaveLength(before);
+      audio.celebration();
+      expect(output).toHaveBeenCalledTimes(layers);
+    } else expect(gains(range)).toEqual(Array(layers).fill(0));
     audio.dispose();
   });
 
