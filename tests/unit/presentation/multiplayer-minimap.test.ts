@@ -77,3 +77,19 @@ it('clears a pending shot when the sender is removed', () => {
   minimap.receivePose('opponent', peer, [8, 0, 6, 0, 0], 500);
   expect(blips(500)).toEqual([]);
 });
+
+it('samples silent opponents every five seconds and resets the scan clock each round', () => {
+  const minimap = new MultiplayerMinimap();
+  const peer = player(3, 4);
+  const peers = new Map([['opponent', peer]]);
+  const blips = (now: number) => minimap.blips(peers, undefined, () => undefined, now);
+  expect(blips(100)).toEqual([]);
+  expect(blips(5099)).toEqual([]);
+  expect(blips(5100)).toEqual([{ x: 3, z: 4, kind: 'enemy' }]);
+  peer.body.pos.x = 20;
+  expect(blips(5500)[0].x).toBe(3);
+  expect(blips(5750)).toEqual([]);
+  expect(blips(10100)[0].x).toBe(20);
+  minimap.clear();
+  expect(blips(10200)).toEqual([]);
+});

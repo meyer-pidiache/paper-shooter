@@ -9,8 +9,14 @@ interface MinimapPeer {
 
 const SHOT_PING_MS = 1000;
 
-/** Keeps one stationary gunfire ping per replica, separate from continuous teammate markers. */
+const SCAN_INTERVAL_MS = 5000;
+const SCAN_DURATION_MS = 650;
+
+/** Stationary enemy reports and continuous teammate markers. */
 export class MultiplayerMinimap {
+  private scanUntil = 0;
+  private nextScan?: number;
+  private scans = new WeakMap<MinimapPeer, MinimapBlip>();
   private shots = new WeakMap<MinimapPeer, { blip: MinimapBlip; expiresAt: number }>();
   private pending = new Map<
     string,
@@ -44,6 +50,7 @@ export class MultiplayerMinimap {
   }
 
   forget(peer: MinimapPeer) {
+    this.scans.delete(peer);
     this.shots.delete(peer);
   }
 
@@ -52,6 +59,9 @@ export class MultiplayerMinimap {
   }
 
   clear() {
+    this.scanUntil = 0;
+    this.nextScan = undefined;
+    this.scans = new WeakMap();
     this.shots = new WeakMap();
     this.pending.clear();
   }
@@ -63,6 +73,14 @@ export class MultiplayerMinimap {
     now: number,
   ): MinimapBlip[] {
     const blips: MinimapBlip[] = [];
+    this.nextScan ??= now + SCAN_INTERVAL_MS;
+    const sweep = now >= this.nextScan;
+    if (sweep) {
+      const scanTime = now - ((now - this.nextScan) % SCAN_INTERVAL_MS);
+      this.nextScan = scanTime + SCAN_INTERVAL_MS;
+      this.scanUntil = scanTime + SCAN_DURATION_MS;
+      this.scans = new WeakMap();
+    }
     for (const [id, peer] of peers) {
       const { x, y, z } = peer.body.pos;
       if (!peer.alive || y < -20) {
@@ -70,8 +88,11 @@ export class MultiplayerMinimap {
       } else if (localTeam && teamFor(id) === localTeam) {
         blips.push({ x, z, kind: 'ally' });
       } else {
+        if (sweep) this.scans.set(peer, { x, z, kind: 'enemy' });
         const shot = this.shots.get(peer);
-        if (shot && now < shot.expiresAt) blips.push(shot.blip);
+        const scan = now < this.scanUntil ? this.scans.get(peer) : undefined;
+        const report = shot && now < shot.expiresAt ? shot.blip : scan;
+        if (report) blips.push(report);
       }
     }
     return blips;
