@@ -1,4 +1,4 @@
-import type { Scene, PerspectiveCamera } from 'three';
+import type { Scene, PerspectiveCamera, Vector3 } from 'three';
 import type { SceneResourcePort } from '../../engine/ports.js';
 import type { MovementEnvironment, MovementInput } from './movement-contracts.js';
 import type { GrappleWorldPort, GrappleQueries } from './grapple-contracts.js';
@@ -8,7 +8,11 @@ export interface PlayerInput extends MovementInput {
   readonly look: { x: number; y: number };
 }
 export interface PlayerPresentation extends PlayerFeedbackPorts {
-  audio: PlayerFeedbackPorts['audio'] & { footstep(gain: number): void; switchWeapon(): void };
+  audio: PlayerFeedbackPorts['audio'] & {
+    celebration?(pos?: Vector3): void;
+    footstep(gain: number): void;
+    switchWeapon(): void;
+  };
   hud: PlayerFeedbackPorts['hud'] & {
     setWeapon(name: string, hint: string): void;
     setCrosshairMode(mode: string): void;

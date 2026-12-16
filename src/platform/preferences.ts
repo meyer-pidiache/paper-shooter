@@ -1,3 +1,4 @@
+import { normalizeEmote, type EmotePreference } from '../domain/emotes.js';
 import { knownMap } from '../domain/maps';
 import type { MapKey } from '../domain/maps';
 import { normalizeMinimapStyle, type MinimapStyle } from '../domain/minimap';
@@ -15,6 +16,7 @@ export interface SavedPreferences {
   appearance: 'light' | 'dark';
   nerdStats: boolean;
   minimap: boolean;
+  defaultEmote: EmotePreference;
   minimapStyle: MinimapStyle;
   keyBindings: KeyBindings;
   settings: { sens: number; invert: boolean };
@@ -77,6 +79,7 @@ export class Preferences implements PreferencePort {
       appearance: this.read('appearance') === 'dark' ? 'dark' : 'light',
       nerdStats: this.read('nerdStats') === '1',
       minimap: this.read('minimap') !== '0',
+      defaultEmote: normalizeEmote(this.read('defaultEmote')),
       minimapStyle: normalizeMinimapStyle(this.read('minimapStyle')),
       keyBindings,
       settings: {

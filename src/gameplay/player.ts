@@ -210,6 +210,7 @@ export class Player {
     if ('cancelGuard' in this.weapon) this.weapon.cancelGuard?.();
     this.equipment.clearSights();
     this.locomotion.aiming = false;
+    this.services.feedback.audio.celebration?.();
     this.emote = id;
     this.emoteT = 0;
     this.emoteFacingYaw = this.yaw;

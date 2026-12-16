@@ -9,6 +9,7 @@ interface EnvelopeOptions {
   freq?: number;
   freqEnd?: number | null;
   attack?: number;
+  range?: number;
   pos?: SoundPosition | null;
   delay?: number;
   at?: number;

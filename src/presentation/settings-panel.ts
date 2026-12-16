@@ -1,3 +1,4 @@
+import { normalizeEmote, type EmotePreference, EMOTES } from '../domain/emotes.js';
 import { bindingLabel, KEY_BINDING_ACTIONS, KEY_BINDING_LABELS } from '../shared/key-bindings.js';
 import type { BindingDevice, KeyBindingAction, KeyBindings } from '../shared/key-bindings.js';
 import { controlsHTML } from './input-guide.js';
@@ -13,6 +14,7 @@ interface SettingsView {
   readonly characterInkLocked?: boolean;
   readonly nerdStats: boolean;
   readonly minimap: boolean;
+  readonly defaultEmote: EmotePreference;
   readonly minimapStyle: MinimapStyle;
 }
 interface SettingsCommands {
@@ -24,6 +26,7 @@ interface SettingsCommands {
   setPlayerColor(color: CharacterColor): void;
   setNerdStats(value: boolean): void;
   setMinimap(value: boolean): void;
+  setDefaultEmote(value: EmotePreference): void;
   setMinimapStyle(style: MinimapStyle): void;
   getKeyBindings(): KeyBindings;
   keyLabel(action: string): string;
@@ -84,6 +87,7 @@ export class SettingsPanel {
           <label class="settings-row"><span>Nerd stats <small>FPS and multiplayer ping</small></span><input type="checkbox" id="setNerdStats" ${this.view.nerdStats ? 'checked' : ''}></label>
           <label class="settings-row"><span>Minimap <small>Map layout and facing direction</small></span><input type="checkbox" id="setMinimap" ${this.view.minimap ? 'checked' : ''}></label>
           <label class="settings-row">Minimap style <select id="setMinimapStyle" ${this.view.minimap ? '' : 'disabled'}><option value="map" ${this.view.minimapStyle === 'map' ? 'selected' : ''}>Map (square)</option><option value="radar" ${this.view.minimapStyle === 'radar' ? 'selected' : ''}>Radar (circular)</option></select></label>
+          <label class="settings-row">Default emote <select id="setDefaultEmote">${EMOTES.map(({ id, label }) => `<option value="${id}" ${this.view.defaultEmote === id ? 'selected' : ''}>${label}</option>`).join('')}<option value="wheel" ${this.view.defaultEmote === 'wheel' ? 'selected' : ''}>Wheel (hold)</option></select></label>
           </div>
           <div id="settingsBindings" hidden>
           <p class="settings-help">Changing a key or mouse button replaces that action's bindings for the device. Reset restores the default aliases. Escape cancels capture; browser shortcuts are reserved.</p>
@@ -121,6 +125,10 @@ export class SettingsPanel {
     const nerdStats = box.querySelector<HTMLInputElement>('#setNerdStats');
     nerdStats?.addEventListener('change', () => this.commands.setNerdStats(nerdStats.checked));
     const minimap = box.querySelector<HTMLInputElement>('#setMinimap');
+    const emote = box.querySelector<HTMLSelectElement>('#setDefaultEmote');
+    emote?.addEventListener('change', () =>
+      this.commands.setDefaultEmote(normalizeEmote(emote.value)),
+    );
     const minimapStyle = box.querySelector<HTMLSelectElement>('#setMinimapStyle');
     minimap?.addEventListener('change', () => {
       if (minimapStyle) minimapStyle.disabled = !minimap.checked;

@@ -1,6 +1,7 @@
 import type { GamePhase } from '../domain/match.js';
-import { EMOTES, pickEmoteSlice, type EmoteId } from '../domain/emotes.js';
+import { EMOTES, pickEmoteSlice, type EmoteId, type EmotePreference } from '../domain/emotes.js';
 export interface EmoteInteractionPort {
+  preference(): EmotePreference;
   alive(): boolean;
   active(): boolean;
   start(id: EmoteId): void;
@@ -49,12 +50,12 @@ export class FrameInteraction {
         this.ports.hud.tip(wanted ? 'music on' : 'music off', 1.5);
       }
     }
-    this.emoteWheel(phase);
+    this.handleEmote(phase);
     this.board(playing);
     this.cursorHint(phase, dt);
   }
-  private emoteWheel(phase: GamePhase) {
-    const { input, hud, emote, menuOpen, settingsOpen } = this.ports;
+  private handleEmote(phase: GamePhase) {
+    const { input, emote, menuOpen, settingsOpen } = this.ports;
     if (!emote) return;
     const allowed = phase === 'play' && !menuOpen() && !settingsOpen() && emote.alive();
     if (!allowed) {
@@ -62,6 +63,19 @@ export class FrameInteraction {
       if (emote.active()) emote.stop();
       return;
     }
+    const choice = emote.preference();
+    if (choice !== 'wheel') {
+      if (this.wheelOpen) this.closeWheel();
+      if (input.pressed('emote')) {
+        if (emote.active()) emote.stop();
+        else emote.start(choice);
+      }
+      return;
+    }
+    this.updateEmoteWheel(emote);
+  }
+  private updateEmoteWheel(emote: EmoteInteractionPort) {
+    const { input, hud } = this.ports;
     if (input.down('emote')) {
       if (!this.wheelOpen) {
         this.wheelOpen = true;

@@ -38,7 +38,7 @@ export class SoundSynth {
     this.listenerPos.copy(pos);
     this.listenerRight.copy(right);
   }
-  _out(pos?: SoundPosition | null, base = 1) {
+  _out(pos?: SoundPosition | null, base = 1, range?: number) {
     const ctx = this.ctx;
     if (!ctx || !this.master) throw new Error('Audio is not initialized');
     const g = ctx.createGain();
@@ -48,7 +48,8 @@ export class SoundSynth {
         dy = pos.y - this.listenerPos.y,
         dz = pos.z - this.listenerPos.z;
       const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      vol *= 1 / (1 + dist * 0.09);
+      vol /= 1 + dist * 0.09;
+      if (range) vol *= Math.max(0, 1 - dist / range) ** 2;
       if (dist > 0.5 && ctx.createStereoPanner) {
         const pan =
           clamp((dx * this.listenerRight.x + dz * this.listenerRight.z) / dist, -1, 1) * 0.75;
@@ -73,6 +74,7 @@ export class SoundSynth {
     q = 1,
     attack = 0.002,
     pos = null,
+    range,
     delay = 0,
     hp = 0,
     at,
@@ -103,7 +105,7 @@ export class SoundSynth {
       last = h;
     }
     last.connect(env);
-    env.connect(this._out(pos));
+    env.connect(this._out(pos, 1, range));
     src.start(t0, Math.random() * 1.5);
     src.stop(t0 + dur + 0.05);
   }
@@ -115,6 +117,7 @@ export class SoundSynth {
     type = 'sine',
     attack = 0.005,
     pos = null,
+    range,
     delay = 0,
     at,
     out,
@@ -131,7 +134,7 @@ export class SoundSynth {
     env.gain.linearRampToValueAtTime(gain, t0 + attack);
     env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(env);
-    env.connect(out || this._out(pos));
+    env.connect(out || this._out(pos, 1, range));
     o.start(t0);
     o.stop(t0 + dur + 0.05);
   }

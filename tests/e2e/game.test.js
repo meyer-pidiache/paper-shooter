@@ -109,9 +109,11 @@ test('Paper settings survive a reload and inherit existing Doodle saves', async 
   await page.keyboard.press('ArrowRight');
   await expect(graphite).toBeChecked();
   await magenta.check();
+  await page.locator('#setDefaultEmote').selectOption('dab');
   await page.reload();
   await page.getByRole('button', { name: 'Settings & Controls' }).click();
   await expect(page.locator('#setSens')).toHaveValue('150');
+  await expect(page.locator('#setDefaultEmote')).toHaveValue('dab');
   await expect(magenta).toBeChecked();
   const lightSwatch = await swatch.evaluate((el) => getComputedStyle(el).backgroundColor);
   await page.locator('#setAppearance').selectOption('dark');

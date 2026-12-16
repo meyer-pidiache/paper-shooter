@@ -46,6 +46,26 @@ describe('composed application without the GPU transport', () => {
     expect(renderer.render).toHaveBeenCalled();
   });
 
+  it('plays the configured emote once on press and stops it on the next press', () => {
+    fixture = applicationFixture();
+    const { app, player, input, frame, values, audio } = fixture;
+    app.session.begin();
+    app.runtime.userSettings.setDefaultEmote('floss');
+    expect(values.get('paper_defaultEmote')).toBe('floss');
+    const sound = vi.spyOn(audio, 'celebration');
+    input.keys.emote = true;
+    frame();
+    expect(player.emote).toBe('floss');
+    expect(player.emoteWheelOpen).toBe(false);
+    frame(1 / 60, 5);
+    expect(sound).toHaveBeenCalledTimes(1);
+    input.keys.emote = false;
+    frame();
+    input.keys.emote = true;
+    frame();
+    expect(player.emote).toBeNull();
+  });
+
   it('raises the gun during a sprint shot and returns to running after release', () => {
     fixture = applicationFixture();
     const { app, player, input, frame } = fixture;

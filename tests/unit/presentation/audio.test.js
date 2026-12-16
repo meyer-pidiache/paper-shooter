@@ -11,6 +11,29 @@ afterEach(() => {
 });
 
 describe('procedural audio', () => {
+  it.each([
+    ['explosion', 85, 3],
+    ['celebration', 30, 4],
+  ])('attenuates every layer of %s to silence', (sound, range, layers) => {
+    vi.stubGlobal('AudioContext', AudioContextModel);
+    const audio = new Sfx();
+    audio.init();
+    audio.setListener(new Vector3(10, 0, 0), new Vector3(1, 0, 0));
+    const output = vi.spyOn(audio.synth, '_out');
+    const gains = (distance) => {
+      output.mockClear();
+      audio[sound](new Vector3(10 + distance, 0, 0));
+      return output.mock.results.map(({ value }) => value.gain.value);
+    };
+    expect(gains(0)).toEqual(Array(layers).fill(1));
+    for (const gain of gains(range / 2)) {
+      expect(gain).toBeGreaterThan(0);
+      expect(gain).toBeLessThan(0.25);
+    }
+    expect(gains(range)).toEqual(Array(layers).fill(0));
+    audio.dispose();
+  });
+
   it('retries a suspended context after the browser rejects an autoplay resume', async () => {
     vi.stubGlobal('AudioContext', AudioContextModel);
     const audio = new Sfx();
