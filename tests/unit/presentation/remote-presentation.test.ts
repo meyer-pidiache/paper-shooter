@@ -261,6 +261,14 @@ it('uses the latest snapshot to mount the weapon and raise or lower it while aim
     const rifle = snapshot(0, alive, 1);
     expect(barrelLength(rifle)).toBe(0.42);
     const carryHeight = gunHeight();
+    const firing = 32;
+    remote.push([0, 0, 0, 0.3, 0.2, 0, alive | firing, 100, 0, 0, 10], 1.5);
+    remote.update(0.15, 1.6);
+    expect(remote.aiming).toBe(false);
+    expect(gunHeight()).toBeGreaterThan(carryHeight + 0.2);
+    expect(remote.J.gun.getWorldDirection(new Vector3()).dot(remote.forward)).toBeGreaterThan(
+      0.999,
+    );
     expect(snapshot(0, alive | aim, 2)).toBe(rifle);
     expect(gunHeight()).toBeGreaterThan(carryHeight + 0.2);
     expect(remote.J.gun.getWorldDirection(new Vector3()).dot(remote.forward)).toBeGreaterThan(

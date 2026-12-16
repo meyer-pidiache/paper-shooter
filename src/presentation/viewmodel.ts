@@ -17,6 +17,26 @@ export abstract class ViewModel {
   readonly swayPos: THREE.Vector3;
   readonly swayRot: THREE.Vector3;
   aimAmt: number;
+  private shotTime = 0;
+  get firing() {
+    return this.shotTime > 0;
+  }
+  protected showShot() {
+    // The trigger resolves after the pose is composed. Undo the running offset
+    // immediately so even a single-frame muzzle flash aligns with the shot.
+    this.shotTime = 0.22;
+    this.offsetSprint(-this.sprintAmt);
+    this.sprintAmt = 0;
+  }
+  private offsetSprint(amount: number) {
+    const { position, rotation } = this.root;
+    position.x += amount * 0.06;
+    position.y -= amount * 0.09;
+    position.z += amount * 0.05;
+    rotation.x += amount * 0.4;
+    rotation.y -= amount * 0.55;
+    rotation.z += amount * 0.18;
+  }
   private sprintAmt: number;
   private equipT: number;
   constructor() {
@@ -41,6 +61,7 @@ export abstract class ViewModel {
     this.aimPos.set(-x * this.scale, -y * this.scale, -z * this.scale - dist);
   }
   equip() {
+    this.shotTime = 0;
     this.equipT = 0;
     this.root.visible = true;
   }
@@ -59,7 +80,8 @@ export abstract class ViewModel {
     this.swayRot.z = damp(this.swayRot.z, (-lx * 1.8 - st.strafe * 0.06) * ia, 8, dt);
     const bobX = Math.sin(st.bobPhase) * 0.013 * st.bobAmt * (0.15 + 0.85 * ia),
       bobY = Math.abs(Math.cos(st.bobPhase)) * 0.013 * st.bobAmt * (0.15 + 0.85 * ia);
-    this.sprintAmt = damp(this.sprintAmt, st.sprinting && !st.aim ? 1 : 0, 8, dt);
+    this.shotTime = Math.max(0, this.shotTime - dt);
+    this.sprintAmt = damp(this.sprintAmt, st.sprinting && !st.aim && !this.firing ? 1 : 0, 8, dt);
     this.recoil.update(dt);
     this.recoilRot.update(dt);
     this.equipT = Math.min(1, this.equipT + dt * 3.2);
@@ -70,29 +92,15 @@ export abstract class ViewModel {
       rr = this.recoilRot.value;
     const ads = this.aimAmt;
     p.copy(this.basePos).lerp(this.aimPos, ads);
-    p.x += this.swayPos.x + bobX + rk.x * (0.3 + 0.7 * ia) + this.sprintAmt * 0.06;
-    p.y +=
-      this.swayPos.y +
-      bobY +
-      rk.y * (0.3 + 0.7 * ia) -
-      eq * 0.32 -
-      st.landDip * 0.35 * ia -
-      this.sprintAmt * 0.09;
-    p.z += rk.z + this.sprintAmt * 0.05;
+    p.x += this.swayPos.x + bobX + rk.x * (0.3 + 0.7 * ia);
+    p.y += this.swayPos.y + bobY + rk.y * (0.3 + 0.7 * ia) - eq * 0.32 - st.landDip * 0.35 * ia;
+    p.z += rk.z;
     r.set(
-      this.baseRot.x * ia +
-        this.swayRot.x +
-        rr.x -
-        eq * 0.9 +
-        this.sprintAmt * 0.4 +
-        st.landDip * 0.5 * ia,
-      this.baseRot.y * ia + this.swayRot.y + rr.y * (0.4 + 0.6 * ia) - this.sprintAmt * 0.55,
-      this.baseRot.z * ia +
-        this.swayRot.z +
-        rr.z * (0.3 + 0.7 * ia) +
-        this.sprintAmt * 0.18 +
-        st.slideTilt * 0.4 * ia,
+      this.baseRot.x * ia + this.swayRot.x + rr.x - eq * 0.9 + st.landDip * 0.5 * ia,
+      this.baseRot.y * ia + this.swayRot.y + rr.y * (0.4 + 0.6 * ia),
+      this.baseRot.z * ia + this.swayRot.z + rr.z * (0.3 + 0.7 * ia) + st.slideTilt * 0.4 * ia,
     );
+    this.offsetSprint(this.sprintAmt);
     // once you are properly behind a scope, the gun itself would just block the sight picture
     if (this.scope) this.root.visible = this.aimAmt < 0.8;
     this.update(dt, st);

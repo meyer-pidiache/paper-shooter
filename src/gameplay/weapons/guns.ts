@@ -172,6 +172,7 @@ export class Gun extends ViewModel {
     if (this.disposed) return;
     const services = this.services,
       P = services.player();
+    this.showShot();
     const spreadNow = this.mechanics.beginShot();
     const ink = services.shotInk();
     let hits = 0;

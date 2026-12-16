@@ -12,6 +12,7 @@ export interface RemoteAnimationFrame {
   alive: boolean;
   blade: boolean;
   aiming: boolean;
+  firing: boolean;
   blocking: boolean;
   shield: boolean;
   shieldActive: boolean;
@@ -37,6 +38,7 @@ export function remoteAnimationFrame(velocity: Vector3, position: Vector3): Remo
     alive: true,
     blade: false,
     aiming: false,
+    firing: false,
     blocking: false,
     shield: false,
     shieldActive: false,
@@ -129,7 +131,9 @@ export class RemoteAnimation {
       J.shinL.rotation.x = 1.0;
       J.shinR.rotation.x = 0.5;
     }
-    this.aim = frame.blade ? 0 : damp(this.aim, Number(frame.aiming), 18, dt);
+    this.aim = frame.blade
+      ? 0
+      : damp(this.aim, Number(frame.aiming || frame.firing), frame.firing ? 35 : 18, dt);
     J.torso.rotation.x = -0.2 * w + (frame.sliding ? 0.5 : 0) + (frame.crouching ? 0.25 : 0);
     J.torso.rotation.y = frame.blade ? 0 : -0.14 - 0.16 * this.aim;
     J.gun.position.set(0, -0.3, 0);

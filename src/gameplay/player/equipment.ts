@@ -5,6 +5,7 @@ export interface EquippableWeapon {
   readonly kind: string;
   readonly name: string;
   readonly hint: string;
+  readonly firing?: boolean;
   readonly isGun: boolean;
   readonly scope?: boolean;
   readonly aimAmt: number;
@@ -122,8 +123,8 @@ export class Equipment<W extends EquippableWeapon = EquippableWeapon> {
       frame.meleePressed = false;
     }
     this.updateMeleeReturn(dt, frame);
-    this.firing = frame.fire && this.current.isGun;
     this.current.animate(dt, frame);
+    this.firing = this.current.firing ?? (frame.fire && this.current.isGun);
     this.updateSights();
   }
   private selectFromInput(input: EquipmentInput) {
