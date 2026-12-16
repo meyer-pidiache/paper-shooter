@@ -362,7 +362,6 @@ export function createMultiplayer(ports: MultiplayerPorts, actions: MultiplayerA
         !actor?.alive ||
         !actor.root ||
         actor.shieldDurability > 0 ||
-        p.droppedBy === sender ||
         (p.expiresAt !== null && p.expiresAt <= performance.now()) ||
         !actor.snapB ||
         actor.snapB.p.distanceTo(p.mesh.position) > 2.5

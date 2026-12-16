@@ -63,7 +63,7 @@ export class PickupController {
   private collectPickup(pickup: Pickup) {
     const { player, collected } = this.ports;
     if (pickup.kind === 'shield') {
-      if (player.shieldDurability > 0 || this.ports.transport.id === pickup.droppedBy) return false;
+      if (player.shieldDurability > 0) return false;
       player.setShield(SHIELD_MAX_DURABILITY);
     } else if (pickup.kind === 'ammo') {
       player.addAmmoAll(0.4);
@@ -92,11 +92,7 @@ export class PickupController {
       if (player.alive && pickup.mesh.position.distanceTo(player.center) < 1.5) {
         if (pickup.kind === 'shield' && transport.active && !transport.isHost) {
           const now = performance.now();
-          if (
-            player.shieldDurability === 0 &&
-            transport.id !== pickup.droppedBy &&
-            now - pickup.requestedAt >= 300
-          ) {
+          if (player.shieldDurability === 0 && now - pickup.requestedAt >= 300) {
             pickup.requestedAt = now;
             transport.send('take', { id: pickup.id });
           }

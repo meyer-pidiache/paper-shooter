@@ -55,7 +55,7 @@ export class ScreenController {
       mixTeams: () => {
         const { transport, game, lobby, actions } = ports;
         if (!transport.isHost || game.state !== 'lobby' || lobby.mode !== 'teams') return;
-        if (lobby.players && mixTeams(lobby.players)) actions.broadcastLobby();
+        if (lobby.players && mixTeams(lobby.players, transport.id)) actions.broadcastLobby();
       },
       startMatch: () => this.requestStart(),
       leave: () => {

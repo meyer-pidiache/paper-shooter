@@ -34,7 +34,7 @@ export function presentPickup(
   if (kind === 'shield') {
     ports.hud.kill('SHIELD PICKED UP', 0);
     ports.audio.pickup();
-    ports.effects.strokeBurst(point, INK.BLUE, 12, 4, { life: 0.3 });
+    ports.effects.strokeBurst(point, INK.BLACK, 12, 4, { life: 0.3 });
     return;
   }
   ports.hud.kill(kind === 'ammo' ? '+AMMO · +GRENADE' : HEALTH_LABELS[map], 0);
@@ -58,7 +58,7 @@ export class PickupModels {
     const pmat = this.materials;
     const g = new THREE.Group();
     if (kind === 'shield') {
-      const { model } = buildHeldShield(INK.BLUE);
+      const { model } = buildHeldShield(INK.BLACK);
       model.rotation.x = -0.3;
       g.add(model);
     } else if (kind === 'ammo') {

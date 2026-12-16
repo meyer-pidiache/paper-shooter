@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { clamp, damp } from '../../engine/math.js';
 import type { Body } from '../../engine/physics.js';
 import { acceleratePlanar } from '../../domain/locomotion.js';
-import { FALL_HEIGHT } from './arena-wrap.js';
+import { FALL_HEIGHT, RECOVERY_LIMIT } from './arena-wrap.js';
 import { Jumps } from './jumps.js';
 import type {
   MotionFrame,
@@ -209,7 +209,11 @@ export class Locomotion {
       b.landVel = 0;
       return 'wrap';
     }
-    if (b.pos.y < FALL_HEIGHT || Math.abs(b.pos.x) > 95 || Math.abs(b.pos.z) > 95) {
+    if (
+      b.pos.y < FALL_HEIGHT ||
+      Math.abs(b.pos.x) > RECOVERY_LIMIT ||
+      Math.abs(b.pos.z) > RECOVERY_LIMIT
+    ) {
       this.grapple.detach(false);
       b.pos.copy(this.environment.spawnPoint());
       b.vel.set(0, 0, 0);

@@ -373,6 +373,37 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     document.dispatchEvent(new MouseEvent('mouseup', { button: 0 }));
   });
 
+  it('allows host and guest to recover their own shields after respawning', async () => {
+    vi.useFakeTimers();
+    const make = clients();
+    const host = make();
+    const guest = make();
+    await host.app.multiplayer.createLobby(false);
+    await guest.app.multiplayer.joinLobby(host.net.code);
+    host.app.session.hostStart();
+    await flushMessages();
+    guest.frame(0.016, 4);
+    await flushMessages();
+    host.frame(0.016, 4);
+    await flushMessages();
+    for (const client of [host, guest]) {
+      client.player.die();
+      await flushMessages();
+      const drop = client.state.pickups.find((p) => p.droppedBy === client.net.id);
+      client.app.match.respawnLocal();
+      client.player.body.pos.set(drop.mesh.position.x, drop.base - 0.6, drop.mesh.position.z);
+      client.frame(0.016, 4);
+      await flushMessages();
+      host.app.multiplayer.netUpdate(0.016);
+      await vi.advanceTimersByTimeAsync(310);
+      client.frame();
+      await flushMessages();
+      expect(client.player.shieldDurability, client === host ? 'host' : 'guest').toBe(5);
+      for (const replica of [host, guest])
+        expect(replica.state.pickups.some((p) => p.id === drop.id)).toBe(false);
+    }
+  });
+
   it('equips a collected shield as the primary weapon and synchronizes held Fire', async () => {
     vi.useFakeTimers();
     const make = clients();
@@ -389,10 +420,6 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     expect(guestPickup?.mesh.parent).toBe(guest.renderer.scene);
 
     host.app.match.respawnLocal();
-    host.player.center.copy(drop.mesh.position);
-    host.app.pickups.updatePickups(0);
-    expect(host.player.shieldDurability).toBe(0);
-    expect(host.state.pickups).toContain(drop);
 
     guest.net.send('take', { id: drop.id });
     await flushMessages();
@@ -541,7 +568,7 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
     ]);
     expect(hostDrop.life).toBe(60);
 
-    // The original owner cannot collect their own drop.
+    // A dead player cannot collect a drop.
     guest.net.send('take', { id: hostDrop.id });
     await flushMessages();
     const clock = vi.spyOn(performance, 'now');
@@ -905,11 +932,13 @@ describe('complete multiplayer sessions through an in-memory signaling boundary'
       const send = vi.spyOn(host.net, 'send');
       const mix = host.hud.el.panel.querySelector('#mixTeamsBtn');
       expect(mix?.textContent).toBe('Mix Teams');
+      const previousHostTeam = host.lobby.players.get(host.net.id).team;
       mix.click();
       await flushMessages();
       expect(send.mock.calls).toEqual([
         ['lobby', expect.objectContaining({ mode: 'teams', map: 'mexico', mapLocked: true })],
       ]);
+      expect(host.lobby.players.get(host.net.id).team).not.toBe(previousHostTeam);
       const lineup = teams(host);
       expect(lineup[0]).not.toBe(lineup[2]);
       for (const client of [host, ...guests]) {
