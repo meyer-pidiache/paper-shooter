@@ -1,6 +1,6 @@
 import { FrameInteraction } from './frame-interaction.js';
 import type { InteractionPorts } from './frame-interaction.js';
-import type { EmoteId } from '../domain/emotes.js';
+import type { EmoteId, EmotePreference } from '../domain/emotes.js';
 import { FramePresentation } from '../presentation/frame.js';
 import type { FrameDisplayPorts } from '../presentation/frame.js';
 import { browserFrames } from '../platform/frame-scheduling.js';
@@ -38,6 +38,7 @@ interface FrameServices {
   toggleMusic(): boolean;
   boardVisible(): boolean;
   screenClick(): void;
+  defaultEmote(): EmotePreference;
   settingsOpen(): boolean;
   scheduling?: FrameScheduling;
   stats?: LoopPorts['stats'];
@@ -51,6 +52,7 @@ export function createLoop(ports: FrameServices, actions: FrameActions) {
     hud,
     emote: player.startEmote
       ? {
+          preference: ports.defaultEmote,
           alive: () => player.alive ?? true,
           active: () => Boolean(player.emote),
           start: (id) => player.startEmote?.(id),

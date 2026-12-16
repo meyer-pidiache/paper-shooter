@@ -23,6 +23,7 @@ import {
 } from '../../../src/presentation/characters/remote-animation.js';
 import { buildHumanoid } from '../../../src/presentation/models/humanoid.js';
 import { RemotePlayer } from '../../../src/gameplay/remote-player.js';
+import { EMOTE_FLAG_SHIFT, emoteCode } from '../../../src/domain/emotes.js';
 import { INK } from '../../../src/shared/ink.js';
 it('projects and retires remote ropes independently without changing borrowed endpoints', () => {
   const scene = new Scene(),
@@ -400,12 +401,33 @@ it('moves the colored cloth from the forehead to a triangular neckerchief on the
   });
 });
 
-function withRemote(check: (remote: RemotePlayer) => void) {
+it('plays one positional celebration per remote emote, even across repeated snapshots', () => {
+  const celebration = vi.fn();
+  withRemote((remote) => {
+    const flags = 64 | (emoteCode('wave') << EMOTE_FLAG_SHIFT);
+    const pose = [8, 1, -4, 0, 0, 0, flags, 100];
+    remote.push(pose, 1);
+    remote.push(pose, 1.1);
+    expect(celebration).toHaveBeenCalledTimes(1);
+    expect(celebration).toHaveBeenCalledWith(new Vector3(8, 1, -4));
+    pose[6] = 64;
+    remote.push(pose, 1.2);
+    pose[6] = flags;
+    remote.push(pose, 1.3);
+    expect(celebration).toHaveBeenCalledTimes(2);
+  }, celebration);
+});
+
+function withRemote(
+  check: (remote: RemotePlayer) => void,
+  celebration?: (position: Vector3) => void,
+) {
   const scene = new Scene();
   const resources = new SceneResources();
   const remote = new RemotePlayer(
     {
       scene,
+      celebration,
       resources,
       effects: { debris() {}, blood() {}, bloodPool() {} },
       localEye: () => null,

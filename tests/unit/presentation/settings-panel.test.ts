@@ -13,6 +13,7 @@ const commands = () => ({
   setAppearance: vi.fn(),
   setNerdStats: vi.fn(),
   setMinimap: vi.fn(),
+  setDefaultEmote: vi.fn(),
   setMinimapStyle: vi.fn(),
   getKeyBindings: () => cloneKeyBindings(),
   keyLabel: (action: string) => action,
@@ -30,6 +31,7 @@ const view = () => ({
   playerColor: 'original' as const,
   nerdStats: false,
   minimap: true,
+  defaultEmote: 'wave' as const,
   minimapStyle: 'map' as const,
   keyBindings: cloneKeyBindings(),
 });
@@ -95,6 +97,9 @@ it('routes settings changes and binding clear/reset actions to commands', () => 
   minimap.checked = true;
   minimap.dispatchEvent(new Event('change', { bubbles: true }));
   expect(minimapStyle.disabled).toBe(false);
+  changed('#setDefaultEmote', 'dab');
+  changed('#setDefaultEmote', 'wheel');
+  expect(actions.setDefaultEmote.mock.calls).toEqual([['dab'], ['wheel']]);
   changed('#setMinimapStyle', 'radar');
   changed('#setMinimapStyle', 'map');
   expect(actions.setAppearance.mock.calls).toEqual([['dark'], ['light']]);

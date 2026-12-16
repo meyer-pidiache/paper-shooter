@@ -56,7 +56,7 @@ export const KEY_BINDING_LABELS: Record<KeyBindingAction, string> = {
   confirm: 'Confirm',
   score: 'Scoreboard',
   music: 'Music',
-  emote: 'Emote wheel',
+  emote: 'Emote',
   equipShield: 'Equip shield',
 };
 

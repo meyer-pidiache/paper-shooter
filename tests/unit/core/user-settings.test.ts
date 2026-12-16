@@ -12,6 +12,7 @@ it('keeps settings usable when optional browser input adapters are unavailable',
     appearance: 'light' as const,
     nerdStats: false,
     minimap: true,
+    defaultEmote: 'wave' as const,
     minimapStyle: 'map' as const,
     keyBindings: cloneKeyBindings(),
   };

@@ -184,6 +184,7 @@ describe('emotes', () => {
       },
       hud: { tip: () => {}, setBoard: () => {}, setEmoteWheel },
       emote: {
+        preference: () => 'wheel',
         alive: () => true,
         active: () => false,
         start,
@@ -231,6 +232,7 @@ describe('emotes', () => {
       },
       hud: { tip: () => {}, setBoard: () => {} },
       emote: {
+        preference: () => 'wheel',
         alive: () => true,
         active: () => true,
         start: () => {},

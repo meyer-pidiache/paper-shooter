@@ -323,6 +323,7 @@ export class RemotePlayer {
     this.knockedDown = !!(f & 4096);
     const nextEmote = decodeEmoteFlags(f);
     if (nextEmote !== this.emote) {
+      if (nextEmote && this.alive && !this.away) this.services.celebration?.(latest.p);
       this.emote = nextEmote;
       this.emoteT = 0;
     }

@@ -1,3 +1,4 @@
+import type { Vector3 } from 'three';
 import type { ApplicationOptions, RenderingPort } from './contracts.js';
 import type {
   ApplicationAudio,
@@ -228,7 +229,13 @@ export function createRuntime(options: ApplicationOptions, actions: RuntimeActio
   });
   player.name = state.myName;
   player.setColor(state.playerColor);
-  const remoteServices = { scene: R.scene, resources, effects, localEye: () => player.eye };
+  const remoteServices = {
+    scene: R.scene,
+    resources,
+    effects,
+    celebration: (pos: Vector3) => audio.celebration?.(pos),
+    localEye: () => player.eye,
+  };
   const net: ApplicationTransport = options.net ?? new Net();
   const lobby: LobbyState = {
     players: new Map(),

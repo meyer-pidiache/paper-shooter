@@ -194,6 +194,9 @@ export class Sfx {
   heartbeat() {
     feedback.heartbeat(this.synth);
   }
+  celebration(pos) {
+    feedback.celebration(this.synth, pos);
+  }
   explosion(pos) {
     feedback.explosion(this.synth, pos);
   }

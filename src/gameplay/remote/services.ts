@@ -5,6 +5,7 @@ export interface RemoteServices {
   scene: Scene;
   resources: SceneResourcePort & ResourceLeasePort;
   effects: RemoteDeathEffects;
+  celebration?(position: Vector3): void;
   localEye(): Vector3 | null;
 }
 

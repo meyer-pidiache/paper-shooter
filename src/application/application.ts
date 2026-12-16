@@ -245,6 +245,9 @@ export function createApplication(options: ApplicationOptions) {
       get minimap() {
         return runtime.state.minimap;
       },
+      get defaultEmote() {
+        return runtime.state.defaultEmote;
+      },
       get minimapStyle() {
         return runtime.state.minimapStyle;
       },
@@ -415,6 +418,7 @@ export function createApplication(options: ApplicationOptions) {
       toggleMusic: () => runtime.userSettings.toggleMusic(),
       boardVisible: () => !runtime.hud.el.board.hidden,
       screenClick: () => runtime.hud.onScreenClick?.(),
+      defaultEmote: () => runtime.state.defaultEmote,
       settingsOpen: () => settingsPanel.open,
     },
     {

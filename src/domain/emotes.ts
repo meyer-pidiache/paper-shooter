@@ -39,6 +39,12 @@ export const EMOTES: readonly EmoteDefinition[] = [
   { code: 6, id: 'dab', label: 'DAB', subtitle: 'Victory pose', loop: false, duration: 1.8 },
 ] as const;
 
+export type EmotePreference = EmoteId | 'wheel';
+
+export function normalizeEmote(value: string | null): EmotePreference {
+  return value === 'wheel' ? value : (EMOTES.find(({ id }) => id === value)?.id ?? 'wave');
+}
+
 export const EMOTE_FLAG_SHIFT = 13;
 export const EMOTE_FLAG_MASK = 0x7 << EMOTE_FLAG_SHIFT;
 

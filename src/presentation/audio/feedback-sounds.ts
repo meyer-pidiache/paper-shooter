@@ -81,10 +81,24 @@ export function heartbeat(synth: SynthesisPort) {
   synth.tone({ freq: 55, dur: 0.15, gain: 0.35, type: 'sine' });
   synth.tone({ freq: 50, dur: 0.12, gain: 0.25, type: 'sine', delay: 0.18 });
 }
+export function celebration(synth: SynthesisPort, pos?: SoundPosition) {
+  [523, 659, 784, 1047].forEach((freq, index) => {
+    synth.tone({
+      freq,
+      type: 'triangle',
+      gain: 0.18,
+      dur: index === 3 ? 0.35 : 0.16,
+      delay: index * 0.11,
+      pos,
+      range: 30,
+    });
+  });
+}
 export function explosion(synth: SynthesisPort, pos?: SoundPosition) {
-  synth.noise({ dur: 0.7, gain: 0.9, type: 'lowpass', freq: 900, freqEnd: 60, pos });
-  synth.tone({ freq: 80, freqEnd: 25, dur: 0.6, gain: 0.7, type: 'triangle', pos });
-  synth.noise({ dur: 0.15, gain: 0.4, type: 'bandpass', freq: 3000, q: 0.7, pos });
+  const spatial = { pos, range: 85 };
+  synth.noise({ dur: 0.7, gain: 0.9, type: 'lowpass', freq: 900, freqEnd: 60, ...spatial });
+  synth.tone({ freq: 80, freqEnd: 25, dur: 0.6, gain: 0.7, type: 'triangle', ...spatial });
+  synth.noise({ dur: 0.15, gain: 0.4, type: 'bandpass', freq: 3000, q: 0.7, ...spatial });
 }
 export function fuse(synth: SynthesisPort, pos?: SoundPosition) {
   synth.noise({ dur: 0.12, gain: 0.25, type: 'highpass', freq: 5000, pos });

@@ -1,3 +1,4 @@
+import { normalizeEmote, type EmotePreference } from '../domain/emotes.js';
 import type { SavedPreferences, PreferencePort } from '../platform/preferences.js';
 import type { MapKey } from '../domain/maps.js';
 import { normalizeMinimapStyle, type MinimapStyle } from '../domain/minimap.js';
@@ -14,6 +15,7 @@ export type UserSettingsState = Pick<
   | 'appearance'
   | 'nerdStats'
   | 'minimap'
+  | 'defaultEmote'
   | 'minimapStyle'
   | 'keyBindings'
 >;
@@ -102,6 +104,11 @@ export class UserSettings {
     state.minimap = !!value;
     preferences.write('minimap', state.minimap ? '1' : '0');
     setMinimapVisible?.(state.minimap);
+  }
+  setDefaultEmote(value: EmotePreference) {
+    const { state, preferences } = this.ports;
+    state.defaultEmote = normalizeEmote(value);
+    preferences.write('defaultEmote', state.defaultEmote);
   }
   setMinimapStyle(value: MinimapStyle) {
     const { state, preferences, setMinimapStyle } = this.ports;
