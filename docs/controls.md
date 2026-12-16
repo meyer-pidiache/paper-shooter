@@ -8,10 +8,26 @@ color.
 
 ## Multiplayer minimap
 
-The square **Map** and circular **Radar** show teammates continuously in Teams. Opponents in
-Teams or Free for All only appear when they fire a gun. The ping marks where the shot was
-detected and disappears after one second; it does not follow the shooter as they move.
-Solo enemy and boss indicators are unchanged.
+The square **Map** keeps north at the top. The circular **Radar** keeps your facing direction
+at the top and rotates the compass as you turn. Use **N**, **E**, **S** and **W** for callouts
+that teammates can follow regardless of which way they face.
+
+| Map                                                        | Radar                                                      |
+| ---------------------------------------------------------- | ---------------------------------------------------------- |
+| ![Fixed compass on the square map](images/minimap-map.png) | ![Compass on the circular radar](images/minimap-radar.png) |
+
+In Teams, teammates remain visible. In Teams and Free for All, a pulse every five seconds
+shows each opponent's position for 650 ms. Gunfire also marks the firing position for one
+second. Both markers stay where the opponent was detected. Solo indicators are unchanged.
+
+## Quick emotes
+
+Press **E** to wave. Press it again to stop. Choose another gesture under **Settings & Controls**
+→ **Preferences** → **Default emote**. The browser remembers your choice. Select **Wheel (hold)**
+to hold **E**, move the cursor to a gesture and release. Nearby players hear a short tune
+when the gesture starts.
+
+[View the default emote setting](images/emote-settings.png)
 
 ## Browser spot check
 
@@ -28,7 +44,9 @@ Solo enemy and boss indicators are unchanged.
 
 ## Player shield
 
-In multiplayer, collect a shield to add it to your weapon loadout. Press **5** by default or
+In Free for All, any living player without a shield can collect a neutral shield on the
+ground. You can recover your own drop after respawning. It expires after 60 seconds.
+Collecting a shield adds it to your weapon loadout. Press **5** by default or
 cycle weapons with the mouse wheel or controller to equip it. Hold **Fire** (**left mouse button**
 or **R2** by default) to raise it, then release **Fire** to lower it. Switching weapons lowers the
 shield. A shield breaks after absorbing five frontal impacts. The equip shortcut can be remapped
