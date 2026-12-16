@@ -70,7 +70,7 @@ describe('Paper Jungle integration', () => {
   );
 
   it(
-    'starts an arena match and resolves rematch map votes on Jungle',
+    'wraps at the Jungle arena wall without a penalty and resolves rematch votes',
     { timeout: 20_000 },
     async () => {
       const { Peer } = peerNetwork();
@@ -101,6 +101,16 @@ describe('Paper Jungle integration', () => {
       expect(guest.state.level.key).toBe('jungle');
       expect(host.state.arenaLoaded).toBe(true);
       expect(guest.state.arenaLoaded).toBe(true);
+
+      // Cross the recovery threshold inside the wall before ending the round.
+      host.player.body.pos.set(95.2, 0, 17);
+      host.player.hp = 60;
+      host.player.regenRate = 0;
+      host.frame();
+      expect(host.player.body.pos.x).toBeLessThan(-80);
+      expect(host.player.body.onGround).toBe(true);
+      expect(host.player.hp).toBe(60);
+      expect(host.scores.get(host.net.id).deaths).toBe(0);
 
       host.scores.get(host.net.id).kills = 20;
       host.app.match.checkWin();

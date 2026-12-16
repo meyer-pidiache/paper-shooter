@@ -10,9 +10,9 @@ afterEach(() => {
   vi.clearAllTimers();
   vi.useRealTimers();
 });
-function host(map) {
+function host() {
   vi.useFakeTimers();
-  fixture = applicationFixture(map);
+  fixture = applicationFixture();
   const { net, lobby, app } = fixture;
   net.id = 'local';
   net.isHost = true;
@@ -23,19 +23,6 @@ function host(map) {
   app.session.startMatch(false, 0);
   return fixture;
 }
-
-it('wraps at the Jungle wall before the out-of-bounds penalty', () => {
-  const { frame, player, state, scores } = host('jungle');
-  expect(state.level.key).toBe('jungle');
-  player.body.pos.set(95.2, 0, 17);
-  player.hp = 60;
-  player.regenRate = 0;
-  frame();
-  expect(player.body.pos.x).toBeLessThan(-80);
-  expect(player.body.onGround).toBe(true);
-  expect(player.hp).toBe(60);
-  expect(scores.get('local').deaths).toBe(0);
-});
 
 it('wraps a fast mid-match player without resetting health, immunity or scores', () => {
   const { frame, player, game, state, scores } = host();
