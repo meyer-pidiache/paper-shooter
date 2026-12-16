@@ -48,13 +48,16 @@ export interface RosterPorts<Peer extends RosterPeer> {
   feed(text: string): void;
 }
 /** Split each previous team across the new ones without changing roster order. */
-export function mixTeams(players: LobbyState['players']) {
+export function mixTeams(players: LobbyState['players'], hostId?: string | null) {
   if (players.size < 3) return false;
   const grouped = [...players.values()].sort(
     (a, b) => Number(a.team === 'blue') - Number(b.team === 'blue'),
   );
+  // Choose the color of the alternating slots after splitting the old teams.
+  const host = hostId ? players.get(hostId) : undefined;
+  const redFirst = !host || (grouped.indexOf(host) % 2 === 0) !== (host.team === 'red');
   grouped.forEach((player, index) => {
-    player.team = index % 2 === 0 ? 'red' : 'blue';
+    player.team = (index % 2 === 0) === redFirst ? 'red' : 'blue';
   });
   return true;
 }

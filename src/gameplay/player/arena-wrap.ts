@@ -10,6 +10,8 @@ interface ArenaBounds {
 }
 
 const EDGE_MARGIN = 8;
+// Large arenas (Jungle) reach the locomotion recovery limit before the outer margin.
+export const RECOVERY_LIMIT = 95;
 // The arena bounds run through the middle of the perimeter walls.
 const WALL_CLEARANCE = 5;
 export const FALL_HEIGHT = -12;
@@ -27,8 +29,8 @@ const NEIGHBORS = [
 ] as const;
 
 function beyond(value: number, min: number, max: number) {
-  if (value < min - EDGE_MARGIN) return -1;
-  if (value > max + EDGE_MARGIN) return 1;
+  if (value < Math.max(-RECOVERY_LIMIT, min - EDGE_MARGIN)) return -1;
+  if (value > Math.min(RECOVERY_LIMIT, max + EDGE_MARGIN)) return 1;
   return 0;
 }
 
