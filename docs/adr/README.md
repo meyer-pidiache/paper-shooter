@@ -35,6 +35,7 @@
 | [0031](0031-black-base-ink-bandana-and-health-stamp.md)       | Black base ink, colored bandana, chest health stamp and team rosters   | Accepted |
 | [0032](0032-original-jungle-map.md)                           | Adapt the original Paper Jungle map layout                             | Accepted |
 | [0033](0033-shield-as-equipped-weapon.md)                     | Shield input, loadout and replica ownership                            | Proposed |
+| [0034](0034-multiplayer-feedback.md)                          | Multiplayer feedback from existing snapshots                           | Proposed |
 
 Each decision records context, alternatives, consequences and evidence. Revisit a decision when its
 constraints change; retain superseded records so their reasoning remains available.
