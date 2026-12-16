@@ -46,6 +46,27 @@ describe('composed application without the GPU transport', () => {
     expect(renderer.render).toHaveBeenCalled();
   });
 
+  it('raises the gun during a sprint shot and returns to running after release', () => {
+    fixture = applicationFixture();
+    const { app, player, input, frame } = fixture;
+    app.session.begin();
+    input.keys.forward = input.keys.sprint = true;
+    frame(1 / 60, 30);
+    const gun = player.weapon;
+    expect(gun.root.rotation.y).toBeLessThan(-0.4);
+    input.keys.fire = true;
+    frame();
+    expect(player.firing).toBe(true);
+    expect(player._sprinting).toBe(true);
+    expect(gun.root.rotation.y).toBeGreaterThan(-0.15);
+    input.keys.fire = false;
+    frame(1 / 60, 3);
+    expect(player.firing).toBe(true);
+    frame(1 / 60, 30);
+    expect(player.firing).toBe(false);
+    expect(gun.root.rotation.y).toBeLessThan(-0.4);
+  });
+
   it('cancels combat state and grenade charges when emotes take control', () => {
     fixture = applicationFixture();
     const { app, player, input, frame } = fixture;

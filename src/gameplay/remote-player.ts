@@ -412,6 +412,7 @@ export class RemotePlayer {
     frame.alive = this.alive;
     frame.blade = WEAPON_KINDS[this.weaponIndex] === 'blade';
     frame.aiming = this.aiming;
+    frame.firing = this.firing;
     frame.blocking = this.blocking;
     frame.shield = this.weaponIndex === SHIELD_WEAPON_INDEX && this.shieldDurability > 0;
     frame.shieldActive = this.shieldActive;
