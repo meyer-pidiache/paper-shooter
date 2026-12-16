@@ -202,7 +202,7 @@ export class MinimapView {
   private drawMap(ctx: CanvasRenderingContext2D, size: number, pose: MinimapPose) {
     const layout = this.layout;
     if (!layout) return;
-    const { paper, ink } = this.palette;
+    const { paper } = this.palette;
 
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, size, size);
@@ -216,6 +216,8 @@ export class MinimapView {
     const py = pad + v * inner;
     const angle = facingAngle(pose.forwardX, pose.forwardZ);
 
+    this.drawCompass(ctx, size, size / 2 - Math.max(10, pad + 6), 0);
+
     if (pose.blips?.length) {
       for (const blip of pose.blips) {
         const pos = worldToMinimap(blip.x, blip.z, layout.bounds);
@@ -224,7 +226,6 @@ export class MinimapView {
     }
 
     this.drawPlayerMarker(ctx, px, py, angle, Math.max(4.5, size * 0.042), size * 0.19);
-    this.drawCompassLabel(ctx, size / 2, Math.max(10, pad + 6), ink, size);
   }
 
   private drawRadar(ctx: CanvasRenderingContext2D, size: number, pose: MinimapPose) {
@@ -275,6 +276,8 @@ export class MinimapView {
     ctx.stroke();
     ctx.restore();
 
+    this.drawCompass(ctx, size, Math.max(12, radius - 10), rotation);
+
     // Enemy / ally blips in rotated radar space (clamped to rim if beyond radar range)
     if (pose.blips?.length) {
       const cosR = Math.cos(rotation);
@@ -299,13 +302,6 @@ export class MinimapView {
 
     // Player always centered facing up on radar
     this.drawPlayerMarker(ctx, cx, cy, -Math.PI / 2, Math.max(4.5, size * 0.045), size * 0.24);
-
-    // Rotating North indicator on radar rim
-    const northAngle = -Math.PI / 2 + rotation;
-    const labelRadius = Math.max(12, radius - 10);
-    const nx = cx + Math.cos(northAngle) * labelRadius;
-    const ny = cy + Math.sin(northAngle) * labelRadius;
-    this.drawCompassLabel(ctx, nx, ny, ink, size);
 
     ctx.restore();
   }
@@ -380,11 +376,29 @@ export class MinimapView {
     ctx.restore();
   }
 
+  private drawCompass(
+    ctx: CanvasRenderingContext2D,
+    size: number,
+    radius: number,
+    rotation: number,
+  ) {
+    for (const [index, label] of ['N', 'E', 'S', 'W'].entries()) {
+      const angle = rotation + ((index - 1) * Math.PI) / 2;
+      this.drawCompassLabel(
+        ctx,
+        label,
+        size / 2 + Math.cos(angle) * radius,
+        size / 2 + Math.sin(angle) * radius,
+        size,
+      );
+    }
+  }
+
   private drawCompassLabel(
     ctx: CanvasRenderingContext2D,
+    label: string,
     x: number,
     y: number,
-    ink: string,
     size: number,
   ) {
     const fontSize = Math.max(9, Math.round(size * 0.085));
@@ -398,8 +412,8 @@ export class MinimapView {
     ctx.arc(x, y, fontSize * 0.62, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 0.9;
-    ctx.fillStyle = ink;
-    ctx.fillText('N', x, y + 0.5);
+    ctx.fillStyle = this.palette.ink;
+    ctx.fillText(label, x, y + 0.5);
     ctx.restore();
   }
 }
