@@ -18,7 +18,9 @@ at slightly different times.
 
 A successful shot holds the gun up for 220 ms, long enough for the existing snapshot
 sender to sample the firing bit. Remote arms follow that bit independently of movement.
-An emote transition plays a short tune once, including for looping emotes. The audio
+Each receiver allows one short tune per remote player per second, measured on its local
+clock. Only transitions can start a tune. Suppressed transitions still animate immediately.
+Celebrations outside the audible range skip audio node allocation. The audio
 synthesizer applies a distance envelope to every layer of a positioned sound. Explosions
 fade to silence at 85 world units and celebrations at 30. Other sounds keep their current
 attenuation.

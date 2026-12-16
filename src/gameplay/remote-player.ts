@@ -29,6 +29,7 @@ import {
   remoteAnimationFrame,
 } from '../presentation/characters/remote-animation.js';
 
+const CELEBRATION_COOLDOWN_SECONDS = 1;
 const _v = new THREE.Vector3();
 const WEAPON_KINDS = ['rifle', 'shotgun', 'sniper', 'blade'] as const;
 const HIT: [Exclude<CharacterPart, 'shield'>, number][] = [
@@ -99,6 +100,7 @@ export class RemotePlayer {
   firing = false;
   emote: EmoteId | null = null;
   emoteT = 0;
+  private nextCelebrationAt = 0;
   private readonly animation = new RemoteAnimation();
   private readonly death: RemoteRagdoll;
   private readonly animationFrame = remoteAnimationFrame(this.body.vel, this.body.pos);
@@ -293,6 +295,15 @@ export class RemotePlayer {
   get snapB() {
     return this.interpolation.next;
   }
+  private updateEmote(next: EmoteId | null, position: THREE.Vector3, receivedAt: number) {
+    if (next === this.emote) return;
+    this.emote = next;
+    this.emoteT = 0;
+    // Only throttle sound. The timestamp comes from the receiving client's clock.
+    if (!next || !this.alive || this.away || receivedAt < this.nextCelebrationAt) return;
+    this.nextCelebrationAt = receivedAt + CELEBRATION_COOLDOWN_SECONDS;
+    this.services.celebration?.(position);
+  }
   push(snap: readonly number[] | null, t: number) {
     if (!snap) return;
     const latest = this.interpolation.push(snap, t);
@@ -321,12 +332,7 @@ export class RemotePlayer {
     this.untouched = !!(f & 1024);
     this.away = !!(f & 2048);
     this.knockedDown = !!(f & 4096);
-    const nextEmote = decodeEmoteFlags(f);
-    if (nextEmote !== this.emote) {
-      if (nextEmote && this.alive && !this.away) this.services.celebration?.(latest.p);
-      this.emote = nextEmote;
-      this.emoteT = 0;
-    }
+    this.updateEmote(decodeEmoteFlags(f), latest.p, t);
     if (wasAlive && !this.alive) this.deadT = 0;
     if (this.alive && this.corpse) {
       this.spawnProtectedUntil = performance.now() + 2000;

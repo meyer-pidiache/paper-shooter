@@ -81,6 +81,7 @@ export function heartbeat(synth: SynthesisPort) {
   synth.tone({ freq: 55, dur: 0.15, gain: 0.35, type: 'sine' });
   synth.tone({ freq: 50, dur: 0.12, gain: 0.25, type: 'sine', delay: 0.18 });
 }
+export const CELEBRATION_RANGE = 30;
 export function celebration(synth: SynthesisPort, pos?: SoundPosition) {
   [523, 659, 784, 1047].forEach((freq, index) => {
     synth.tone({
@@ -90,7 +91,7 @@ export function celebration(synth: SynthesisPort, pos?: SoundPosition) {
       dur: index === 3 ? 0.35 : 0.16,
       delay: index * 0.11,
       pos,
-      range: 30,
+      range: CELEBRATION_RANGE,
     });
   });
 }

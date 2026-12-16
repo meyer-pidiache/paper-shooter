@@ -195,6 +195,8 @@ export class Sfx {
     feedback.heartbeat(this.synth);
   }
   celebration(pos) {
+    if (pos && this.synth.listenerPos.distanceToSquared(pos) >= feedback.CELEBRATION_RANGE ** 2)
+      return;
     feedback.celebration(this.synth, pos);
   }
   explosion(pos) {
