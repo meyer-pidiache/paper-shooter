@@ -172,6 +172,36 @@ describe('browser input adapter', () => {
     expect(input.pressed('prevWeapon')).toBe(true);
   });
 
+  it('merges touch with keyboard, respects invert-Y, and reports consecutive touch taps', () => {
+    input = new Input(document.createElement('canvas'));
+    const touch = {
+      active: true,
+      sample: vi.fn(() => ({
+        move: { x: 0, y: 0 },
+        look: { x: 3, y: -2 },
+        down: new Set(['jump']),
+        pressed: new Set(['jump']),
+        activity: true,
+      })),
+    };
+    input.setTouchInput(touch);
+    input.invertY = true;
+    key('keydown', 'KeyW');
+    input.update(1 / 60);
+    expect(input.move).toEqual({ x: 0, y: 1 });
+    expect(input.look.x).toBeLessThan(0);
+    expect(input.look.y).toBeLessThan(0);
+    expect(input.pressed('jump')).toBe(true);
+    input.update(1 / 60);
+    expect(input.pressed('jump')).toBe(true);
+    expect(input.anyPressed()).toBe(true);
+    touch.active = false;
+    input.update(1 / 60);
+    expect(input.released('jump')).toBe(true);
+    expect(input.down('forward')).toBe(true);
+    expect(touch.sample).toHaveBeenCalledTimes(2);
+  });
+
   it('maps a standard gamepad, applies dead zones and routes rumble', () => {
     input = new Input(document.createElement('canvas'));
     const playEffect = vi.fn();

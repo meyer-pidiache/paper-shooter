@@ -22,6 +22,7 @@ import { copyLobbyInvite, readInviteCode } from '../platform/private-invite.js';
 import { MapVoteView } from '../presentation/map-vote.js';
 import { createMultiplayer } from './multiplayer.js';
 import { createControls } from './controls.js';
+import { createTouchGameplay } from './touch-gameplay.js';
 import { createLoop } from './frame-composition.js';
 import { updateMovableProps } from '../gameplay/movable-props.js';
 
@@ -188,10 +189,14 @@ export function createApplication(options: ApplicationOptions) {
     setLevel: runtime.setLevel,
     endFocus: () => focus.endFocus(),
   });
+  const touch = createTouchGameplay(runtime.input, () =>
+    runtime.player.grenadeSystem.cancelCharge(),
+  );
   const session = new SessionController({
     game: runtime.game,
     screen: runtime.state,
     input: runtime.input,
+    touch,
     audio,
     hud: runtime.hud,
     presentation: {
@@ -454,6 +459,7 @@ export function createApplication(options: ApplicationOptions) {
     runtime.hud.onScreenChange = null;
     controls.dispose();
     session.dispose();
+    touch?.dispose();
     multiplayer.dispose();
     runtime.input.dispose?.();
     runtime.player.dispose();

@@ -1,4 +1,4 @@
-// Unified keyboard/mouse + gamepad (PS5 DualSense / standard mapping) input.
+// Unified keyboard/mouse, gamepad (standard mapping) and optional touch input.
 import { clamp } from '../engine/math.js';
 import {
   bindingLabel,
@@ -52,6 +52,10 @@ export class Input {
     this.padSensX = 3.4;
     this.padSensY = 2.6;
     this.usingGamepad = false;
+    /** @type {Pick<import('./touch-input.js').TouchInput, 'active' | 'sample'> | null} */
+    this.touchInput = null;
+    /** @type {Set<string> | undefined} */
+    this.touchPressed = undefined;
     this.gamepadIndex = -1;
     this.padHoldTime = 0;
     this.pointerLocked = false;
@@ -135,6 +139,8 @@ export class Input {
     );
     this._listen(document, 'pointerlockchange', () => {
       this.pointerLocked = document.pointerLockElement === this.canvas;
+      // A native desktop request can complete after switching into a touch session.
+      if (this.pointerLocked && this.touchActive) this.exitLock();
       if (this.onLockChange) this.onLockChange(this.pointerLocked);
     });
     this._listen(window, 'gamepadconnected', (e) => {
@@ -217,7 +223,15 @@ export class Input {
   resetKeyBindings() {
     this.setKeyBindings(DEFAULT_KEY_BINDINGS);
   }
+  /** @param {typeof this.touchInput} touchInput */
+  setTouchInput(touchInput) {
+    this.touchInput = touchInput;
+  }
+  get touchActive() {
+    return this.touchInput?.active ?? false;
+  }
   dispose() {
+    this.setTouchInput(null);
     this.exitLock();
     for (const remove of this.listeners) remove();
     this.listeners.length = 0;
@@ -228,9 +242,11 @@ export class Input {
   // browsers refuse a new pointer lock for about a second after Esc released the last one, so a
   // failed request is retried until it takes or the game stops wanting it
   requestLock() {
+    if (this.touchActive) return;
     this.wantLock = true;
     if (this.pointerLocked) return;
     const attempt = (opts) => {
+      if (this.touchActive) return Promise.resolve();
       try {
         const p = this.canvas.requestPointerLock(opts);
         return p && p.catch ? p : Promise.resolve();
@@ -328,6 +344,20 @@ export class Input {
     this.padPrev = this.padState;
     this.padState = padS;
 
+    const touch = this.touchInput?.active ? this.touchInput.sample() : null;
+    this.touchPressed = touch?.pressed;
+    if (touch) {
+      for (const action of touch.down) s[action] = true;
+      if (touch.move.x || touch.move.y) ({ x: mx, y: my } = touch.move);
+      lx -= touch.look.x * this.mouseSens * 2;
+      ly -= touch.look.y * this.mouseSens * 2;
+      if (touch.activity) {
+        this._setUsingGamepad(false);
+        this.anyInput = true;
+        this.lastActive = performance.now();
+      }
+    }
+
     const ml = Math.hypot(mx, my);
     if (ml > 1) {
       mx /= ml;
@@ -346,7 +376,10 @@ export class Input {
     return (performance.now() - this.lastActive) / 1000;
   }
   pressed(a) {
-    return (!!this.state[a] && !this.prev[a]) || (!!this.padState[a] && !this.padPrev[a]);
+    return (
+      (!!this.state[a] && (!this.prev[a] || !!this.touchPressed?.has(a))) ||
+      (!!this.padState[a] && !this.padPrev[a])
+    );
   }
   released(a) {
     return !this.state[a] && !!this.prev[a];
@@ -355,7 +388,8 @@ export class Input {
     this.state[a] = false;
   }
   anyPressed() {
-    for (const k in this.state) if (this.state[k] && !this.prev[k]) return true;
+    for (const k in this.state)
+      if (this.state[k] && (!this.prev[k] || this.touchPressed?.has(k))) return true;
     return false;
   }
 

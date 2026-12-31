@@ -10,6 +10,7 @@ export interface DeathState {
 }
 export interface DeathInput {
   readonly lastActive: number;
+  readonly touchActive?: boolean;
   pressed(action: 'pause'): boolean;
   down(action: 'pause'): boolean;
 }
@@ -52,7 +53,13 @@ export class DeathProgress {
     state.promptT -= dt;
     if (state.promptT <= 0) {
       state.promptT = 1.4;
-      hud.message('READY', `press ${hud.key('confirm')} · any button or click to respawn`, 1.5);
+      hud.message(
+        'READY',
+        input.touchActive
+          ? 'touch the screen to respawn'
+          : `press ${hud.key('confirm')} · any button or click to respawn`,
+        1.5,
+      );
     }
     if (input.lastActive !== state.respawnArm && !input.pressed('pause') && !input.down('pause'))
       respawn();
