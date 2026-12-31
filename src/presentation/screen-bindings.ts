@@ -120,27 +120,35 @@ class ScreenBindings {
       const selected = box.querySelector<HTMLInputElement>('input[name=vis]:checked');
       this.actions.createLobby(selected?.value === 'public');
     });
-    const join = box.querySelector<HTMLButtonElement>('#joinBtn');
-    const code = box.querySelector<HTMLInputElement>('#codeBox');
-    if (join && code) {
-      join.addEventListener('click', () => {
-        const value = code.value.trim().toUpperCase();
-        if (!value) {
-          this.actions.missingCode();
-          return;
-        }
-        this.lockButtons(box);
-        this.actions.joinLobby(value);
-      });
-      code.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') join.click();
-      });
-    }
+    this.wireCodeJoin(box);
     box.querySelector('#rejoinBtn')?.addEventListener('click', () => {
       this.lockButtons(box);
       this.actions.rejoin();
     });
     box.querySelector('#backBtn')?.addEventListener('click', () => this.actions.back());
+  }
+  private wireCodeJoin(box: HTMLElement) {
+    const form = box.querySelector<HTMLFormElement>('#joinForm');
+    const join = form?.querySelector<HTMLButtonElement>('#joinBtn');
+    const code = form?.querySelector<HTMLInputElement>('#codeBox');
+    if (!form || !join || !code) return;
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (join.disabled) return;
+      const value = code.value.trim().toUpperCase();
+      if (!value) {
+        this.actions.missingCode();
+        return;
+      }
+      if (window.matchMedia?.('(pointer: coarse)').matches) code.blur();
+      this.lockButtons(box);
+      this.actions.joinLobby(value);
+    });
+    code.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      if (!event.repeat) join.click();
+    });
   }
   private wireBrowsing(box: HTMLElement) {
     const browse = box.querySelector<HTMLDetailsElement>('#browseFlow');
