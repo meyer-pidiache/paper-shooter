@@ -258,6 +258,11 @@ export function createApplication(options: ApplicationOptions) {
       get minimapStyle() {
         return runtime.state.minimapStyle;
       },
+      get touchShortcut() {
+        const touchCapable =
+          navigator.maxTouchPoints > 0 || window.matchMedia?.('(pointer: coarse)').matches;
+        return touchCapable ? runtime.state.touchShortcut : null;
+      },
     },
     runtime.userSettings,
   );
