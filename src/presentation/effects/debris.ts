@@ -1,7 +1,16 @@
 import * as THREE from 'three';
 import { INK } from '../../shared/ink.js';
 import { rand } from '../../engine/math.js';
-import type { RaycastPort, SceneResourcePort } from '../../engine/ports.js';
+import type { RaycastHit, RaycastPort, SceneResourcePort } from '../../engine/ports.js';
+
+type DebrisWorld = RaycastPort & {
+  raycastShort?(
+    origin: THREE.Vector3Like,
+    direction: THREE.Vector3Like,
+    distance: number,
+  ): RaycastHit | null;
+};
+
 interface FragmentOptions {
   life?: number;
   radius?: number;
@@ -56,7 +65,7 @@ export class DebrisSimulation {
   gibsAlive = 0;
   constructor(
     private readonly scene: THREE.Scene,
-    private readonly world: RaycastPort,
+    private readonly world: DebrisWorld,
     private readonly resources: SceneResourcePort,
     private readonly decals: FragmentDecals,
     private readonly particles: FragmentParticles,
@@ -108,7 +117,8 @@ export class DebrisSimulation {
         const len = _d.length();
         if (len > 1e-6) {
           _d.divideScalar(len);
-          const hit = this.world.raycast(_prev, _d, len + d.radius);
+          const raycast = this.world.raycastShort ?? this.world.raycast;
+          const hit = raycast.call(this.world, _prev, _d, len + d.radius);
           if (hit) {
             m.position.copy(hit.point).addScaledVector(hit.normal, d.radius);
             const vn = d.vel.dot(hit.normal);
