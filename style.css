@@ -2100,12 +2100,18 @@ html[data-theme='dark'] .minimap {
   width: 100%;
   height: 100%;
 }
-/* The gameplay surface owns the bottom controls and center look area. */
-body.touch-playing #hud {
+/* Share touch lanes with the overlay so its targets never cover scoreboard rows. */
+body.touch-playing {
   --touch-hud-height: 40px;
   --touch-hud-top: var(--safe-top);
   --touch-hud-left: calc(var(--safe-left) + 6px);
   --touch-hud-right: calc(var(--safe-right) + 6px);
+  --touch-utility-top: calc(var(--touch-hud-top) + var(--touch-hud-height) + 8px);
+  --touch-board-top: calc(var(--touch-utility-top) + var(--touch-size) + 8px);
+  --touch-board-bottom: calc(
+    var(--touch-bottom) + max(var(--touch-stick-size) + var(--touch-size), 2 * var(--touch-size)) +
+      var(--touch-gap) + 8px
+  );
 }
 body.touch-playing .hud-status-strip {
   position: absolute;
@@ -2236,10 +2242,8 @@ body.touch-playing .bossbar .bar {
   height: 8px;
 }
 body.touch-playing .board {
-  top: calc(var(--touch-hud-top) + var(--touch-hud-height));
-  max-height: calc(
-    100% - var(--touch-hud-top) - var(--touch-hud-height) - var(--safe-bottom) - 8px
-  );
+  top: var(--touch-board-top);
+  max-height: calc(100% - var(--touch-board-top) - var(--touch-board-bottom));
   width: min(390px, calc(100% - var(--touch-hud-left) - var(--touch-hud-right)));
   padding: 4px 8px;
   font-size: clamp(11px, 3.5vh, 16px);
@@ -2259,38 +2263,15 @@ body.touch-playing .board .name {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (orientation: landscape) and (max-height: 480px) {
+@media (orientation: landscape) and (min-width: 480px) {
   body.touch-playing {
-    --touch-landscape-left: max(8px, var(--safe-left));
-    --touch-landscape-right: max(8px, var(--safe-right));
-    --touch-landscape-stick: clamp(84px, 15vw, 112px);
-    --touch-landscape-stick-border: 2px;
-    --touch-landscape-button: clamp(44px, 9vw, 56px);
-    --touch-landscape-gap: 4px;
-    --touch-landscape-columns: 4;
+    --touch-board-top: calc(var(--touch-hud-top) + var(--touch-hud-height));
+    --touch-board-bottom: var(--touch-bottom);
   }
-  body.touch-playing #touch-controls .touch-stick {
-    left: var(--touch-landscape-left);
-    width: var(--touch-landscape-stick);
-    border-width: var(--touch-landscape-stick-border);
-  }
-  body.touch-playing #touch-controls .touch-actions {
-    right: var(--touch-landscape-right);
-    --touch-size: var(--touch-landscape-button);
-    --touch-gap: var(--touch-landscape-gap);
-    grid-template-columns: repeat(var(--touch-landscape-columns), var(--touch-size));
-  }
-  /* Keep a full roster in the lane between the stick and the action grid. */
+  /* Keep a full roster in the lane between the two control clusters. */
   body.touch-playing .board {
-    left: calc(
-      var(--touch-landscape-left) + var(--touch-landscape-stick) + 2 *
-        var(--touch-landscape-stick-border) + 8px
-    );
-    right: calc(
-      var(--touch-landscape-right) + var(--touch-landscape-columns) *
-        var(--touch-landscape-button) + (var(--touch-landscape-columns) - 1) *
-        var(--touch-landscape-gap) + 8px
-    );
+    left: calc(var(--touch-left) + var(--touch-left-width) + 8px);
+    right: calc(var(--touch-right) + var(--touch-right-width) + 8px);
     width: auto;
     max-width: 390px;
     margin-inline: auto;

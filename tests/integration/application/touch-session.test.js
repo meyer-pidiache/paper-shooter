@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { browserPreferences, TOUCH_SHORTCUT_KEY } from '../../../src/platform/preferences.js';
 import { applicationFixture } from '../../support/application.js';
 
 let fixture;
@@ -11,10 +12,11 @@ afterEach(() => {
   fixture = null;
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
-function setup() {
-  fixture = applicationFixture();
+function setup(options) {
+  fixture = applicationFixture('district', options);
   fixture.input.usingGamepad = false;
   fixture.canvas.requestPointerLock = vi.fn().mockResolvedValue(undefined);
   return fixture;
@@ -49,8 +51,40 @@ function active() {
   return document.body.classList.contains('touch-playing');
 }
 
-it('plays solo with simultaneous touch movement, look and fire, then resumes through the menu', () => {
-  const { app, game, player, input, canvas, frame } = setup();
+function mockBrowserPreferences() {
+  const values = new Map([['paper_music', '0']]);
+  vi.spyOn(window, 'localStorage', 'get').mockReturnValue({
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  });
+  return browserPreferences();
+}
+
+function dragToRadialOption(action, id) {
+  const launcher = button('radial');
+  vi.spyOn(launcher, 'getBoundingClientRect').mockReturnValue({
+    left: 178,
+    top: 178,
+    width: 44,
+    height: 44,
+  });
+  expect(touch('touchstart', launcher, id, 200, 200)).toBe(true);
+  const option = overlay().querySelector(`[data-touch-option="${action}"]`);
+  expect(option).not.toBeNull();
+  const x = 200 + parseFloat(option.style.getPropertyValue('--radial-x'));
+  const y = 200 + parseFloat(option.style.getPropertyValue('--radial-y'));
+  expect(touch('touchmove', launcher, id, x, y)).toBe(true);
+  return () => expect(touch('touchend', launcher, id, x, y)).toBe(true);
+}
+
+it('plays solo with simultaneous touch movement, look and fire, then resumes with the updated shortcut', () => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: true })),
+  );
+  const { app, game, player, input, canvas, frame } = setup({
+    preferences: mockBrowserPreferences(),
+  });
   const start = document.querySelector('#soloBtn');
   expect(touch('touchstart', start, 1)).toBe(false);
   pointerDown(start, 'touch');
@@ -59,22 +93,9 @@ it('plays solo with simultaneous touch movement, look and fire, then resumes thr
   expect(active()).toBe(true);
   expect(overlay().hidden).toBe(false);
   expect(canvas.requestPointerLock).not.toHaveBeenCalled();
-  for (const action of [
-    'fire',
-    'aim',
-    'jump',
-    'sprint',
-    'crouch',
-    'dash',
-    'grapple',
-    'melee',
-    'grenade',
-    'nextWeapon',
-    'reload',
-    'pause',
-    'score',
-  ])
+  for (const action of ['fire', 'aim', 'jump', 'sprint', 'crouch', 'radial', 'pause', 'score'])
     button(action);
+  expect(button('shortcut').getAttribute('aria-label')).toBe('Grenade (shortcut)');
 
   const stick = overlay().querySelector('[data-touch-move]');
   const initialYaw = player.yaw;
@@ -93,7 +114,10 @@ it('plays solo with simultaneous touch movement, look and fire, then resumes thr
   expect(input.move).toEqual({ x: 0, y: 0 });
   expect(Math.hypot(input.look.x, input.look.y)).toBe(0);
   expect(input.down('fire')).toBe(false);
-  tap(button('nextWeapon'));
+  const releaseWeapon = dragToRadialOption('nextWeapon', 5);
+  frame();
+  expect(player.weapon.kind).toBe('rifle');
+  releaseWeapon();
   frame();
   expect(player.weapon.kind).toBe('shotgun');
 
@@ -105,42 +129,112 @@ it('plays solo with simultaneous touch movement, look and fire, then resumes thr
   expect(active()).toBe(false);
   expect(overlay().hidden).toBe(true);
   expect(touch('touchstart', document.querySelector('.go'), 1)).toBe(false);
+  const shortcutSetting = document.querySelector('#setTouchShortcut');
+  expect(shortcutSetting.value).toBe('grenade');
+  shortcutSetting.value = 'melee';
+  shortcutSetting.dispatchEvent(new Event('change'));
   document.querySelector('.go').click();
   expect(game).toMatchObject({ state: 'play', menu: false });
   expect(active()).toBe(true);
   frame();
   expect(input.move).toEqual({ x: 0, y: 0 });
   expect(canvas.requestPointerLock).not.toHaveBeenCalled();
+  const shortcut = button('shortcut');
+  expect(shortcut.getAttribute('aria-label')).toBe('Melee (katana) (shortcut)');
+  tap(shortcut, 6);
+  frame();
+  expect(player.weapon.kind).toBe('katana');
+  expect(player.weapon.cooldown).toBeGreaterThan(0);
   app.session.toMainMenu();
   expect(active()).toBe(false);
   app.dispose();
   expect(overlay()).toBeNull();
 });
 
-it('cancels a held grenade on orientation change but throws on a normal release', () => {
+it('uses the current shortcut on resume when browser storage is full', () => {
   vi.stubGlobal(
     'matchMedia',
     vi.fn(() => ({ matches: true })),
   );
-  const { app, canvas, input, player, frame } = setup();
+  const preferences = mockBrowserPreferences();
+  preferences.write(TOUCH_SHORTCUT_KEY, 'grenade');
+  const { app, game, player, frame } = setup({ preferences });
   app.session.begin();
-  expect(active()).toBe(true);
-  expect(canvas.requestPointerLock).not.toHaveBeenCalled();
-  const grenade = button('grenade');
+  expect(button('shortcut').getAttribute('aria-label')).toBe('Grenade (shortcut)');
+  app.session.pause();
+  const write = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+    throw new DOMException('Storage full', 'QuotaExceededError');
+  });
+
+  const select = document.querySelector('#setTouchShortcut');
+  expect(select.value).toBe('grenade');
+  select.value = 'melee';
+  select.dispatchEvent(new Event('change'));
+  expect(write).toHaveBeenCalledWith('paper_touchShortcut', 'melee');
+  expect(preferences.read(TOUCH_SHORTCUT_KEY)).toBe('grenade');
+
+  document.querySelector('.go').click();
+  expect(game).toMatchObject({ state: 'play', menu: false });
+  const shortcut = button('shortcut');
+  expect(shortcut.getAttribute('aria-label')).toBe('Melee (katana) (shortcut)');
   const stock = player.grenades;
-  touch('touchstart', grenade, 1);
-  frame(0.05, 5);
-  expect(input.down('grenade')).toBe(true);
-  window.dispatchEvent(new Event('orientationchange'));
+  tap(shortcut);
   frame();
-  expect(input.down('grenade')).toBe(false);
+  expect(player.weapon.kind).toBe('katana');
+  expect(player.weapon.cooldown).toBeGreaterThan(0);
   expect(player.grenades).toBe(stock);
-  touch('touchstart', grenade, 2);
-  frame(0.05, 5);
-  touch('touchend', grenade, 2);
-  frame();
-  expect(player.grenades).toBe(stock - 1);
+
+  const radial = button('radial');
+  expect(touch('touchstart', radial, 2)).toBe(true);
+  expect(overlay().querySelector('[data-touch-option="melee"]')).toBeNull();
+  expect(overlay().querySelector('[data-touch-option="grenade"]')).not.toBeNull();
+  expect(touch('touchend', radial, 2)).toBe(true);
 });
+
+it.each(['shortcut', 'radial'])(
+  'charges a grenade from the %s, cancels on rotation, and throws on lift',
+  (source) => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true })),
+    );
+    const preferences = mockBrowserPreferences();
+    if (source === 'radial') preferences.write(TOUCH_SHORTCUT_KEY, 'melee');
+    const { app, canvas, input, player, frame } = setup({ preferences });
+    app.session.begin();
+    expect(active()).toBe(true);
+    expect(canvas.requestPointerLock).not.toHaveBeenCalled();
+    function holdGrenade(id) {
+      if (source === 'radial') return dragToRadialOption('grenade', id);
+      const shortcut = button('shortcut');
+      expect(shortcut.getAttribute('aria-label')).toBe('Grenade (shortcut)');
+      expect(touch('touchstart', shortcut, id)).toBe(true);
+      return () => expect(touch('touchend', shortcut, id)).toBe(true);
+    }
+    const stock = player.grenades;
+    const interruptedRelease = holdGrenade(1);
+    frame(0.05, 5);
+    expect(input.down('grenade')).toBe(true);
+    expect(player.grenadeSystem.charge).toBeGreaterThan(0);
+    window.dispatchEvent(new Event('orientationchange'));
+    interruptedRelease();
+    frame();
+    expect(input.down('grenade')).toBe(false);
+    expect(player.grenadeSystem.charge).toBe(0);
+    expect(player.grenades).toBe(stock);
+
+    const release = holdGrenade(2);
+    frame(0.05, 5);
+    expect(input.down('grenade')).toBe(true);
+    expect(player.grenadeSystem.charge).toBeGreaterThan(0);
+    expect(player.grenades).toBe(stock);
+    release();
+    frame();
+    expect(input.down('grenade')).toBe(false);
+    expect(player.grenadeSystem.charge).toBe(0);
+    expect(player.grenades).toBe(stock - 1);
+  },
+);
 
 it.each(['host', 'late join'])(
   'keeps touch enabled in an online match (%s) without a lock prompt',
