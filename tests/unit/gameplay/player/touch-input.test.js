@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from 'vitest';
+import { TouchInput } from '../../../../src/platform/touch-input.js';
+
+let adapter;
+afterEach(() => {
+  adapter?.dispose();
+  vi.restoreAllMocks();
+});
+
+function setup() {
+  const root = document.createElement('div');
+  const move = root.appendChild(document.createElement('div'));
+  const fire = root.appendChild(document.createElement('button'));
+  const aim = root.appendChild(document.createElement('button'));
+  const jump = root.appendChild(document.createElement('button'));
+  const onCancel = vi.fn();
+  const identify = (target) =>
+    target === move
+      ? 'move'
+      : target === fire
+        ? 'fire'
+        : target === aim
+          ? 'aim'
+          : target === jump
+            ? 'jump'
+            : 'look';
+  adapter = new TouchInput({ root, identify, onCancel });
+  const send = (type, target, points) => {
+    const event = new TouchEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      changedTouches: points.map(([identifier, clientX, clientY]) => ({
+        identifier,
+        clientX,
+        clientY,
+        target,
+      })),
+    });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  return { root, move, fire, aim, jump, send, onCancel };
+}
+
+it('keeps independent joystick, look, fire and aim contacts by identifier', () => {
+  const { root, move, fire, aim, send } = setup();
+  expect(send('touchstart', root, [[9, 100, 100]])).toBe(false);
+  expect(adapter.sample().activity).toBe(false);
+  adapter.setActive(true);
+  expect(send('touchstart', move, [[1, 10, 10]])).toBe(true);
+  send('touchstart', root, [[2, 100, 100]]);
+  send('touchstart', fire, [
+    [3, 75, 75],
+    [4, 75, 75],
+  ]);
+  send('touchstart', aim, [[5, 125, 75]]);
+  send('touchmove', move, [[1, 110, -90]]);
+  send('touchmove', root, [[2, 115, 98]]);
+  expect(send('touchmove', root, [[2, 130, 95]])).toBe(true);
+  const frame = adapter.sample();
+  expect(frame.move.x).toBeCloseTo(Math.SQRT1_2);
+  expect(frame.move.y).toBeCloseTo(Math.SQRT1_2);
+  expect(frame.look).toEqual({ x: 30, y: -5 });
+  expect(frame.activity).toBe(true);
+  expect(frame.down).toEqual(new Set(['fire', 'aim']));
+  expect(frame.pressed).toEqual(new Set(['fire', 'aim']));
+  expect(adapter.sample()).toMatchObject({ look: { x: 0, y: 0 }, pressed: new Set() });
+  expect(send('touchend', fire, [[3, 75, 75]])).toBe(true);
+  expect(adapter.sample().down).toEqual(new Set(['fire', 'aim']));
+  send('touchend', fire, [[4, 75, 75]]);
+  send('touchend', move, [[1, 110, -90]]);
+  expect(adapter.sample()).toMatchObject({ move: { x: 0, y: 0 }, down: new Set(['aim']) });
+});
+
+it('delivers each fast tap for one sample even when lifted between samples', () => {
+  const { jump, send } = setup();
+  adapter.setActive(true);
+  for (let i = 0; i < 2; i++) {
+    send('touchstart', jump, [[i, 75, 75]]);
+    send('touchend', jump, [[i, 75, 75]]);
+    expect(adapter.sample()).toMatchObject({ down: new Set(['jump']), pressed: new Set(['jump']) });
+  }
+  expect(adapter.sample()).toMatchObject({ down: new Set(), pressed: new Set() });
+});
+
+it.each(['touchcancel', 'hidden', 'blur', 'pagehide', 'orientationchange', 'disable', 'dispose'])(
+  'clears held contacts, pending presses and look on %s',
+  (cause) => {
+    const { root, move, fire, jump, send, onCancel } = setup();
+    adapter.setActive(true);
+    send('touchstart', move, [[1, 10, 10]]);
+    send('touchmove', move, [[1, 40, 40]]);
+    send('touchstart', fire, [[2, 70, 70]]);
+    expect(adapter.sample().down.has('fire')).toBe(true);
+    send('touchstart', root, [[3, 100, 100]]);
+    send('touchmove', root, [[3, 115, 98]]);
+    send('touchstart', jump, [[4, 75, 75]]);
+    send('touchend', jump, [[4, 75, 75]]);
+
+    if (cause === 'touchcancel') expect(send(cause, root, [[3, 115, 98]])).toBe(true);
+    else if (cause === 'hidden') {
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+    } else if (cause === 'disable') adapter.setActive(false);
+    else if (cause === 'dispose') adapter.dispose();
+    else window.dispatchEvent(new Event(cause));
+
+    expect(onCancel).toHaveBeenCalledOnce();
+    send('touchmove', move, [[1, 80, 80]]);
+    expect(adapter.sample()).toEqual({
+      move: { x: 0, y: 0 },
+      look: { x: 0, y: 0 },
+      down: new Set(),
+      pressed: new Set(),
+      activity: false,
+    });
+    if (cause === 'disable' || cause === 'dispose') {
+      expect(send('touchstart', fire, [[5, 70, 70]])).toBe(false);
+    }
+  },
+);
