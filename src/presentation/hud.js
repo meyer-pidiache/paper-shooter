@@ -18,19 +18,20 @@ export class HUD {
       <div class="grapple-ret" id="gret"></div><div class="gstam" id="gstam" hidden><i id="gstamfill"></i></div>
       <div class="hitmarker" id="hitmarker"><i></i><i></i></div>
       <div class="dmg-ind" id="dmg"></div>
-      <div class="hud-tl">
+      <div class="hud-status-strip"><div class="hud-tl">
         <div class="hud-tl-text"><div class="score">SCORE <b id="score">0</b></div><div class="nerd-stats" id="nerdStats" hidden aria-live="off"></div><div class="combo" id="combo"></div></div>
         <div class="minimap" id="minimap" hidden aria-label="Minimap"><canvas id="minimapCanvas"></canvas></div>
       </div>
-      <div class="hud-tr"><div class="wave">WAVE <b id="wave">1</b></div><div class="modifier" id="modifier"></div><div class="left"><b id="left">0</b> enemies left</div><div class="timer" id="timer"></div><div class="pvpscore" id="pvpscore" hidden></div></div><div class="board" id="board" hidden></div>
-      <div class="bossbar" id="bossbar"><div class="bossname" id="bossname"></div><div class="bar big"><div class="fill red" id="bossfill"></div></div></div>
+      <div class="hud-tr"><div class="wave">WAVE <b id="wave">1</b></div><div class="modifier" id="modifier"></div><div class="left"><b id="left">0</b> enemies left</div><div class="timer" id="timer"></div><div class="pvpscore" id="pvpscore" hidden></div></div>
       <div class="hud-bl">
         <div class="shield-status" id="shieldStatus" hidden><span>SHIELD</span><div class="bar shield-bar"><div class="fill" id="shieldFill"></div></div><span id="shieldNum"></span><small id="shieldHint"></small></div>
         <div class="health"><span>HP</span><div class="bar"><div class="fill" id="hpfill"></div></div><span id="hpnum">100</span></div>
         <div class="ammo"><b id="mag">30</b><span id="reserve">/120</span><span class="reloading" id="reloading"></span><span class="nades" id="nades" title="grenades"></span></div>
         <div class="tally" id="tally"></div>
       </div>
-      <div class="hud-br"><div class="slots" id="slots"></div><div class="weapon" id="weapon">RIFLE</div><div class="hint" id="hint"></div></div>
+      <div class="hud-br"><div class="slots" id="slots"></div><div class="weapon" id="weapon">RIFLE</div><div class="hint" id="hint"></div></div></div>
+      <div class="board" id="board" hidden></div>
+      <div class="bossbar" id="bossbar"><div class="bossname" id="bossname"></div><div class="bar big"><div class="fill red" id="bossfill"></div></div></div>
       <div class="tip" id="tip"></div>
       <div class="message"><div class="msg-main" id="msg"></div><div class="msg-sub" id="msgsub"></div></div>
       <div class="killfeed" id="killfeed"></div>
@@ -427,8 +428,12 @@ export class HUD {
   }
   showScreen(html) {
     this.onScreenChange?.();
-    this.el.panel.innerHTML = html;
-    this.el.screen.classList.add('show');
+    const { panel, screen } = this.el;
+    const title = panel.querySelector('h1')?.textContent;
+    panel.innerHTML = html;
+    if (!screen.classList.contains('show') || title !== panel.querySelector('h1')?.textContent)
+      panel.scrollTop = 0;
+    screen.classList.add('show');
   }
   hideScreen() {
     this.onScreenChange?.();
