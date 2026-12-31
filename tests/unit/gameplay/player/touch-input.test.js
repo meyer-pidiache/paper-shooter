@@ -73,6 +73,69 @@ it('keeps independent joystick, look, fire and aim contacts by identifier', () =
   expect(adapter.sample()).toMatchObject({ move: { x: 0, y: 0 }, down: new Set(['aim']) });
 });
 
+it('routes button-only drag-look to the first button and hands off without a jump', () => {
+  const { fire, aim, send } = setup();
+  adapter.setActive(true);
+  send('touchstart', fire, [[1, 100, 100]]);
+  send('touchstart', aim, [[3, 100, 150]]);
+  send('touchmove', fire, [[1, 110, 99]]);
+  send('touchmove', aim, [[3, 120, 155]]);
+  expect(adapter.sample()).toMatchObject({
+    look: { x: 10, y: -1 },
+    down: new Set(['fire', 'aim']),
+    pressed: new Set(['fire', 'aim']),
+  });
+  send('touchend', fire, [[1, 110, 99]]);
+  send('touchmove', aim, [[3, 117, 152]]);
+  expect(adapter.sample()).toMatchObject({
+    look: { x: -3, y: -3 },
+    down: new Set(['aim']),
+    pressed: new Set(),
+  });
+  send('touchend', aim, [[3, 117, 152]]);
+  expect(adapter.sample().down).toEqual(new Set());
+});
+
+it.each([
+  ['aim', 'button'],
+  ['aim', 'playfield'],
+  ['fire', 'button'],
+  ['fire', 'playfield'],
+])('prioritizes playfield drag over %s with the %s contact first', (action, first) => {
+  const { root, send, [action]: button } = setup();
+  adapter.setActive(true);
+  const startButton = () => send('touchstart', button, [[1, 100, 100]]);
+  const startPlayfield = () => send('touchstart', root, [[2, 20, 20]]);
+  if (first === 'button') {
+    startButton();
+    startPlayfield();
+  } else {
+    startPlayfield();
+    startButton();
+  }
+  send('touchmove', button, [[1, 110, 99]]);
+  expect(adapter.sample()).toMatchObject({
+    look: { x: 0, y: 0 },
+    down: new Set([action]),
+    pressed: new Set([action]),
+  });
+  expect(send('touchmove', root, [[2, 50, 80]])).toBe(true);
+  expect(adapter.sample()).toMatchObject({
+    look: { x: 30, y: 60 },
+    down: new Set([action]),
+    pressed: new Set(),
+  });
+  send('touchend', root, [[2, 50, 80]]);
+  send('touchmove', button, [[1, 113, 97]]);
+  expect(adapter.sample()).toMatchObject({
+    look: { x: 3, y: -2 },
+    down: new Set([action]),
+    pressed: new Set(),
+  });
+  send('touchend', button, [[1, 113, 97]]);
+  expect(adapter.sample().down).toEqual(new Set());
+});
+
 it('delivers each fast tap for one sample even when lifted between samples', () => {
   const { jump, send } = setup();
   adapter.setActive(true);
