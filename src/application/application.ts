@@ -189,8 +189,10 @@ export function createApplication(options: ApplicationOptions) {
     setLevel: runtime.setLevel,
     endFocus: () => focus.endFocus(),
   });
-  const touch = createTouchGameplay(runtime.input, () =>
-    runtime.player.grenadeSystem.cancelCharge(),
+  const touch = createTouchGameplay(
+    runtime.input,
+    () => runtime.player.grenadeSystem.cancelCharge(),
+    (): void => session.canvasClick('touch-overlay-mouse'),
   );
   const session = new SessionController({
     game: runtime.game,

@@ -19,8 +19,8 @@ function setup() {
   fixture.canvas.requestPointerLock = vi.fn().mockResolvedValue(undefined);
   return fixture;
 }
-function pointerDown(target, pointerType) {
-  const event = new Event('pointerdown', { bubbles: true });
+function pointerDown(target, pointerType, button = 0) {
+  const event = new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button });
   Object.defineProperty(event, 'pointerType', { value: pointerType });
   target.dispatchEvent(event);
 }
@@ -183,6 +183,48 @@ it.each(['host', 'late join'])(
     expect(active()).toBe(false);
   },
 );
+
+it('hands touch play to a real primary mouse press but not to touch compatibility clicks', () => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: false })),
+  );
+  const { game, input, canvas, frame } = setup();
+  const start = document.querySelector('#soloBtn');
+  pointerDown(start, 'touch');
+  start.click();
+  const playfield = overlay();
+  expect(active()).toBe(true);
+  expect(canvas.requestPointerLock).not.toHaveBeenCalled();
+
+  pointerDown(playfield, 'touch');
+  tap(playfield);
+  for (const type of ['mousedown', 'mouseup', 'click'])
+    playfield.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+  pointerDown(playfield, 'mouse', 2);
+  expect(active()).toBe(true);
+  expect(canvas.requestPointerLock).not.toHaveBeenCalled();
+
+  const aim = button('aim');
+  touch('touchstart', aim, 2);
+  frame();
+  expect(input.down('aim')).toBe(true);
+  pointerDown(playfield, 'mouse');
+  expect(canvas.requestPointerLock).toHaveBeenCalledOnce();
+  expect(game).toMatchObject({ state: 'play', menu: false });
+  expect(active()).toBe(false);
+  expect(playfield.hidden).toBe(true);
+  expect(input.touchActive).toBe(false);
+  frame();
+  expect(input.down('aim')).toBe(false);
+
+  document.dispatchEvent(new Event('pointerlockchange'));
+  expect(game.state).toBe('pause');
+  document.querySelector('.go').click();
+  expect(game.state).toBe('play');
+  expect(active()).toBe(false);
+  expect(canvas.requestPointerLock).toHaveBeenCalledTimes(2);
+});
 
 it('preserves the desktop pointer lock request, loss pause, and online click-to-play fallback', () => {
   const { app, canvas, game, hud } = setup();

@@ -140,10 +140,14 @@ export class SessionController {
       else leaveDisconnected();
     }
   }
-  canvasClick() {
-    const { game, input } = this.ports;
-    if (game.state === 'play' && !game.menu && !input.pointerLocked && this.needsPointerLock())
-      input.requestLock();
+  canvasClick(source: 'canvas' | 'touch-overlay-mouse' = 'canvas') {
+    const { game, input, touch } = this.ports;
+    if (game.state !== 'play' || game.menu || input.pointerLocked) return;
+    if (source === 'touch-overlay-mouse') {
+      if (!touch?.active) return;
+      touch.setActive(false);
+    } else if (!this.needsPointerLock()) return;
+    input.requestLock();
   }
   lockChanged(locked: boolean) {
     const { game } = this.ports;

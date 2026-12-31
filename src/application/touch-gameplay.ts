@@ -6,6 +6,7 @@ import type { ApplicationInput } from './adapter-ports.js';
 export function createTouchGameplay(
   input: Pick<ApplicationInput, 'setTouchInput'>,
   onCancel: () => void,
+  onMousePress: () => void,
 ) {
   if (!input.setTouchInput) return;
   const overlay = createTouchOverlay();
@@ -21,6 +22,16 @@ export function createTouchGameplay(
         pointer = pointerType;
     },
     { capture: true, passive: true, signal: listeners.signal },
+  );
+  overlay.root.addEventListener(
+    'pointerdown',
+    (event) => {
+      // Touch compatibility mouse events can fire clicks, but don't send a mouse pointerdown.
+      if (!adapter.active || event.pointerType !== 'mouse' || event.button !== 0) return;
+      onMousePress();
+      if (!adapter.active) pointer = 'mouse';
+    },
+    { passive: true, signal: listeners.signal },
   );
   input.setTouchInput(adapter);
 
