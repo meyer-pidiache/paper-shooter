@@ -111,6 +111,7 @@ export class World {
   grid: Map<number, Collider[]>;
   _qid: number;
   bounds: { min: THREE.Vector3; max: THREE.Vector3 };
+  private raycastGridCell: number | null = null;
 
   constructor(cell = 8) {
     this.boxes = [];
@@ -124,6 +125,7 @@ export class World {
     this.boxes.length = 0;
     this.grid.clear();
     this._qid = 0;
+    this.raycastGridCell = null;
   }
   addBox(min: THREE.Vector3Like, max: THREE.Vector3Like, data: ColliderData = {}) {
     const b = {
@@ -134,10 +136,12 @@ export class World {
       _q: -1,
     };
     this.boxes.push(b);
+    this.raycastGridCell = null;
     return b;
   }
   finalize() {
     this.grid.clear();
+    this.raycastGridCell = this.cell;
     for (const b of this.boxes) this._insert(b);
   }
   removeBox(b: Collider) {
@@ -149,6 +153,7 @@ export class World {
   moveBox(b: Collider, min: THREE.Vector3Like, max: THREE.Vector3Like) {
     if (!this.boxes.includes(b)) return;
     const c = this.cell;
+    if (this.raycastGridCell !== c) this.raycastGridCell = null;
     const x0 = Math.floor(b.min.x / c),
       x1 = Math.floor(b.max.x / c),
       z0 = Math.floor(b.min.z / c),
@@ -180,6 +185,8 @@ export class World {
       x1 = Math.floor(b.max.x / c),
       z0 = Math.floor(b.min.z / c),
       z1 = Math.floor(b.max.z / c);
+    // A malformed horizontal interval can still hit in the slab scan but may not be indexed.
+    if (!(x0 <= x1 && z0 <= z1)) this.raycastGridCell = null;
     for (let ix = x0; ix <= x1; ix++)
       for (let iz = z0; iz <= z1; iz++) {
         const k = this._key(ix, iz);
@@ -390,11 +397,45 @@ export class World {
     maxDist = 1000,
     ignore: null | ((box: Collider) => boolean) = null,
   ) {
+    return this.raycastBoxes(this.boxes, o, d, maxDist, ignore);
+  }
+
+  // Debris can use one grid bucket for short rays entirely within one horizontal cell.
+  raycastShort(o: THREE.Vector3Like, d: THREE.Vector3Like, maxDist: number) {
+    const c = this.cell;
+    if (this.raycastGridCell !== c || !Number.isFinite(c) || !(maxDist > 0 && maxDist <= c))
+      return this.raycast(o, d, maxDist);
+
+    const x = o.x + d.x * maxDist;
+    const z = o.z + d.z * maxDist;
+    if (!Number.isFinite(x + z + o.y + d.y)) return this.raycast(o, d, maxDist);
+
+    // Keep ambiguous boundary contacts on the full scan, including endpoint roundoff.
+    const pad =
+      EPS + 8 * Number.EPSILON * Math.max(Math.abs(x), Math.abs(z), Math.abs(o.x), Math.abs(o.z));
+    const ix = Math.floor((Math.min(o.x, x) - pad) / c);
+    const iz = Math.floor((Math.min(o.z, z) - pad) / c);
+    if (
+      ix !== Math.floor((Math.max(o.x, x) + pad) / c) ||
+      iz !== Math.floor((Math.max(o.z, z) + pad) / c)
+    )
+      return this.raycast(o, d, maxDist);
+
+    const bucket = this.grid.get(this._key(ix, iz));
+    return bucket ? this.raycastBoxes(bucket, o, d, maxDist, null) : null;
+  }
+
+  private raycastBoxes(
+    boxes: Collider[],
+    o: THREE.Vector3Like,
+    d: THREE.Vector3Like,
+    maxDist: number,
+    ignore: null | ((box: Collider) => boolean),
+  ) {
     let best: Collider | null = null,
       bestT = maxDist,
       bAxis = -1,
       bSign = 0;
-    const boxes = this.boxes;
     for (let i = 0; i < boxes.length; i++) {
       const b = boxes[i];
       if (ignore && ignore(b)) continue;
@@ -436,7 +477,14 @@ export class World {
         }
       }
       if (!ok || nAxis < 0) continue;
-      if (tmin < bestT) {
+      // Moving a box can reorder a bucket; only exact ties need world order.
+      if (
+        tmin < bestT ||
+        (tmin === bestT &&
+          best !== null &&
+          boxes !== this.boxes &&
+          this.boxes.indexOf(b) < this.boxes.indexOf(best))
+      ) {
         best = b;
         bestT = tmin;
         bAxis = nAxis;
