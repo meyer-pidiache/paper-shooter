@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 const profiles = {
   portrait: { width: 360, height: 640 },
   'short landscape': { width: 640, height: 320 },
+  'wide landscape': { width: 800, height: 360 },
 };
 const controls = '#touch-controls';
 const action = (name) => `${controls} [data-touch-action="${name}"]`;
@@ -22,11 +23,11 @@ async function startSolo(page) {
 }
 
 async function assertTargets(overlay) {
-  const targets = await overlay.locator('button, [data-touch-move]').evaluateAll((elements) =>
+  const targets = await overlay.locator('button').evaluateAll((elements) =>
     elements.map((element) => {
       const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
       return {
-        name: element.dataset.touchAction ?? 'stick',
+        name: element.dataset.touchAction,
         left,
         top,
         right,
@@ -50,7 +51,6 @@ async function assertTargets(overlay) {
     'score',
     'shortcut',
     'sprint',
-    'stick',
   ]);
   for (const [index, target] of targets.entries()) {
     expect(target.width, target.name).toBeGreaterThanOrEqual(44);
@@ -60,10 +60,8 @@ async function assertTargets(overlay) {
     expect(target.right, target.name).toBeLessThanOrEqual(viewport.width);
     expect(target.bottom, target.name).toBeLessThanOrEqual(viewport.height);
     expect(target.hittable, target.name).toBe(true);
-    if (target.name !== 'stick') {
-      expect(target.label, target.name).toBeTruthy();
-      expect(target.icon, target.name).toBe(true);
-    }
+    expect(target.label, target.name).toBeTruthy();
+    expect(target.icon, target.name).toBe(true);
     for (const other of targets.slice(index + 1)) {
       const overlap =
         target.left < other.right &&
@@ -73,7 +71,7 @@ async function assertTargets(overlay) {
       expect(overlap, `${target.name} overlaps ${other.name}`).toBe(false);
     }
   }
-  for (const name of ['sprint', 'crouch', 'stick']) {
+  for (const name of ['sprint', 'crouch']) {
     expect(targets.find((target) => target.name === name).right).toBeLessThan(viewport.width / 2);
   }
   for (const name of ['fire', 'aim', 'jump', 'radial', 'shortcut']) {
@@ -87,6 +85,44 @@ async function assertTargets(overlay) {
     ),
     'the center look lane stays clear',
   ).toBe(true);
+}
+
+async function movementOrigin(overlay, fraction = 0.28) {
+  const { width, height } = overlay.page().viewportSize();
+  const point = { id: 1, x: Math.round(width * fraction), y: Math.round(height * 0.65) };
+  expect(
+    await overlay.evaluate((node, { x, y }) => document.elementFromPoint(x, y) === node, point),
+    'movement starts on the playfield, not a button',
+  ).toBe(true);
+  return point;
+}
+
+async function assertHudClear(page, visibleHud) {
+  const collisions = await page.locator(controls).evaluate((overlay, selectors) => {
+    const buttons = [...overlay.querySelectorAll('button')];
+    const overlap = (a, b) =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const hud = selectors.map((selector) => ({
+      name: selector,
+      box: document.querySelector(selector).getBoundingClientRect(),
+    }));
+    const targets = buttons.map((button) => ({
+      name: button.dataset.touchAction,
+      box: button.getBoundingClientRect(),
+    }));
+    return hud.flatMap(({ name, box }, index) => {
+      const issues = [];
+      if (!box.width || !box.height) issues.push(`${name} has no visible bounds`);
+      if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) {
+        issues.push(`${name} is clipped by the viewport`);
+      }
+      for (const other of [...targets, ...hud.slice(index + 1)]) {
+        if (overlap(box, other.box)) issues.push(`${name} / ${other.name}`);
+      }
+      return issues;
+    });
+  }, visibleHud);
+  expect(collisions, 'visible HUD and button bounding boxes do not intersect').toEqual([]);
 }
 
 async function gameInput(page) {
@@ -178,15 +214,20 @@ for (const [profile, viewport] of Object.entries(profiles)) {
       const overlay = page.locator(controls);
       await assertTargets(overlay);
       const cdp = await context.newCDPSession(page);
-      const stick = await center(overlay.locator('[data-touch-move]'), 1);
+      const stick = overlay.locator('.touch-stick');
+      const origin = await movementOrigin(overlay);
       const look = { id: 2, x: Math.round(viewport.width / 2), y: 95 };
+      await expect(stick).toHaveCSS('opacity', '0');
+      await expect(stick).toHaveCSS('pointer-events', 'none');
       const before = await gameInput(page);
       const screen = await viewportState(page);
       expect(screen).toMatchObject({ scale: 1, locked: false });
 
-      await dispatch(cdp, 'touchStart', [stick, look]);
+      await dispatch(cdp, 'touchStart', [origin, look]);
+      await expect(stick).toHaveCSS('opacity', '1');
+      expect(await center(stick, 1)).toEqual(origin);
       const moved = [
-        { ...stick, y: stick.y - 48 },
+        { ...origin, y: origin.y - 48 },
         { ...look, x: look.x + 45, y: look.y + 22 },
       ];
       await dispatch(cdp, 'touchMove', moved);
@@ -201,14 +242,38 @@ for (const [profile, viewport] of Object.entries(profiles)) {
         .toBeGreaterThan(0.01);
       expect(Math.abs((await gameInput(page)).pitch - before.pitch)).toBeGreaterThan(0.01);
 
-      const aim = await center(page.locator(action('aim')), 3);
-      const fire = await center(page.locator(action('fire')), 4);
-      await dispatch(cdp, 'touchStart', [...moved, aim, fire]);
+      await dispatch(cdp, 'touchEnd');
+      await expect(stick).toHaveCSS('opacity', '0');
+      await expect.poll(() => gameInput(page)).toMatchObject({ move: 0, aim: false, fire: false });
+
+      const aim = page.locator(action('aim'));
+      await expect(aim).toHaveAttribute('aria-pressed', 'false');
+      await aim.tap();
+      await expect(aim).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(() => gameInput(page)).toMatchObject({ move: 0, aim: true, fire: false });
+      const nextOrigin = await movementOrigin(overlay, 0.36);
+      const fire = await center(page.locator(action('fire')), 2);
+      const beforeFire = await gameInput(page);
+      await dispatch(cdp, 'touchStart', [nextOrigin, fire]);
+      await expect(stick).toHaveCSS('opacity', '1');
+      expect(await center(stick, 1)).toEqual(nextOrigin);
+      await dispatch(cdp, 'touchMove', [
+        { ...nextOrigin, y: nextOrigin.y - 48 },
+        { ...fire, x: fire.x - 50, y: fire.y - 35 },
+      ]);
       await expect.poll(() => gameInput(page)).toMatchObject({ move: 1, aim: true, fire: true });
-      await expect.poll(async () => (await gameInput(page)).ammo).toBeLessThan(before.ammo);
+      await expect.poll(async () => (await gameInput(page)).ammo).toBeLessThan(beforeFire.ammo);
+      await expect
+        .poll(async () => Math.abs((await gameInput(page)).yaw - beforeFire.yaw))
+        .toBeGreaterThan(0.01);
+      expect(Math.abs((await gameInput(page)).pitch - beforeFire.pitch)).toBeGreaterThan(0.01);
       expect(await viewportState(page)).toEqual(screen);
       await dispatch(cdp, 'touchEnd');
-      await expect.poll(() => gameInput(page)).toMatchObject({ move: 0, aim: false, fire: false });
+      await expect(stick).toHaveCSS('opacity', '0');
+      await expect.poll(() => gameInput(page)).toMatchObject({ move: 0, aim: true, fire: false });
+      await aim.tap();
+      await expect(aim).toHaveAttribute('aria-pressed', 'false');
+      await expect.poll(() => gameInput(page)).toMatchObject({ aim: false });
 
       const launcher = page.locator(action('radial'));
       await dispatch(cdp, 'touchStart', [await center(launcher, 1)]);
@@ -244,26 +309,24 @@ for (const [profile, viewport] of Object.entries(profiles)) {
       expect(await viewportState(page)).toMatchObject({ locked: false });
     });
 
-    test('fire and aim can steer while held without scrolling', async ({ page, context }) => {
+    test('hip fire can steer while held without scrolling', async ({ page, context }) => {
       await startSolo(page);
       const cdp = await context.newCDPSession(page);
       const screen = await viewportState(page);
-      for (const name of ['fire', 'aim']) {
-        const start = await center(page.locator(action(name)), 1);
-        const before = await gameInput(page);
-        await dispatch(cdp, 'touchStart', [start]);
-        await expect.poll(() => gameInput(page)).toMatchObject({ [name]: true });
-        await dispatch(cdp, 'touchMove', [{ ...start, x: start.x - 50, y: start.y - 35 }]);
-        await expect
-          .poll(async () => Math.abs((await gameInput(page)).yaw - before.yaw))
-          .toBeGreaterThan(0.01);
-        const during = await gameInput(page);
-        expect(Math.abs(during.pitch - before.pitch)).toBeGreaterThan(0.01);
-        expect(during[name]).toBe(true);
-        if (name === 'fire') expect(during.ammo).toBeLessThan(before.ammo);
-        await dispatch(cdp, 'touchEnd');
-        await expect.poll(() => gameInput(page)).toMatchObject({ [name]: false });
-      }
+      const start = await center(page.locator(action('fire')), 1);
+      const before = await gameInput(page);
+      await dispatch(cdp, 'touchStart', [start]);
+      await expect.poll(() => gameInput(page)).toMatchObject({ aim: false, fire: true });
+      await dispatch(cdp, 'touchMove', [{ ...start, x: start.x - 50, y: start.y - 35 }]);
+      await expect
+        .poll(async () => Math.abs((await gameInput(page)).yaw - before.yaw))
+        .toBeGreaterThan(0.01);
+      const during = await gameInput(page);
+      expect(Math.abs(during.pitch - before.pitch)).toBeGreaterThan(0.01);
+      expect(during).toMatchObject({ aim: false, fire: true });
+      expect(during.ammo).toBeLessThan(before.ammo);
+      await dispatch(cdp, 'touchEnd');
+      await expect.poll(() => gameInput(page)).toMatchObject({ aim: false, fire: false });
       expect(await viewportState(page)).toEqual(screen);
     });
 
@@ -340,27 +403,39 @@ for (const [profile, viewport] of Object.entries(profiles)) {
     }) => {
       await startSolo(page);
       const cdp = await context.newCDPSession(page);
-      const stick = await center(page.locator(`${controls} [data-touch-move]`), 1);
-      const aim = await center(page.locator(action('aim')), 2);
+      const overlay = page.locator(controls);
+      const stick = overlay.locator('.touch-stick');
+      const origin = await movementOrigin(overlay);
+      const aim = page.locator(action('aim'));
+      const fire = await center(page.locator(action('fire')), 2);
       for (const event of ['touchCancel', 'blur', 'orientationchange']) {
         await test.step(event, async () => {
-          await dispatch(cdp, 'touchStart', [stick, aim]);
-          await dispatch(cdp, 'touchMove', [{ ...stick, y: stick.y - 48 }, aim]);
-          await expect.poll(() => gameInput(page)).toMatchObject({ move: 1, aim: true });
+          await aim.tap();
+          await expect(aim).toHaveAttribute('aria-pressed', 'true');
+          await dispatch(cdp, 'touchStart', [origin, fire]);
+          await dispatch(cdp, 'touchMove', [{ ...origin, y: origin.y - 48 }, fire]);
+          await expect
+            .poll(() => gameInput(page))
+            .toMatchObject({ move: 1, aim: true, fire: true });
+          await expect(stick).toHaveCSS('opacity', '1');
           if (event === 'touchCancel') {
             await dispatch(cdp, event);
           } else {
             // Chromium mobile emulation does not physically rotate or background the device.
             await page.evaluate((type) => window.dispatchEvent(new Event(type)), event);
           }
-          await expect.poll(() => gameInput(page)).toMatchObject({ move: 0, aim: false });
+          await expect
+            .poll(() => gameInput(page))
+            .toMatchObject({ move: 0, aim: false, fire: false });
+          await expect(stick).toHaveCSS('opacity', '0');
+          await expect(aim).toHaveAttribute('aria-pressed', 'false');
           if (event !== 'touchCancel') await dispatch(cdp, 'touchEnd');
           await expect.poll(() => inspect(page)).toMatchObject({ state: 'play' });
         });
       }
     });
 
-    for (const width of profile === 'short landscape' ? [viewport.width, 480] : []) {
+    for (const width of profile === 'short landscape' ? [viewport.width, 480] : [viewport.width]) {
       test(`held online score keeps all player stats clear of touch controls at ${width}×${viewport.height}`, async ({
         page,
         context,
@@ -381,7 +456,32 @@ for (const [profile, viewport] of Object.entries(profiles)) {
         await expect.poll(() => inspect(page)).toMatchObject({ mode: 'ffa', state: 'play' });
         await expect(page.locator(controls)).toBeVisible();
         const board = page.locator('#board');
+        const nerdStats = page.locator('#nerdStats');
+        const visibleHud = ['#minimap', '.score', '#pvpscore', '.health', '.ammo', '.weapon'];
         await expect(board).toBeHidden();
+        await expect(page.locator('#minimap canvas')).toBeVisible();
+        await expect(page.locator('#minimap')).toHaveCSS('opacity', '1');
+        await expect(nerdStats).toBeHidden();
+        await assertHudClear(page, visibleHud);
+        await page.evaluate(() => window.__game.userSettings.setNerdStats(true));
+        await expect(nerdStats).toHaveText(/^FPS .*PING/);
+        await expect(nerdStats).toBeVisible();
+        await assertHudClear(page, [...visibleHud, '#nerdStats']);
+
+        const pause = await center(page.locator(action('pause')), 1);
+        const score = await center(page.locator(action('score')), 1);
+        expect(pause.x).toBe(Math.round(width / 2));
+        expect(pause.y).toBeLessThan(40);
+        expect(score.x).toBeGreaterThan(pause.x + 44);
+        for (const theme of ['light', 'dark']) {
+          await page.evaluate((value) => window.__game.userSettings.setAppearance(value), theme);
+          const paper = await page
+            .locator('body')
+            .evaluate((body) => getComputedStyle(body).backgroundColor);
+          const ink = await page.locator('#hud').evaluate((hud) => getComputedStyle(hud).color);
+          await expect(page.locator(action('pause'))).toHaveCSS('background-color', paper);
+          await expect(page.locator(action('pause'))).toHaveCSS('color', ink);
+        }
 
         const cdp = await context.newCDPSession(page);
         await dispatch(cdp, 'touchStart', [await center(page.locator(action('score')), 1)]);
@@ -389,21 +489,12 @@ for (const [profile, viewport] of Object.entries(profiles)) {
         const stats = board.locator('.name + span');
         await expect(stats).toHaveCount(10);
         await expect(board.locator('.me')).toContainText('10 kills · 10 deaths');
-        const intersections = await board.evaluate((node, root) => {
-          const boardBounds = node.getBoundingClientRect();
-          return Array.from(document.querySelectorAll(`${root} button, ${root} [data-touch-move]`))
-            .filter((element) => {
-              const target = element.getBoundingClientRect();
-              return (
-                boardBounds.left < target.right &&
-                boardBounds.right > target.left &&
-                boardBounds.top < target.bottom &&
-                boardBounds.bottom > target.top
-              );
-            })
-            .map((element) => element.getAttribute('aria-label'));
-        }, controls);
-        expect(intersections, 'scoreboard overlaps touch controls').toEqual([]);
+        await page.evaluate(() => window.__game.hud.kill('Player 10 erased Player 2', 0));
+        await expect(page.locator('#killfeed')).toContainText('Player 10 erased Player 2');
+        await assertHudClear(page, [...visibleHud, '#nerdStats', '#killfeed', '#board']);
+        await page.evaluate(() => window.__game.userSettings.setNerdStats(false));
+        await expect(nerdStats).toBeHidden();
+        await assertHudClear(page, [...visibleHud, '#board']);
         expect(
           await board.evaluate((node) => ({
             horizontal: node.scrollWidth - node.clientWidth,
