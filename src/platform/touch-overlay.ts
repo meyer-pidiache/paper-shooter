@@ -1,47 +1,64 @@
+import { touchIcon, touchLabels, type TouchIcon } from './touch-icons.js';
+import { createTouchRadial } from './touch-radial.js';
+import type { TouchShortcut } from '../shared/touch-shortcut.js';
 import './touch-overlay.css';
 
-const buttons = [
-  ['pause', 'Pause', 'Pause'],
-  ['score', 'Score', 'Scoreboard (hold)'],
-  ['nextWeapon', 'Weapon', 'Next weapon'],
-  ['reload', 'Reload', 'Reload'],
-  ['grapple', 'Hook', 'Grapple'],
-  ['grenade', 'Nade', 'Grenade'],
-  ['sprint', 'Sprint', 'Sprint'],
-  ['crouch', 'Slide', 'Crouch / slide'],
-  ['dash', 'Dash', 'Dash'],
-  ['melee', 'Melee', 'Melee'],
-  ['aim', 'Aim', 'Aim / block'],
-  ['fire', 'Fire', 'Fire'],
-  ['jump', 'Jump', 'Jump'],
-] as const;
+function button(icon: TouchIcon, action: string = icon, attributes = '') {
+  return `<button type="button" tabindex="-1" data-touch-action="${action}" aria-label="${touchLabels[icon]}" ${attributes}>${touchIcon(icon)}</button>`;
+}
 
 /** Renders only the gameplay surface; hides itself without touching menus or the HUD. */
-export function createTouchOverlay() {
+export function createTouchOverlay(getShortcut: () => TouchShortcut) {
   const root = document.createElement('div');
   root.id = 'touch-controls';
   root.hidden = true;
+  root.setAttribute('role', 'group');
+  root.setAttribute('aria-label', 'Touch controls');
   root.innerHTML = `
-    <div class="touch-stick" data-touch-move aria-hidden="true"><span></span></div>
-    <div class="touch-actions" role="group" aria-label="Touch controls">
-      ${buttons.map(([action, caption, label]) => `<button type="button" tabindex="-1" data-touch-action="${action}" aria-label="${label}">${caption}</button>`).join('')}
+    <div class="touch-utility">
+      ${button('pause')}${button('score')}
+    </div>
+    <div class="touch-movement">
+      ${button('sprint')}${button('crouch')}
+      <div class="touch-stick" data-touch-move aria-hidden="true"><span></span></div>
+    </div>
+    <div class="touch-actions">
+      <div class="touch-radial-cell">
+        ${button('radial', 'radial', 'aria-expanded="false" aria-controls="touch-radial"')}
+        <div class="touch-radial" id="touch-radial" role="group" aria-label="More actions" hidden></div>
+      </div>
+      ${button('aim')}${button('fire')}${button('grenade', 'shortcut')}${button('jump')}
     </div>`;
   const stick = root.querySelector<HTMLElement>('[data-touch-move]')!;
+  const shortcutButton = root.querySelector<HTMLButtonElement>('[data-touch-action="shortcut"]')!;
+  const radial = createTouchRadial(
+    root.querySelector<HTMLElement>('#touch-radial')!,
+    root.querySelector<HTMLButtonElement>('[data-touch-action="radial"]')!,
+  );
+  let shortcut: TouchShortcut = 'grenade';
   document.body.append(root);
 
   function setActive(active: boolean) {
+    if (active && root.hidden) {
+      shortcut = getShortcut();
+      shortcutButton.setAttribute('aria-label', `${touchLabels[shortcut]} (shortcut)`);
+      shortcutButton.innerHTML = touchIcon(shortcut);
+      radial.setShortcut(shortcut);
+    }
+    if (!active) radial.close();
     root.hidden = !active;
     document.body.classList.toggle('touch-playing', active);
   }
+
   return {
     root,
+    radial,
     identify(target: EventTarget) {
-      if (target instanceof Element) {
-        if (stick.contains(target)) return 'move';
-        const button = target.closest<HTMLButtonElement>('button[data-touch-action]');
-        if (button?.dataset.touchAction) return button.dataset.touchAction;
-      }
-      return 'look';
+      if (!(target instanceof Element)) return 'look';
+      if (stick.contains(target)) return 'move';
+      const action = target.closest<HTMLButtonElement>('button[data-touch-action]')?.dataset
+        .touchAction;
+      return action === 'shortcut' ? shortcut : (action ?? 'look');
     },
     showMovement(move: { x: number; y: number }) {
       stick.style.setProperty('--stick-x', `${move.x * 24}px`);

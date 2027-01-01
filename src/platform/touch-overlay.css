@@ -2,6 +2,14 @@ body.touch-playing {
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
+  --touch-size: clamp(44px, 11vmin, 52px);
+  --touch-gap: 4px;
+  --touch-stick-size: clamp(84px, 22vmin, 104px);
+  --touch-left: max(8px, var(--safe-left));
+  --touch-right: max(8px, var(--safe-right));
+  --touch-bottom: max(8px, var(--safe-bottom));
+  --touch-left-width: max(var(--touch-stick-size), 2 * var(--touch-size) + var(--touch-gap));
+  --touch-right-width: calc(3 * var(--touch-size) + 2 * var(--touch-gap));
 }
 
 #touch-controls {
@@ -14,24 +22,39 @@ body.touch-playing {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  --touch-size: clamp(44px, 9vw, 56px);
-  --touch-gap: 4px;
-  --touch-bottom: max(8px, env(safe-area-inset-bottom));
 }
 
 #touch-controls[hidden] {
   display: none;
 }
 
-#touch-controls .touch-stick {
+#touch-controls :is(.touch-utility, .touch-movement, .touch-actions) {
   position: absolute;
+  display: grid;
+  gap: var(--touch-gap);
+}
+
+#touch-controls :is(.touch-utility, .touch-movement) {
+  left: var(--touch-left);
+  grid-template-columns: repeat(2, var(--touch-size));
+}
+
+#touch-controls .touch-utility {
+  top: var(--touch-utility-top);
+}
+
+#touch-controls .touch-movement {
   bottom: var(--touch-bottom);
-  left: max(8px, env(safe-area-inset-left));
+}
+
+#touch-controls .touch-stick {
+  box-sizing: border-box;
+  grid-column: span 2;
   display: grid;
   place-items: center;
-  width: clamp(84px, 15vw, 112px);
+  width: var(--touch-stick-size);
   aspect-ratio: 1;
-  border: 2px solid #fff9;
+  border: 1px solid #fff9;
   border-radius: 50%;
   background: #2225;
 }
@@ -47,39 +70,83 @@ body.touch-playing {
 }
 
 #touch-controls .touch-actions {
-  position: absolute;
-  right: max(8px, env(safe-area-inset-right));
+  right: var(--touch-right);
   bottom: var(--touch-bottom);
-  display: grid;
   grid-template-columns: repeat(3, var(--touch-size));
-  gap: var(--touch-gap);
 }
 
-#touch-controls .touch-actions button {
-  min-width: 0;
+#touch-controls [data-touch-action='shortcut'] {
+  grid-column: 2;
+}
+
+#touch-controls :is(button, [data-touch-option]) {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--touch-size);
   height: var(--touch-size);
+  min-width: 0;
   margin: 0;
   padding: 0;
-  border: 1px solid #fff9;
-  border-radius: 8px;
+  border: 1px solid #dfedff80;
+  border-radius: 12px;
   box-shadow: none;
-  background: #151515b8;
+  background: #111a25b8;
+  color: #f1f7ff;
+}
+
+#touch-controls .touch-utility button {
+  background: #111a2599;
+  color: #dbe5ef;
+}
+
+#touch-controls button:is([data-touch-action='aim'], [data-touch-action='jump']) {
+  background: #233b51d9;
+}
+
+#touch-controls button[data-touch-action='fire'] {
+  border-color: #ffe4b5a6;
+  background: #56341ce8;
+  color: #ffefce;
+}
+
+#touch-controls button[data-touch-action='shortcut'] {
+  color: #ffdb9e;
+}
+
+#touch-controls button:is(:active, [aria-expanded='true']),
+#touch-controls [data-touch-option][data-selected] {
+  border-color: #c6e6ff;
+  background: #305577;
   color: #fff;
-  font:
-    600 10px/1 system-ui,
-    sans-serif;
 }
 
-#touch-controls .touch-actions button:is([data-touch-action='fire'], [data-touch-action='jump']) {
-  background: #22384de8;
+#touch-controls .touch-radial-cell {
+  position: relative;
 }
 
-#touch-controls .touch-actions button:active {
-  background: #496889;
+#touch-controls .touch-radial {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - 116px);
+  left: calc(50% - 104px);
+  width: 208px;
+  height: 116px;
+  pointer-events: none;
 }
 
-@media (orientation: landscape) {
-  #touch-controls .touch-actions {
-    grid-template-columns: repeat(4, var(--touch-size));
-  }
+#touch-controls [data-touch-option] {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #111a25f5;
+  transform: translate(calc(var(--radial-x) - 50%), calc(var(--radial-y) - 50%));
+}
+
+#touch-controls .touch-radial-holding + .touch-radial [data-selected] {
+  border-color: #ffdb9e;
+  background: #634518;
 }

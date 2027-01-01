@@ -1,5 +1,6 @@
 import { TouchInput } from '../platform/touch-input.js';
 import { createTouchOverlay } from '../platform/touch-overlay.js';
+import type { TouchShortcut } from '../shared/touch-shortcut.js';
 import type { ApplicationInput } from './adapter-ports.js';
 
 /** Binds an optional browser touch source; the session decides when gameplay can take touch input. */
@@ -7,9 +8,10 @@ export function createTouchGameplay(
   input: Pick<ApplicationInput, 'setTouchInput'>,
   onCancel: () => void,
   onMousePress: () => void,
+  getShortcut: () => TouchShortcut,
 ) {
   if (!input.setTouchInput) return;
-  const overlay = createTouchOverlay();
+  const overlay = createTouchOverlay(getShortcut);
   const adapter = new TouchInput({ ...overlay, onCancel });
   const listeners = new AbortController();
   let pointer: 'touch' | 'mouse' | 'pen' | undefined;

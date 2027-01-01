@@ -113,10 +113,19 @@ landscape; **landscape** is recommended for play so you have more room to look a
 Tap **Start** for solo, or open **Play Online** to create a lobby, browse public games, or enter a
 friend’s code under **Join with Code**. Tap **Join** or use your on-screen keyboard’s **Go** key.
 
-- Drag the left joystick to move and drag the open play area to look around. You can do both at once.
-- Use the on-screen action buttons to fire, aim, jump, sprint, crouch or slide, dash, grapple, melee,
-  throw grenades, reload, and switch weapons.
-- Use the pause control to open the menu and the scoreboard control to see the full online scores.
+- **Move and look:** Drag the left stick to move. Drag the open play area to turn the camera, or
+  drag on **Fire** or **Aim** to turn while firing or aiming. You can move and look at the same time.
+- **Direct controls:** Sprint and crouch/slide are above the stick. Aim and fire are on the right,
+  with jump and the shortcut below. Tap pause to open the menu; hold the scoreboard icon to see
+  online scores and release to hide them.
+- **Shortcut:** In **Settings & Controls → Preferences → Touch shortcut**, choose **Melee** (quick
+  katana slash), **Grenade** (default), or **Grapple**. Your choice takes effect when you enter or
+  resume play. Hold Grenade to charge and release to throw; hold Grapple to reel in.
+- **More actions:** Press and hold the fan-shaped button, then slide upward toward an icon without
+  lifting. Release on an icon to dash, reload, cycle to the next weapon, or slash with the katana.
+  Grenade and Grapple start when you drag all the way to their icons: keep your finger down to charge
+  or reel, then lift to release. The shortcut action is omitted from the fan. To back out before
+  committing, slide back to the center and lift.
 
 ## Weapons and gear
 
