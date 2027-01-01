@@ -50,6 +50,7 @@ export function createTouchGameplay(
       return adapter.active;
     },
     setActive,
+    cancel: adapter.cancel,
     dispose() {
       listeners.abort();
       adapter.dispose();

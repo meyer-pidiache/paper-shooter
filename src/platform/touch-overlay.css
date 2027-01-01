@@ -8,7 +8,8 @@ body.touch-playing {
   --touch-left: max(8px, var(--safe-left));
   --touch-right: max(8px, var(--safe-right));
   --touch-bottom: max(8px, var(--safe-bottom));
-  --touch-left-width: max(var(--touch-stick-size), 2 * var(--touch-size) + var(--touch-gap));
+  --touch-top: max(8px, var(--safe-top));
+  --touch-left-width: calc(2 * var(--touch-size) + var(--touch-gap));
   --touch-right-width: calc(3 * var(--touch-size) + 2 * var(--touch-gap));
 }
 
@@ -28,48 +29,77 @@ body.touch-playing {
   display: none;
 }
 
-#touch-controls :is(.touch-utility, .touch-movement, .touch-actions) {
+#touch-controls :is([data-touch-action='pause'], [data-touch-action='score']) {
   position: absolute;
-  display: grid;
-  gap: var(--touch-gap);
+  top: var(--touch-top);
 }
 
-#touch-controls :is(.touch-utility, .touch-movement) {
-  left: var(--touch-left);
-  grid-template-columns: repeat(2, var(--touch-size));
+#touch-controls [data-touch-action='pause'] {
+  left: 50%;
+  transform: translateX(-50%);
 }
 
-#touch-controls .touch-utility {
-  top: var(--touch-utility-top);
+#touch-controls [data-touch-action='score'] {
+  right: var(--touch-right);
 }
 
-#touch-controls .touch-movement {
+#touch-controls :is([data-touch-action='sprint'], [data-touch-action='crouch']) {
+  position: absolute;
   bottom: var(--touch-bottom);
 }
 
+#touch-controls [data-touch-action='sprint'] {
+  left: var(--touch-left);
+}
+
+#touch-controls [data-touch-action='crouch'] {
+  left: calc(var(--touch-left) + var(--touch-size) + var(--touch-gap));
+}
+
 #touch-controls .touch-stick {
+  --stick-half: calc(var(--touch-stick-size) / 2);
+  position: absolute;
+  left: clamp(
+    calc(var(--safe-left) + var(--stick-half)),
+    var(--stick-origin-x),
+    calc(100% - var(--safe-right) - var(--stick-half))
+  );
+  top: clamp(
+    calc(var(--safe-top) + var(--stick-half)),
+    var(--stick-origin-y),
+    calc(100% - var(--safe-bottom) - var(--stick-half))
+  );
   box-sizing: border-box;
-  grid-column: span 2;
   display: grid;
   place-items: center;
   width: var(--touch-stick-size);
   aspect-ratio: 1;
-  border: 1px solid #fff9;
+  border: 1px solid var(--ink);
   border-radius: 50%;
-  background: #2225;
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+}
+
+#touch-controls .touch-stick[data-active='true'] {
+  opacity: 1;
 }
 
 #touch-controls .touch-stick span {
   width: 42%;
   aspect-ratio: 1;
-  border: 1px solid #fffc;
+  border: 1px solid var(--ink);
   border-radius: 50%;
-  background: #eee9;
+  background: var(--paper);
   transform: translate(var(--stick-x, 0), var(--stick-y, 0));
   pointer-events: none;
 }
 
 #touch-controls .touch-actions {
+  position: absolute;
+  display: grid;
+  gap: var(--touch-gap);
   right: var(--touch-right);
   bottom: var(--touch-bottom);
   grid-template-columns: repeat(3, var(--touch-size));
@@ -88,37 +118,22 @@ body.touch-playing {
   min-width: 0;
   margin: 0;
   padding: 0;
-  border: 1px solid #dfedff80;
-  border-radius: 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 7px 10px 8px 11px / 10px 7px 10px 8px;
   box-shadow: none;
-  background: #111a25b8;
-  color: #f1f7ff;
-}
-
-#touch-controls .touch-utility button {
-  background: #111a2599;
-  color: #dbe5ef;
-}
-
-#touch-controls button:is([data-touch-action='aim'], [data-touch-action='jump']) {
-  background: #233b51d9;
+  background: var(--paper);
+  color: var(--ink);
 }
 
 #touch-controls button[data-touch-action='fire'] {
-  border-color: #ffe4b5a6;
-  background: #56341ce8;
-  color: #ffefce;
+  background: var(--red);
+  color: var(--on-accent);
 }
 
-#touch-controls button[data-touch-action='shortcut'] {
-  color: #ffdb9e;
-}
-
-#touch-controls button:is(:active, [aria-expanded='true']),
+#touch-controls button:is(:active, [aria-expanded='true'], [aria-pressed='true']),
 #touch-controls [data-touch-option][data-selected] {
-  border-color: #c6e6ff;
-  background: #305577;
-  color: #fff;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 #touch-controls .touch-radial-cell {
@@ -142,11 +157,10 @@ body.touch-playing {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #111a25f5;
   transform: translate(calc(var(--radial-x) - 50%), calc(var(--radial-y) - 50%));
 }
 
 #touch-controls .touch-radial-holding + .touch-radial [data-selected] {
-  border-color: #ffdb9e;
-  background: #634518;
+  background: var(--red);
+  color: var(--on-accent);
 }

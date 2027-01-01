@@ -113,11 +113,14 @@ landscape; **landscape** is recommended for play so you have more room to look a
 Tap **Start** for solo, or open **Play Online** to create a lobby, browse public games, or enter a
 friend’s code under **Join with Code**. Tap **Join** or use your on-screen keyboard’s **Go** key.
 
-- **Move and look:** Drag the left stick to move. Drag the open play area to turn the camera, or
-  drag on **Fire** or **Aim** to turn while firing or aiming. You can move and look at the same time.
-- **Direct controls:** Sprint and crouch/slide are above the stick. Aim and fire are on the right,
-  with jump and the shortcut below. Tap pause to open the menu; hold the scoreboard icon to see
-  online scores and release to hide them.
+- **Move and look:** Put a thumb down anywhere in the left 40% of the play area, clear of buttons,
+  to place a movement stick there. Drag to move and lift to dismiss it. Drag in the open center or
+  right side to look while moving.
+- **Aim and fire:** Tap **Aim** to toggle it on or off. Hold **Fire** to shoot, and drag on **Fire**
+  to steer while shooting. You can also drag on **Aim** to look without toggling it.
+- **Direct controls:** Sprint and crouch/slide are at the lower left. Aim and fire are on the right,
+  with jump and the shortcut below. Tap the top-center pause button to open the menu; hold the
+  scoreboard icon to see online scores and release to hide them.
 - **Shortcut:** In **Settings & Controls → Preferences → Touch shortcut**, choose **Melee** (quick
   katana slash), **Grenade** (default), or **Grapple**. Your choice takes effect when you enter or
   resume play. Hold Grenade to charge and release to throw; hold Grapple to reel in.

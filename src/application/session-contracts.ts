@@ -71,7 +71,7 @@ export interface SessionPorts {
   game: SessionGame;
   screen: SessionScreen;
   input: SessionInput;
-  touch?: { readonly active: boolean; setActive(active: boolean): void };
+  touch?: { readonly active: boolean; setActive(active: boolean): void; cancel(): void };
   audio: SessionAudio;
   hud: SessionHud;
   presentation: SessionPresentation;

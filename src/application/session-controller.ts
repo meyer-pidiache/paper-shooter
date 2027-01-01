@@ -63,12 +63,15 @@ export class SessionController {
   playerDied() {
     const { game } = this.ports;
     if (game.state === 'over') return;
-    if (game.mode === 'ffa') game.respawnT = RESPAWN;
-    else this.ports.touch?.setActive(false);
+    if (game.mode === 'ffa') {
+      game.respawnT = RESPAWN;
+      this.ports.touch?.cancel();
+    } else this.ports.touch?.setActive(false);
     game.state = 'dying';
     game.deathT = 0;
   }
   playerRespawned() {
+    this.ports.touch?.cancel();
     this.ports.game.state = 'play';
   }
   updateDeath(phase: GamePhase, dt: number) {

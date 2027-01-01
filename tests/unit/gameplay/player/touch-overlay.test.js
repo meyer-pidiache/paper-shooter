@@ -96,6 +96,63 @@ it('renders only labelled SVG buttons and refreshes the single real shortcut on 
   }
 });
 
+it('anchors the stick at a free left touchdown, keeps one owner, and leaves buttons and look separate', () => {
+  const { root, button } = setup();
+  vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 20, top: 10, width: 500 });
+  const stick = root.querySelector('.touch-stick');
+  expect(stick.dataset.active).toBeUndefined();
+  touch('touchstart', button('sprint').querySelector('path'), { x: 80, y: 260 }, 1);
+  expect(input.sample()).toMatchObject({ down: new Set(['sprint']), pressed: new Set(['sprint']) });
+  expect(stick.dataset.active).toBeUndefined();
+  touch('touchstart', root, { x: 219, y: 210 }, 2);
+  expect(stick.dataset.active).toBe('true');
+  expect(stick.style.getPropertyValue('--stick-origin-x')).toBe('199px');
+  expect(stick.style.getPropertyValue('--stick-origin-y')).toBe('200px');
+  expect(input.sample().move).toEqual({ x: 0, y: 0 });
+  touch('touchmove', root, { x: 219, y: 160 }, 2);
+  touch('touchstart', root, { x: 80, y: 100 }, 3);
+  touch('touchmove', root, { x: 80, y: 160 }, 3);
+  touch('touchstart', root, { x: 220, y: 130 }, 4);
+  touch('touchmove', root, { x: 240, y: 128 }, 4);
+  expect(input.sample()).toMatchObject({ move: { x: 0, y: 1 }, look: { x: 20, y: -2 } });
+  expect(stick.style.getPropertyValue('--stick-y')).toBe('-24px');
+  touch('touchend', root, { x: 80, y: 160 }, 3);
+  expect(stick.dataset.active).toBe('true');
+  touch('touchend', root, { x: 219, y: 160 }, 2);
+  expect(stick.dataset.active).toBeUndefined();
+  expect(input.sample().move).toEqual({ x: 0, y: 0 });
+  touch('touchstart', root, { x: 80, y: 100 }, 5);
+  expect(stick.style.getPropertyValue('--stick-origin-x')).toBe('60px');
+  expect(stick.style.getPropertyValue('--stick-origin-y')).toBe('90px');
+  touch('touchcancel', root, { x: 80, y: 100 }, 5);
+  expect(stick.dataset.active).toBeUndefined();
+  expect(stick.style.getPropertyValue('--stick-y')).toBe('0px');
+  expect(input.sample()).toMatchObject({
+    move: { x: 0, y: 0 },
+    down: new Set(),
+    pressed: new Set(),
+  });
+});
+
+it('reflects latched Aim, not a held finger or drag, and clears it on blur', () => {
+  const { button } = setup();
+  const aim = button('aim');
+  expect(aim.getAttribute('aria-pressed')).toBe('false');
+  touch('touchstart', aim);
+  expect(aim.getAttribute('aria-pressed')).toBe('false');
+  touch('touchend', aim);
+  expect(aim.getAttribute('aria-pressed')).toBe('true');
+  expect(input.sample().down).toEqual(new Set(['aim']));
+  touch('touchstart', aim);
+  touch('touchmove', aim, { x: origin.x + 20, y: origin.y });
+  touch('touchend', aim, { x: origin.x + 20, y: origin.y });
+  expect(aim.getAttribute('aria-pressed')).toBe('true');
+  expect(input.sample()).toMatchObject({ down: new Set(['aim']), look: { x: 20, y: 0 } });
+  window.dispatchEvent(new Event('blur'));
+  expect(aim.getAttribute('aria-pressed')).toBe('false');
+  expect(input.sample().down).toEqual(new Set());
+});
+
 it('previews discrete radial actions without firing, then emits just the released choice', () => {
   const { launcher, wheel } = setup();
   expect(wheel.hidden).toBe(true);
@@ -145,6 +202,7 @@ it.each(['grenade', 'grapple'])(
     const { launcher, wheel, button, onCancel } = setup('melee');
     const aim = button('aim');
     touch('touchstart', aim, origin, 2);
+    touch('touchend', aim, origin, 2);
     touch('touchstart', launcher);
     const preview = direction(wheel, action, 0.6);
     const commit = direction(wheel, action);
