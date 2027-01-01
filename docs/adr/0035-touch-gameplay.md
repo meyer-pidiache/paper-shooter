@@ -17,6 +17,9 @@ interfere with the lobby forms and browser gestures outside play.
   and disables it at screen transitions. A touch start uses the last menu pointer type, with the
   coarse primary pointer as a fallback for asynchronous entry. Desktop pointer-lock requests,
   loss handling, and the multiplayer prompt keep their original policy outside touch play.
+  A primary mouse `pointerdown` on the active overlay hands play back to the mouse and requests
+  pointer lock during that same gesture. Compatibility `mousedown` and `click` events from touch
+  do not trigger this handoff.
 - Gameplay CSS is scoped to `#touch-controls` and `body.touch-playing`. The overlay is independent of
   the game HUD and leaves the top strip free of controls. When disabled, it is hidden and doesn't
   cancel menu, settings, or form gestures. Fault cancellation clears touches and discards a charged
