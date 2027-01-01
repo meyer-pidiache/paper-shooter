@@ -111,7 +111,15 @@ it('plays solo with simultaneous touch movement, look and fire, then resumes wit
   for (const action of ['fire', 'aim', 'jump', 'crouch', 'radial', 'pause']) button(action);
   expect(overlay().querySelector('[data-touch-action="sprint"]')).toBeNull();
   expect(button('score').hidden).toBe(true);
-  expect(button('shortcut').getAttribute('aria-label')).toBe('Grenade (shortcut)');
+  const grapple = button('shortcut');
+  expect(grapple.getAttribute('aria-label')).toBe('Grapple (shortcut)');
+  expect(touch('touchstart', grapple, 6)).toBe(true);
+  frame();
+  expect(input.down('grapple')).toBe(true);
+  expect(input.down('grenade')).toBe(false);
+  expect(touch('touchend', grapple, 6)).toBe(true);
+  frame();
+  expect(input.down('grapple')).toBe(false);
 
   const playfield = overlay();
   vi.spyOn(playfield, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 800 });
@@ -153,7 +161,7 @@ it('plays solo with simultaneous touch movement, look and fire, then resumes wit
   expect(overlay().hidden).toBe(true);
   expect(touch('touchstart', document.querySelector('.go'), 1)).toBe(false);
   const shortcutSetting = document.querySelector('#setTouchShortcut');
-  expect(shortcutSetting.value).toBe('grenade');
+  expect(shortcutSetting.value).toBe('grapple');
   shortcutSetting.value = 'melee';
   shortcutSetting.dispatchEvent(new Event('change'));
   document.querySelector('.go').click();
@@ -343,7 +351,7 @@ it.each(['shortcut', 'radial'])(
       vi.fn(() => ({ matches: true })),
     );
     const preferences = mockBrowserPreferences();
-    if (source === 'radial') preferences.write(TOUCH_SHORTCUT_KEY, 'melee');
+    if (source === 'shortcut') preferences.write(TOUCH_SHORTCUT_KEY, 'grenade');
     const { app, canvas, input, player, frame } = setup({ preferences });
     app.session.begin();
     expect(active()).toBe(true);

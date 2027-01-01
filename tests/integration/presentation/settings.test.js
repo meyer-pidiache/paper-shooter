@@ -26,15 +26,16 @@ it('defaults and validates the touch shortcut and saves the selected action acro
     vi.fn(() => ({ matches: true })),
   );
   const key = 'paper_touchShortcut';
-  expect(readTouchShortcut()).toBe('grenade');
+  expect(readTouchShortcut()).toBe('grapple');
+  expect(values.has(key)).toBe(false);
   values.set(key, 'invalid');
-  expect(readTouchShortcut()).toBe('grenade');
+  expect(readTouchShortcut()).toBe('grapple');
 
   fixture = applicationFixture('district', { preferences: browserPreferences() });
   const select = document.querySelector('#setTouchShortcut');
-  expect(select.value).toBe('grenade');
+  expect(select.value).toBe('grapple');
   expect(values.get(key)).toBe('invalid');
-  for (const action of ['melee', 'grenade', 'grapple']) {
+  for (const action of ['melee', 'grapple', 'grenade']) {
     select.value = action;
     select.dispatchEvent(new Event('change'));
     expect(values.get(key)).toBe(action);
@@ -42,14 +43,14 @@ it('defaults and validates the touch shortcut and saves the selected action acro
   }
   fixture.app.session.begin();
   fixture.app.session.pause();
-  expect(document.querySelector('#setTouchShortcut').value).toBe('grapple');
+  expect(document.querySelector('#setTouchShortcut').value).toBe('grenade');
 });
 
-it('falls back to grenade when browser storage is inaccessible', () => {
+it('falls back to grapple when browser storage is inaccessible', () => {
   vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
     throw new DOMException('Storage unavailable', 'SecurityError');
   });
-  expect(readTouchShortcut()).toBe('grenade');
+  expect(readTouchShortcut()).toBe('grapple');
 });
 
 it('applies persisted look settings to mouse and both controller axes through the controls panel', () => {

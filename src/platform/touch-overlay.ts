@@ -1,6 +1,6 @@
 import { touchIcon, touchLabels, type TouchIcon } from './touch-icons.js';
 import { createTouchRadial } from './touch-radial.js';
-import type { TouchShortcut } from '../shared/touch-shortcut.js';
+import { DEFAULT_TOUCH_SHORTCUT, type TouchShortcut } from '../shared/touch-shortcut.js';
 import './touch-overlay.css';
 
 const MOVE_ZONE = 0.4;
@@ -11,6 +11,7 @@ function button(icon: TouchIcon, action: string = icon, attributes = '') {
 
 /** Renders only the gameplay surface; hides itself without touching menus or the HUD. */
 export function createTouchOverlay(getShortcut: () => TouchShortcut) {
+  let shortcut: TouchShortcut = DEFAULT_TOUCH_SHORTCUT;
   const root = document.createElement('div');
   root.id = 'touch-controls';
   root.hidden = true;
@@ -29,7 +30,7 @@ export function createTouchOverlay(getShortcut: () => TouchShortcut) {
         ${button('radial', 'radial', 'aria-expanded="false" aria-controls="touch-radial"')}
         <div class="touch-radial" id="touch-radial" role="group" aria-label="More actions" hidden></div>
       </div>
-      ${button('aim', 'aim', 'aria-pressed="false"')}${button('fire')}${button('grenade', 'shortcut')}${button('jump')}
+      ${button('aim', 'aim', 'aria-pressed="false"')}${button('fire')}${button(shortcut, 'shortcut')}${button('jump')}
     </div>`;
   const stick = root.querySelector<HTMLElement>('[data-touch-move]')!;
   const aim = root.querySelector<HTMLButtonElement>('[data-touch-action="aim"]')!;
@@ -39,7 +40,6 @@ export function createTouchOverlay(getShortcut: () => TouchShortcut) {
     root.querySelector<HTMLElement>('#touch-radial')!,
     root.querySelector<HTMLButtonElement>('[data-touch-action="radial"]')!,
   );
-  let shortcut: TouchShortcut = 'grenade';
   document.body.append(root);
 
   function setActive(active: boolean, online = false) {

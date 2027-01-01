@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { TouchInput } from '../../../../src/platform/touch-input.js';
 import { createTouchOverlay } from '../../../../src/platform/touch-overlay.js';
+import { normalizeTouchShortcut } from '../../../../src/shared/touch-shortcut.js';
 
 const origin = { x: 200, y: 200 };
 let overlay;
@@ -11,7 +12,7 @@ afterEach(() => {
   overlay?.dispose();
 });
 
-function setup(shortcut = 'grenade') {
+function setup(shortcut = normalizeTouchShortcut(null)) {
   const getShortcut = vi.fn(() => shortcut);
   overlay = createTouchOverlay(getShortcut);
   const onCancel = vi.fn();
@@ -49,6 +50,16 @@ function direction(wheel, action, scale = 1) {
   };
 }
 
+it('initializes the hidden shortcut as grapple before reading preferences on activation', () => {
+  const getShortcut = vi.fn(() => 'grenade');
+  overlay = createTouchOverlay(getShortcut);
+  const shortcut = overlay.root.querySelector('[data-touch-action="shortcut"]');
+  expect(overlay.root.hidden).toBe(true);
+  expect(getShortcut).not.toHaveBeenCalled();
+  expect(shortcut.getAttribute('aria-label')).toBe('Grapple');
+  expect(overlay.identify(shortcut, 0)).toBe('grapple');
+});
+
 it('renders only labelled SVG buttons and refreshes the single real shortcut on resume', () => {
   const { root, button, launcher, wheel, getShortcut } = setup();
   expect(
@@ -60,24 +71,28 @@ it('renders only labelled SVG buttons and refreshes the single real shortcut on 
     expect(control.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
   }
   const shortcut = button('shortcut');
-  expect(shortcut.getAttribute('aria-label')).toContain('Grenade');
+  expect(shortcut.getAttribute('aria-label')).toBe('Grapple (shortcut)');
   touch('touchstart', shortcut.querySelector('path'));
   expect(input.sample()).toMatchObject({
-    down: new Set(['grenade']),
-    pressed: new Set(['grenade']),
+    down: new Set(['grapple']),
+    pressed: new Set(['grapple']),
   });
-  expect(input.sample()).toMatchObject({ down: new Set(['grenade']), pressed: new Set() });
+  expect(input.sample()).toMatchObject({ down: new Set(['grapple']), pressed: new Set() });
   touch('touchend', shortcut.querySelector('path'));
   expect(input.sample().down).toEqual(new Set());
+  touch('touchstart', launcher);
+  expect(wheel.querySelector('[data-touch-option="grapple"]')).toBeNull();
+  expect(wheel.querySelector('[data-touch-option="grenade"]')).not.toBeNull();
+  touch('touchend', launcher);
 
-  const grenadeIcon = shortcut.innerHTML;
+  const grappleIcon = shortcut.innerHTML;
   getShortcut.mockReturnValue('melee');
   overlay.setActive(true);
   expect(getShortcut).toHaveBeenCalledOnce();
-  expect(shortcut.getAttribute('aria-label')).toContain('Grenade');
+  expect(shortcut.getAttribute('aria-label')).toBe('Grapple (shortcut)');
   for (const [action, label] of [
     ['melee', 'Melee (katana)'],
-    ['grapple', 'Grapple'],
+    ['grenade', 'Grenade'],
   ]) {
     getShortcut.mockReturnValue(action);
     input.setActive(false);
@@ -85,13 +100,13 @@ it('renders only labelled SVG buttons and refreshes the single real shortcut on 
     input.setActive(true);
     overlay.setActive(true);
     expect(shortcut.getAttribute('aria-label')).toBe(`${label} (shortcut)`);
-    expect(shortcut.innerHTML).not.toBe(grenadeIcon);
+    expect(shortcut.innerHTML).not.toBe(grappleIcon);
     touch('touchstart', shortcut);
     touch('touchend', shortcut);
     expect(input.sample().pressed).toEqual(new Set([action]));
     touch('touchstart', launcher);
     expect(wheel.querySelector(`[data-touch-option="${action}"]`)).toBeNull();
-    expect(wheel.querySelector('[data-touch-option="grenade"]')).not.toBeNull();
+    expect(wheel.querySelector('[data-touch-option="grapple"]')).not.toBeNull();
     touch('touchend', launcher);
   }
 });
