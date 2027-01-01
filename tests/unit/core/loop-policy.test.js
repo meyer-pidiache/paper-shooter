@@ -296,6 +296,16 @@ it('preserves mouse hold versus controller toggle for the scoreboard and hides i
   f.loop.step(f.start + 250);
   expect(f.hud.el.board.hidden).toBe(true);
 });
+it('does not show the pointer lock hint for touch play but still shows it for mouse play', () => {
+  const f = fixture();
+  f.input.pointerLocked = false;
+  f.input.touchActive = true;
+  for (let i = 1; i <= 12; i++) f.loop.step(f.start + i * 50);
+  expect(f.hud.tip).not.toHaveBeenCalled();
+  f.input.touchActive = false;
+  for (let i = 13; i <= 24; i++) f.loop.step(f.start + i * 50);
+  expect(f.hud.tip).toHaveBeenCalledExactlyOnceWith('click the page to grab the mouse', 2);
+});
 it('advances results by wall time only after observing the results screen', () => {
   const f = fixture();
   f.game.state = 'over';

@@ -12,6 +12,7 @@ export interface InteractionPorts {
   input: {
     readonly usingGamepad: boolean;
     readonly pointerLocked: boolean;
+    readonly touchActive?: boolean;
     readonly look?: { x: number; y: number };
     pressed(action: string): boolean;
     down(action: string): boolean;
@@ -161,7 +162,14 @@ export class FrameInteraction {
   }
   private cursorHint(phase: GamePhase, dt: number) {
     const { input, menuOpen, hud } = this.ports;
-    if (phase !== 'play' || menuOpen() || input.pointerLocked || input.usingGamepad) return;
+    if (
+      phase !== 'play' ||
+      menuOpen() ||
+      input.pointerLocked ||
+      input.usingGamepad ||
+      input.touchActive
+    )
+      return;
     this.lockTipT -= dt;
     if (this.lockTipT <= 0) {
       this.lockTipT = 2.5;

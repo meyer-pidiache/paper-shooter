@@ -37,12 +37,21 @@ export class SessionController {
     if (this.prompt !== null) clearTimeout(this.prompt);
     this.prompt = null;
   }
+  private needsPointerLock() {
+    return !this.ports.input.usingGamepad && !this.ports.touch?.active;
+  }
+  private captureGameplayInput() {
+    const { input, touch } = this.ports;
+    touch?.setActive(true);
+    if (this.needsPointerLock()) input.requestLock();
+    else if (touch?.active) input.exitLock();
+  }
   private beginCommon() {
     this.cancelPrompt();
-    const { audio, input, hud, screen, game } = this.ports;
+    const { audio, hud, screen, game } = this.ports;
     audio.init();
     audio.resume();
-    if (!input.usingGamepad) input.requestLock();
+    this.captureGameplayInput();
     if (screen.musicWanted && !audio.musicPlaying) audio.musicOn(true);
     hud.hideScreen();
     hud.setGameplayVisible(true);
@@ -55,6 +64,7 @@ export class SessionController {
     const { game } = this.ports;
     if (game.state === 'over') return;
     if (game.mode === 'ffa') game.respawnT = RESPAWN;
+    else this.ports.touch?.setActive(false);
     game.state = 'dying';
     game.deathT = 0;
   }
@@ -73,6 +83,7 @@ export class SessionController {
     game.over = winner;
     game.overT = 0;
     game.state = 'over';
+    this.ports.touch?.setActive(false);
     this.ports.clearRejoins();
   }
   screenClick() {
@@ -131,16 +142,16 @@ export class SessionController {
   }
   canvasClick() {
     const { game, input } = this.ports;
-    if (game.state === 'play' && !game.menu && !input.pointerLocked && !input.usingGamepad)
+    if (game.state === 'play' && !game.menu && !input.pointerLocked && this.needsPointerLock())
       input.requestLock();
   }
   lockChanged(locked: boolean) {
-    const { game, input } = this.ports;
+    const { game } = this.ports;
     if (
       !locked &&
       (game.state === 'play' || (game.state === 'dying' && game.mode === 'ffa')) &&
       !game.menu &&
-      !input.usingGamepad
+      this.needsPointerLock()
     )
       this.pause();
   }
@@ -172,6 +183,7 @@ export class SessionController {
     hud.setGameplayVisible(true);
     game.state = 'play';
     game.menu = false;
+    this.ports.touch?.setActive(true);
     audio.reelLoop(false);
   }
   hostStart() {
@@ -277,14 +289,16 @@ export class SessionController {
             (lobby.mode === 'teams' ? 'team kills count together' : 'everyone is fair game'),
       3,
     );
-    this.prompt = setTimeout(() => {
-      this.prompt = null;
-      const { input, presentation } = this.ports;
-      if (game.state === 'play' && !input.pointerLocked && !input.usingGamepad) {
-        game.menu = true;
-        presentation.clickToPlay();
-      }
-    }, 250);
+    if (!this.ports.touch?.active) {
+      this.prompt = setTimeout(() => {
+        this.prompt = null;
+        const { input, presentation } = this.ports;
+        if (game.state === 'play' && !input.pointerLocked && this.needsPointerLock()) {
+          game.menu = true;
+          presentation.clickToPlay();
+        }
+      }, 250);
+    }
   }
   pause() {
     const { game, presentation, audio } = this.ports;
@@ -292,6 +306,7 @@ export class SessionController {
     if ((game.state !== 'play' && !(game.state === 'dying' && online)) || game.menu) return;
     if (!online) game.state = 'pause';
     game.menu = true;
+    this.ports.touch?.setActive(false);
     presentation.pause();
     audio.reelLoop(false);
   }
@@ -302,13 +317,14 @@ export class SessionController {
       if (game.state === 'dying' && game.respawnT <= 0) game.respawnArm = input.lastActive;
       hud.hideScreen();
       hud.setGameplayVisible(true);
-      if (!input.usingGamepad) input.requestLock();
+      this.captureGameplayInput();
       return;
     }
     this.begin();
   }
   toMainMenu() {
     this.cancelPrompt();
+    this.ports.touch?.setActive(false);
     const { game, setArena, audio, input, hud, screen, presentation } = this.ports;
     game.state = 'start';
     game.mode = 'solo';
@@ -323,6 +339,7 @@ export class SessionController {
   }
   toLobbyScreen() {
     this.cancelPrompt();
+    this.ports.touch?.setActive(false);
     this.mapVote.clear();
     const { transport, remote, setArena, game, hud, screen, presentation } = this.ports;
     transport.inMatch = false;
@@ -338,6 +355,7 @@ export class SessionController {
     presentation.start();
   }
   enterLobby() {
+    this.ports.touch?.setActive(false);
     this.ports.game.state = 'lobby';
     this.ports.screen.screen = 'lobby';
     this.ports.presentation.start();
@@ -355,7 +373,10 @@ export class SessionController {
       return;
     }
     if (wasInMatch) {
-      if (game.state !== 'play' && game.state !== 'dying') game.state = 'play';
+      if (game.state !== 'play' && game.state !== 'dying') {
+        game.state = 'play';
+        if (!game.menu) this.ports.touch?.setActive(true);
+      }
       refreshScores();
     } else this.enterLobby();
   }
@@ -366,6 +387,7 @@ export class SessionController {
   /** Transport and roster are already cleared by the connection owner. */
   returnOnline() {
     this.cancelPrompt();
+    this.ports.touch?.setActive(false);
     const { game, hud, setArena, screen, presentation } = this.ports;
     if (game.state === 'over' && game.overT < RESULTS_READ_TIME) {
       this.resultsDestination = 'online';

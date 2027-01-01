@@ -33,6 +33,7 @@ export type ApplicationInput = PlayerServices['input'] &
   MultiplayerPorts['input'] &
   FocusPorts<FocusTarget>['input'] & {
     dispose?(): void;
+    setTouchInput?: import('../platform/input.js').Input['setTouchInput'];
     setKeyBindings?(bindings: import('../shared/key-bindings.js').KeyBindings): void;
     getKeyBindings?(): import('../shared/key-bindings.js').KeyBindings;
     updateBinding?(
