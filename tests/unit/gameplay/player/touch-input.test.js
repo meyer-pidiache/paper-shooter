@@ -55,6 +55,7 @@ it('keeps independent joystick, look, fire and aim contacts by identifier', () =
     [4, 75, 75],
   ]);
   send('touchstart', aim, [[5, 125, 75]]);
+  send('touchend', aim, [[5, 125, 75]]);
   send('touchmove', move, [[1, 110, -90]]);
   send('touchmove', root, [[2, 115, 98]]);
   expect(send('touchmove', root, [[2, 130, 95]])).toBe(true);
@@ -73,26 +74,54 @@ it('keeps independent joystick, look, fire and aim contacts by identifier', () =
   expect(adapter.sample()).toMatchObject({ move: { x: 0, y: 0 }, down: new Set(['aim']) });
 });
 
-it('routes button-only drag-look to the first button and hands off without a jump', () => {
+it('lets Fire steer while Aim is touched and hands off without a jump or an aim toggle', () => {
   const { fire, aim, send } = setup();
   adapter.setActive(true);
-  send('touchstart', fire, [[1, 100, 100]]);
   send('touchstart', aim, [[3, 100, 150]]);
+  send('touchstart', fire, [[1, 100, 100]]);
   send('touchmove', fire, [[1, 110, 99]]);
   send('touchmove', aim, [[3, 120, 155]]);
   expect(adapter.sample()).toMatchObject({
     look: { x: 10, y: -1 },
-    down: new Set(['fire', 'aim']),
-    pressed: new Set(['fire', 'aim']),
+    down: new Set(['fire']),
+    pressed: new Set(['fire']),
   });
   send('touchend', fire, [[1, 110, 99]]);
   send('touchmove', aim, [[3, 117, 152]]);
   expect(adapter.sample()).toMatchObject({
     look: { x: -3, y: -3 },
-    down: new Set(['aim']),
+    down: new Set(),
     pressed: new Set(),
   });
-  send('touchend', aim, [[3, 117, 152]]);
+  send('touchmove', aim, [[3, 100, 150]]);
+  send('touchend', aim, [[3, 100, 150]]);
+  expect(adapter.sample().down).toEqual(new Set());
+});
+
+it('toggles Aim only on a tap and leaves Fire held when Aim is toggled off', () => {
+  const { aim, fire, send } = setup();
+  adapter.setActive(true);
+  send('touchstart', aim, [[1, 100, 100]]);
+  send('touchmove', aim, [[1, 103, 101]]);
+  expect(adapter.sample()).toMatchObject({
+    look: { x: 0, y: 0 },
+    down: new Set(),
+    pressed: new Set(),
+  });
+  send('touchend', aim, [[1, 103, 101]]);
+  expect(adapter.sample()).toMatchObject({ down: new Set(['aim']), pressed: new Set(['aim']) });
+  send('touchstart', aim, [[2, 100, 100]]);
+  send('touchend', aim, [[2, 120, 100]]);
+  expect(adapter.sample()).toMatchObject({ down: new Set(['aim']), pressed: new Set() });
+  send('touchstart', fire, [[3, 100, 150]]);
+  expect(adapter.sample()).toMatchObject({
+    down: new Set(['aim', 'fire']),
+    pressed: new Set(['fire']),
+  });
+  send('touchstart', aim, [[4, 100, 100]]);
+  send('touchend', aim, [[4, 100, 100]]);
+  expect(adapter.sample()).toMatchObject({ down: new Set(['fire']), pressed: new Set() });
+  send('touchend', fire, [[3, 100, 150]]);
   expect(adapter.sample().down).toEqual(new Set());
 });
 
@@ -116,20 +145,20 @@ it.each([
   send('touchmove', button, [[1, 110, 99]]);
   expect(adapter.sample()).toMatchObject({
     look: { x: 0, y: 0 },
-    down: new Set([action]),
-    pressed: new Set([action]),
+    down: action === 'fire' ? new Set(['fire']) : new Set(),
+    pressed: action === 'fire' ? new Set(['fire']) : new Set(),
   });
   expect(send('touchmove', root, [[2, 50, 80]])).toBe(true);
   expect(adapter.sample()).toMatchObject({
     look: { x: 30, y: 60 },
-    down: new Set([action]),
+    down: action === 'fire' ? new Set(['fire']) : new Set(),
     pressed: new Set(),
   });
   send('touchend', root, [[2, 50, 80]]);
   send('touchmove', button, [[1, 113, 97]]);
   expect(adapter.sample()).toMatchObject({
     look: { x: 3, y: -2 },
-    down: new Set([action]),
+    down: action === 'fire' ? new Set(['fire']) : new Set(),
     pressed: new Set(),
   });
   send('touchend', button, [[1, 113, 97]]);
@@ -148,14 +177,17 @@ it('delivers each fast tap for one sample even when lifted between samples', () 
 });
 
 it.each(['touchcancel', 'hidden', 'blur', 'pagehide', 'orientationchange', 'disable', 'dispose'])(
-  'clears held contacts, pending presses and look on %s',
+  'clears latched Aim, held contacts, pending presses and look on %s',
   (cause) => {
-    const { root, move, fire, jump, send, onCancel } = setup();
+    const { root, move, fire, aim, jump, send, onCancel } = setup();
     adapter.setActive(true);
     send('touchstart', move, [[1, 10, 10]]);
     send('touchmove', move, [[1, 40, 40]]);
     send('touchstart', fire, [[2, 70, 70]]);
-    expect(adapter.sample().down.has('fire')).toBe(true);
+    send('touchstart', aim, [[5, 80, 80]]);
+    send('touchend', aim, [[5, 80, 80]]);
+    expect(adapter.sample().down).toEqual(new Set(['fire', 'aim']));
+    send('touchstart', aim, [[6, 80, 80]]);
     send('touchstart', root, [[3, 100, 100]]);
     send('touchmove', root, [[3, 115, 98]]);
     send('touchstart', jump, [[4, 75, 75]]);
@@ -171,6 +203,7 @@ it.each(['touchcancel', 'hidden', 'blur', 'pagehide', 'orientationchange', 'disa
 
     expect(onCancel).toHaveBeenCalledOnce();
     send('touchmove', move, [[1, 80, 80]]);
+    send('touchend', aim, [[6, 80, 80]]);
     expect(adapter.sample()).toEqual({
       move: { x: 0, y: 0 },
       look: { x: 0, y: 0 },

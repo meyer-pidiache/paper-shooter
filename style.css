@@ -2102,24 +2102,21 @@ html[data-theme='dark'] .minimap {
 }
 /* Share touch lanes with the overlay so its targets never cover scoreboard rows. */
 body.touch-playing {
-  --touch-hud-height: 40px;
-  --touch-hud-top: var(--safe-top);
-  --touch-hud-left: calc(var(--safe-left) + 6px);
-  --touch-hud-right: calc(var(--safe-right) + 6px);
-  --touch-utility-top: calc(var(--touch-hud-top) + var(--touch-hud-height) + 8px);
-  --touch-board-top: calc(var(--touch-utility-top) + var(--touch-size) + 8px);
-  --touch-board-bottom: calc(
-    var(--touch-bottom) + max(var(--touch-stick-size) + var(--touch-size), 2 * var(--touch-size)) +
-      var(--touch-gap) + 8px
-  );
+  --touch-hud-height: calc(var(--touch-size) + 8px);
+  --touch-hud-edge: max(var(--touch-left), var(--touch-right));
+  --touch-hud-left: var(--touch-hud-edge);
+  --touch-hud-right: var(--touch-hud-edge);
+  --touch-board-top: calc(var(--touch-top) + 132px);
+  --touch-board-bottom: calc(var(--touch-bottom) + 2 * var(--touch-size) + var(--touch-gap) + 8px);
 }
 body.touch-playing .hud-status-strip {
   position: absolute;
-  inset: var(--touch-hud-top) var(--touch-hud-right) auto var(--touch-hud-left);
+  inset: var(--touch-top) var(--touch-hud-right) auto var(--touch-hud-left);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 0.9fr);
-  gap: 4px;
-  height: var(--touch-hud-height);
+  /* Leave the exact center free for Pause, regardless of the HUD text widths. */
+  grid-template-columns: repeat(2, minmax(0, 1fr)) var(--touch-size) repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
   padding-top: 2px;
   box-sizing: border-box;
   font-size: 12px;
@@ -2136,7 +2133,15 @@ body.touch-playing .hud-status-strip :is(.hud-tl-text, .bar) {
   transform: none;
 }
 body.touch-playing .hud-tr {
+  grid-column: 2;
   text-align: left;
+}
+body.touch-playing .hud-bl {
+  grid-column: 4;
+}
+body.touch-playing .hud-br {
+  grid-column: 5;
+  margin-top: var(--touch-hud-height);
 }
 body.touch-playing :is(.score, .wave, .combo, .left, .modifier, .weapon, .bossname) {
   overflow: hidden;
@@ -2190,7 +2195,8 @@ body.touch-playing :is(.slots, .hud-br .hint, .tally, .shield-status small) {
 }
 body.touch-playing .nerd-stats {
   font-size: 10px;
-  line-height: 1;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 body.touch-playing .minimap {
   width: clamp(42px, 13vw, 68px);
@@ -2214,21 +2220,24 @@ body.touch-playing
 }
 body.touch-playing .killfeed {
   position: absolute;
-  inset: calc(var(--touch-hud-top) + var(--touch-hud-height) + 30px) var(--touch-hud-right) auto
-    auto;
-  max-width: 32%;
-  overflow-wrap: anywhere;
+  inset: calc(var(--touch-top) + var(--touch-hud-height) + 18px) var(--touch-hud-right) auto auto;
+  max-width: var(--touch-right-width);
   font-size: 11px;
 }
 body.touch-playing .hud-tr .killfeed {
   position: fixed;
   margin: 0;
 }
+body.touch-playing .killfeed > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 body.touch-playing .killfeed > div:nth-last-child(n + 3) {
   display: none;
 }
 body.touch-playing :is(.bossbar, .timer.urgent) {
-  top: calc(var(--touch-hud-top) + var(--touch-hud-height));
+  top: calc(var(--touch-top) + var(--touch-hud-height));
   font-size: clamp(14px, 4vw, 20px);
 }
 body.touch-playing .bossbar {
@@ -2265,7 +2274,7 @@ body.touch-playing .board .name {
 }
 @media (orientation: landscape) and (min-width: 480px) {
   body.touch-playing {
-    --touch-board-top: calc(var(--touch-hud-top) + var(--touch-hud-height));
+    --touch-board-top: calc(var(--touch-top) + var(--touch-hud-height) + 24px);
     --touch-board-bottom: var(--touch-bottom);
   }
   /* Keep a full roster in the lane between the two control clusters. */
@@ -2292,7 +2301,8 @@ body.touch-playing .msg-sub {
   font-size: clamp(12px, 4vw, 22px);
 }
 body.touch-playing .focus-meter {
-  left: var(--touch-hud-left);
+  inset: auto auto calc(var(--touch-bottom) + var(--touch-size) + 8px) var(--touch-hud-left);
+  transform: rotate(-1.5deg);
 }
 body.touch-playing .fm-tube {
   width: 10px;

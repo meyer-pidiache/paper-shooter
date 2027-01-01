@@ -3,6 +3,8 @@ import { createTouchRadial } from './touch-radial.js';
 import type { TouchShortcut } from '../shared/touch-shortcut.js';
 import './touch-overlay.css';
 
+const MOVE_ZONE = 0.4;
+
 function button(icon: TouchIcon, action: string = icon, attributes = '') {
   return `<button type="button" tabindex="-1" data-touch-action="${action}" aria-label="${touchLabels[icon]}" ${attributes}>${touchIcon(icon)}</button>`;
 }
@@ -20,16 +22,17 @@ export function createTouchOverlay(getShortcut: () => TouchShortcut) {
     </div>
     <div class="touch-movement">
       ${button('sprint')}${button('crouch')}
-      <div class="touch-stick" data-touch-move aria-hidden="true"><span></span></div>
     </div>
+    <div class="touch-stick" data-touch-move aria-hidden="true"><span></span></div>
     <div class="touch-actions">
       <div class="touch-radial-cell">
         ${button('radial', 'radial', 'aria-expanded="false" aria-controls="touch-radial"')}
         <div class="touch-radial" id="touch-radial" role="group" aria-label="More actions" hidden></div>
       </div>
-      ${button('aim')}${button('fire')}${button('grenade', 'shortcut')}${button('jump')}
+      ${button('aim', 'aim', 'aria-pressed="false"')}${button('fire')}${button('grenade', 'shortcut')}${button('jump')}
     </div>`;
   const stick = root.querySelector<HTMLElement>('[data-touch-move]')!;
+  const aim = root.querySelector<HTMLButtonElement>('[data-touch-action="aim"]')!;
   const shortcutButton = root.querySelector<HTMLButtonElement>('[data-touch-action="shortcut"]')!;
   const radial = createTouchRadial(
     root.querySelector<HTMLElement>('#touch-radial')!,
@@ -53,12 +56,27 @@ export function createTouchOverlay(getShortcut: () => TouchShortcut) {
   return {
     root,
     radial,
-    identify(target: EventTarget) {
-      if (!(target instanceof Element)) return 'look';
-      if (stick.contains(target)) return 'move';
-      const action = target.closest<HTMLButtonElement>('button[data-touch-action]')?.dataset
-        .touchAction;
-      return action === 'shortcut' ? shortcut : (action ?? 'look');
+    identify(target: EventTarget, clientX: number) {
+      const action =
+        target instanceof Element
+          ? target.closest<HTMLButtonElement>('button[data-touch-action]')?.dataset.touchAction
+          : undefined;
+      if (action) return action === 'shortcut' ? shortcut : action;
+      const { left, width } = root.getBoundingClientRect();
+      return clientX - left < width * MOVE_ZONE ? 'move' : 'look';
+    },
+    showStick(origin?: { x: number; y: number }) {
+      if (!origin) {
+        delete stick.dataset.active;
+        return;
+      }
+      const { left, top } = root.getBoundingClientRect();
+      stick.style.setProperty('--stick-origin-x', `${origin.x - left}px`);
+      stick.style.setProperty('--stick-origin-y', `${origin.y - top}px`);
+      stick.dataset.active = 'true';
+    },
+    showAim(active: boolean) {
+      aim.setAttribute('aria-pressed', String(active));
     },
     showMovement(move: { x: number; y: number }) {
       stick.style.setProperty('--stick-x', `${move.x * 24}px`);
