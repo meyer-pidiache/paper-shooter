@@ -2,8 +2,6 @@ const marks = {
   aim: '<circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>',
   fire: '<path d="M12 2v5m0 10v5M2 12h5m10 0h5M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/><path d="m12 8 4 4-4 4-4-4z"/>',
   jump: '<path d="M12 16V4m-5 5 5-5 5 5M5 20h14"/>',
-  sprint:
-    '<path d="m9 16 5-4-2-4H7l-3 3m6 9H4m10-8 5 2 2-2m-9 2 3 6h5"/><circle cx="15.5" cy="4.5" r="1.5"/>',
   crouch: '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
   dash: '<path d="m10 6 6 6-6 6m6-12 6 6-6 6M3 8h4m-6 4h7m-5 4h4"/>',
   grapple:
@@ -28,7 +26,6 @@ export const touchLabels: Record<Icon, string> = {
   aim: 'Aim / block (drag to look)',
   fire: 'Fire (drag to look)',
   jump: 'Jump',
-  sprint: 'Sprint',
   crouch: 'Crouch / slide',
   dash: 'Dash',
   grapple: 'Grapple',

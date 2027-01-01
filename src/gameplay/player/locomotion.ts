@@ -21,7 +21,7 @@ export class Locomotion {
   private mantleCooldown = 0;
   private dashCooldown = 0;
   private landGrace = 0;
-  private sprintToggle = false;
+  private gamepadSprintToggle = false;
   private lastGround = true;
   private airTime = 0;
   sprinting = false;
@@ -81,13 +81,12 @@ export class Locomotion {
     let length = wish.length();
     if (length > 1e-4) wish.divideScalar(length);
     length = Math.min(1, length);
-    this.readSprint(input, mv.y);
+    const wantsSprint = this.readSprint(input, mv.y);
     const aiming = (this.aiming = input.down('aim') && gun),
       speed = Math.hypot(b.vel.x, b.vel.z),
       crouch = input.down('crouch');
     this.updatePosture(dt, input, crouch, speed);
-    const sprinting = (this.sprinting =
-      this.sprintToggle && mv.y > 0.1 && !this.crouching && !aiming);
+    const sprinting = (this.sprinting = wantsSprint && mv.y > 0.1 && !this.crouching && !aiming);
     this.landGrace -= dt;
     this.dashCooldown -= dt;
     m.mv = mv;
@@ -102,10 +101,13 @@ export class Locomotion {
     return m;
   }
   private readSprint(input: MovementInput, forward: number) {
-    if (input.usingGamepad) {
-      if (input.pressed('sprint')) this.sprintToggle = !this.sprintToggle;
-      if (forward < 0.1) this.sprintToggle = false;
-    } else this.sprintToggle = input.down('sprint');
+    if (!input.usingGamepad) {
+      this.gamepadSprintToggle = false;
+      return input.down('sprint');
+    }
+    if (input.pressed('sprint')) this.gamepadSprintToggle = !this.gamepadSprintToggle;
+    if (forward < 0.1) this.gamepadSprintToggle = false;
+    return this.gamepadSprintToggle;
   }
   private updatePosture(dt: number, input: MovementInput, crouch: boolean, speed: number) {
     const b = this.body;

@@ -9,6 +9,7 @@ export function createTouchGameplay(
   onCancel: () => void,
   onMousePress: () => void,
   getShortcut: () => TouchShortcut,
+  isOnline: () => boolean,
 ) {
   if (!input.setTouchInput) return;
   const overlay = createTouchOverlay(getShortcut);
@@ -43,7 +44,7 @@ export function createTouchGameplay(
       : !!window.matchMedia?.('(pointer: coarse)').matches;
     const active = wanted && (adapter.active || preferred);
     adapter.setActive(active);
-    overlay.setActive(active);
+    overlay.setActive(active, isOnline());
   }
   return {
     get active() {

@@ -24,6 +24,8 @@ interface TouchPorts {
 
 const STICK_RADIUS = 42;
 const STICK_DEAD_ZONE = 0.12;
+const SPRINT_STRENGTH = 0.85;
+const SPRINT_FORWARD_RATIO = 0.65; // Includes 45° diagonals, but not primarily sideways movement.
 const AIM_TAP_SLOP = 8;
 const singleOwner = new Set(['move', 'aim', 'radial']);
 const canLook = (role: string) => role === 'look' || role === 'aim' || role === 'fire';
@@ -75,10 +77,15 @@ export class TouchInput {
     this.look = { x: 0, y: 0 };
     this.activity = false;
     // A tap between frames must reach the same down/pressed consumers as a longer hold.
+    const down = new Set([...this.held, ...pressed]);
+    const { x, y } = this.move;
+    const strength = Math.hypot(x, y);
+    // Sprint follows the current stick position, not a queued press from a completed gesture.
+    if (strength >= SPRINT_STRENGTH && y >= strength * SPRINT_FORWARD_RATIO) down.add('sprint');
     return {
-      move: { ...this.move },
+      move: { x, y },
       look,
-      down: new Set([...this.held, ...pressed]),
+      down,
       pressed,
       activity,
     };
