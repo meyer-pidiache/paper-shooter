@@ -136,6 +136,36 @@ body.touch-playing {
   color: var(--paper);
 }
 
+#touch-controls button[data-touch-action='pause'] {
+  border: 0;
+  background: transparent;
+}
+
+#touch-controls [data-touch-action='pause']::before,
+#touch-controls [data-touch-action='pause'] svg {
+  grid-area: 1 / 1;
+}
+
+#touch-controls [data-touch-action='pause']::before {
+  content: '';
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--ink);
+  border-radius: inherit;
+  background: var(--paper);
+  pointer-events: none;
+}
+
+#touch-controls [data-touch-action='pause']:active::before {
+  background: var(--ink);
+}
+
+#touch-controls [data-touch-action='pause'] svg {
+  width: 20px;
+  height: 20px;
+}
+
 #touch-controls .touch-radial-cell {
   position: relative;
 }
