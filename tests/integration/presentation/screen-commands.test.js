@@ -31,9 +31,12 @@ it('normalizes Enter joins, keeps Back enabled while locked and clears rejoin st
   lobby.rejoinCode = 'OLD01';
   document.querySelector('#onlineBtn').click();
   const code = document.querySelector('#codeBox');
+  document.querySelector('#joinFlow').open = true;
+  code.focus();
   code.value = ' abcd ';
   code.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   expect(join).toHaveBeenLastCalledWith('ABCD');
+  expect(document.activeElement).toBe(code);
   expect(document.querySelector('#joinBtn').disabled).toBe(true);
   expect(document.querySelector('#backBtn').disabled).toBe(false);
   app.screens.unlockButtons();
@@ -45,6 +48,47 @@ it('normalizes Enter joins, keeps Back enabled while locked and clears rejoin st
   expect(cancel).toHaveBeenCalledOnce();
   expect(state.screen).toBe('main');
   expect(lobby.status).toBe('');
+});
+it('starts a different menu at the top but keeps the position on an in-place update', () => {
+  const { app, hud } = setup();
+  hud.el.panel.scrollTop = 100;
+  app.screens.showStart();
+  expect(hud.el.panel.scrollTop).toBe(100);
+  document.querySelector('#onlineBtn').click();
+  expect(hud.el.panel.scrollTop).toBe(0);
+  hud.el.panel.scrollTop = 150;
+  document.querySelector('#backBtn').click();
+  expect(hud.el.panel.scrollTop).toBe(0);
+});
+it('accepts the on-screen keyboard’s Join action without changing the invite code', () => {
+  const { app, lobby } = setup();
+  const join = vi.spyOn(app.multiplayer, 'joinLobby').mockImplementation(() => {});
+  document.querySelector('#onlineBtn').click();
+  document.querySelector('#joinFlow').open = true;
+  const code = document.querySelector('#codeBox');
+  expect(code.getAttribute('autocapitalize')).toBe('characters');
+  expect(code.getAttribute('autocorrect')).toBe('off');
+  expect(code.getAttribute('spellcheck')).toBe('false');
+  expect(code.getAttribute('enterkeyhint')).toBe('go');
+  expect(code.form).not.toBeNull();
+  expect(document.querySelector('#joinBtn').form).toBe(code.form);
+
+  code.form.requestSubmit();
+  expect(join).not.toHaveBeenCalled();
+  expect(lobby.status).toBe('type the code your friend gave you');
+  expect(document.querySelector('#joinBtn').disabled).toBe(false);
+  code.value = ' ab12c ';
+  code.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
+  );
+  expect(join).not.toHaveBeenCalled();
+  expect(code.value).toBe(' ab12c ');
+  code.form.requestSubmit();
+  code.form.requestSubmit();
+  expect(join).toHaveBeenCalledExactlyOnceWith('AB12C');
+  expect(code.value).toBe(' ab12c ');
+  expect(document.querySelector('#joinBtn').disabled).toBe(true);
+  expect(document.querySelector('#backBtn').disabled).toBe(false);
 });
 it('keeps lobby map authority and asks the host to start for a follower', () => {
   const { app, net, lobby, game } = setup();

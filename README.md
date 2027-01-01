@@ -106,6 +106,18 @@ If your browser treats Ctrl+W as Close Tab, use C to crouch. The pause menu can 
 to capture Ctrl+W during play in supported browsers. Otherwise, the browser may ask you to confirm
 when leaving an active match.
 
+### Playing on a phone or tablet
+
+Use a recent version of **Safari on iOS** or **Chrome on Android**. Menus work in portrait or
+landscape; **landscape** is recommended for play so you have more room to look and reach the buttons.
+Tap **Start** for solo, or open **Play Online** to create a lobby, browse public games, or enter a
+friend’s code under **Join with Code**. Tap **Join** or use your on-screen keyboard’s **Go** key.
+
+- Drag the left joystick to move and drag the open play area to look around. You can do both at once.
+- Use the on-screen action buttons to fire, aim, jump, sprint, crouch or slide, dash, grapple, melee,
+  throw grenades, reload, and switch weapons.
+- Use the pause control to open the menu and the scoreboard control to see the full online scores.
+
 ## Weapons and gear
 
 Rifle, shotgun, sniper (with scope) and a katana. Holding block with the katana parries

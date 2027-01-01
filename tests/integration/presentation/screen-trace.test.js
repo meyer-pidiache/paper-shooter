@@ -14,14 +14,28 @@ it('preserves menu, browsing, host/follower lobby, pause, death and prompt prese
   fixture = applicationFixture();
   const { app, hud, state, net, lobby, game, scores, values } = fixture;
   const frames = [];
-  const capture = (label) =>
+  const capture = (label) => {
+    const panel = hud.el.panel.cloneNode(true);
+    // The join form’s mobile keyboard and submission contract is tested in screen-commands.
+    // Preserve the original desktop trace for all unrelated markup and state.
+    const form = panel.querySelector('#joinForm');
+    if (form) {
+      const row = document.createElement('div');
+      row.className = form.className;
+      row.append(...form.childNodes);
+      form.replaceWith(row);
+      for (const attr of ['autocapitalize', 'autocorrect', 'spellcheck', 'enterkeyhint'])
+        row.querySelector('#codeBox').removeAttribute(attr);
+      row.querySelector('#joinBtn').type = 'button';
+    }
     frames.push({
       label,
-      html: hud.el.panel.innerHTML,
+      html: panel.innerHTML,
       screen: state.screen,
       phase: game.state,
       best: state.best,
     });
+  };
   capture('initial');
   state.best = 100;
   state.checkpoint = 15;

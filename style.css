@@ -16,6 +16,10 @@
   --hit-ink: #e8801a;
   --hit-outline: rgba(250, 248, 238, 0.85);
   --dialog-wash: rgba(8, 12, 29, 0.55);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 }
 html[data-theme='dark'] {
   color-scheme: dark;
@@ -73,6 +77,9 @@ canvas#c {
 .message,
 .killfeed {
   mix-blend-mode: var(--hud-blend);
+}
+.hud-status-strip {
+  display: contents;
 }
 #hud.nogame .hud-tl,
 #hud.nogame .hud-tr,
@@ -493,6 +500,8 @@ canvas#c {
   pointer-events: auto;
   cursor: pointer;
   background: var(--screen-wash);
+  padding: calc(12px + var(--safe-top)) calc(12px + var(--safe-right))
+    calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
 }
 .screen.show {
   display: flex;
@@ -500,8 +509,8 @@ canvas#c {
 .panel {
   text-align: center;
   box-sizing: border-box;
-  max-width: min(1082px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
+  max-width: min(1082px, 100%);
+  max-height: 100%;
   overflow: auto;
   padding: 26px 48px;
   background: var(--panel-paper);
@@ -724,10 +733,11 @@ canvas#c {
 }
 .settings-dialog {
   box-sizing: border-box;
-  width: min(46rem, calc(100% - 24px));
-  height: min(37rem, calc(100dvh - 24px));
-  max-width: none;
-  max-height: none;
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  width: min(46rem, 100%);
+  height: min(37rem, 100dvh);
+  max-width: calc(100% - 24px - var(--safe-left) - var(--safe-right));
+  max-height: calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom));
   padding: 0;
   overflow: hidden;
   color: var(--ink);
@@ -1830,11 +1840,85 @@ html[data-theme='dark'] .ink-option span {
     font-size: clamp(34px, 8vw, 54px);
   }
   .lobbyrow {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 4px 8px;
+    padding-inline: 0;
   }
-  .lobbyrow > span:nth-child(2) {
-    grid-column: 1;
+  .lobbyrow > :nth-child(1) {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+  .lobbyrow > :nth-child(2) {
+    grid-area: 2 / 1;
+  }
+  .lobbyrow > :nth-child(3) {
+    grid-area: 3 / 1;
+  }
+  .lobbyrow > :nth-child(4) {
+    grid-area: 1 / 2 / 4;
+  }
+  .online .code:not(.lobbyrow .code) {
+    font-size: clamp(24px, 8vw, 42px);
+    letter-spacing: 0.12em;
+    padding-inline: 12px;
+  }
+  .online .plist,
+  .panel .scoreboard {
+    min-width: 0;
+    width: min(100%, 340px);
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  .panel {
+    transform: none;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    scroll-padding-block: 12px;
+  }
+  :is(.panel, .settings) :is(button, select, .ink-option),
+  .online input[type='text'],
+  .online .radio label,
+  .online-flow > summary,
+  .project-links a {
+    box-sizing: border-box;
+    min-height: 44px;
+    max-width: 100%;
+  }
+  .online-flow > summary {
+    align-content: center;
+  }
+  .mainbtns button:not(.start) {
+    padding-inline: clamp(12px, 5vw, 34px);
+  }
+  .settings-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .settings button,
+  .settings-row {
+    overflow-wrap: anywhere;
+  }
+  .settings-row {
+    min-height: 44px;
+  }
+  .settings-row select {
+    min-width: 0;
+    max-width: 58%;
+  }
+}
+
+@media (pointer: coarse) and (max-height: 480px) {
+  .panel {
+    padding-block: 12px;
+  }
+  .panel h1 {
+    font-size: clamp(32px, 7vw, 56px);
+  }
+  .settings-header,
+  .settings-nav {
+    padding-block: 4px;
   }
 }
 
@@ -2016,6 +2100,191 @@ html[data-theme='dark'] .minimap {
   width: 100%;
   height: 100%;
 }
+/* The gameplay surface owns the bottom controls and center look area. */
+body.touch-playing #hud {
+  --touch-hud-height: 40px;
+  --touch-hud-top: var(--safe-top);
+  --touch-hud-left: calc(var(--safe-left) + 6px);
+  --touch-hud-right: calc(var(--safe-right) + 6px);
+}
+body.touch-playing .hud-status-strip {
+  position: absolute;
+  inset: var(--touch-hud-top) var(--touch-hud-right) auto var(--touch-hud-left);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 0.9fr);
+  gap: 4px;
+  height: var(--touch-hud-height);
+  padding-top: 2px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 1.05;
+}
+body.touch-playing #hud .hud-status-strip > :is(.hud-tl, .hud-tr, .hud-bl, .hud-br) {
+  position: relative;
+  inset: auto;
+  min-width: 0;
+  font-size: inherit;
+  transform: none;
+}
+body.touch-playing .hud-status-strip :is(.hud-tl-text, .bar) {
+  transform: none;
+}
+body.touch-playing .hud-tr {
+  text-align: left;
+}
+body.touch-playing :is(.score, .wave, .combo, .left, .modifier, .weapon, .bossname) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.touch-playing :is(.combo, .modifier, .weapon, .timer:not(.urgent), .health, .shield-status) {
+  min-height: 0;
+  margin: 0;
+  font-size: inherit;
+}
+body.touch-playing :is(.health, .shield-status) {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+body.touch-playing :is(.health, .shield-status) .bar {
+  flex: 1 1 0;
+  height: 5px;
+  border-width: 1px;
+}
+body.touch-playing .ammo {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+body.touch-playing .ammo :is(b, span) {
+  font-size: inherit;
+}
+body.touch-playing .ammo .reloading {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: inherit !important;
+}
+body.touch-playing .nades {
+  flex: none;
+  gap: 1px;
+  margin-left: 2px;
+}
+body.touch-playing .nades i {
+  top: 0;
+  width: 4px;
+  height: 5px;
+  border-width: 1px;
+}
+body.touch-playing .nades i::after {
+  display: none;
+}
+body.touch-playing :is(.slots, .hud-br .hint, .tally, .shield-status small) {
+  display: none;
+}
+body.touch-playing .nerd-stats {
+  font-size: 10px;
+  line-height: 1;
+}
+body.touch-playing .minimap {
+  width: clamp(42px, 13vw, 68px);
+  height: clamp(42px, 13vw, 68px);
+}
+body.touch-playing .pvpscore {
+  font-size: 11px;
+  text-align: left;
+}
+body.touch-playing .pvpscore .row {
+  gap: 2px;
+  justify-content: flex-start;
+}
+body.touch-playing .pvpscore .row b {
+  min-width: auto;
+}
+body.touch-playing
+  .pvpscore
+  :is(.target, .scoreboard-hint, .member, .row:nth-child(n + 3):not(.team-head)) {
+  display: none;
+}
+body.touch-playing .killfeed {
+  position: absolute;
+  inset: calc(var(--touch-hud-top) + var(--touch-hud-height) + 30px) var(--touch-hud-right) auto
+    auto;
+  max-width: 32%;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+body.touch-playing .hud-tr .killfeed {
+  position: fixed;
+  margin: 0;
+}
+body.touch-playing .killfeed > div:nth-last-child(n + 3) {
+  display: none;
+}
+body.touch-playing :is(.bossbar, .timer.urgent) {
+  top: calc(var(--touch-hud-top) + var(--touch-hud-height));
+  font-size: clamp(14px, 4vw, 20px);
+}
+body.touch-playing .bossbar {
+  width: min(34%, 260px);
+  margin-left: 0;
+  transform: translateX(-50%);
+}
+body.touch-playing .bossbar .bar {
+  box-sizing: border-box;
+  width: 100%;
+  height: 8px;
+}
+body.touch-playing .board {
+  top: calc(var(--touch-hud-top) + var(--touch-hud-height));
+  max-height: calc(
+    100% - var(--touch-hud-top) - var(--touch-hud-height) - var(--safe-bottom) - 8px
+  );
+  width: min(390px, calc(100% - var(--touch-hud-left) - var(--touch-hud-right)));
+  padding: 4px 8px;
+  font-size: clamp(11px, 3.5vh, 16px);
+  line-height: 1.1;
+  overflow: auto;
+  transform: translateX(-50%);
+}
+body.touch-playing .board :is(h3, .foot, div.member) {
+  font-size: inherit;
+}
+body.touch-playing .board div {
+  gap: 6px;
+  padding-block: 1px;
+}
+body.touch-playing .board .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.touch-playing .tip {
+  inset: auto max(16%, var(--touch-hud-right)) 42% max(16%, var(--touch-hud-left));
+  font-size: clamp(12px, 3.5vw, 16px);
+}
+body.touch-playing .message {
+  inset: 27% var(--touch-hud-right) auto var(--touch-hud-left);
+}
+body.touch-playing .msg-main {
+  font-size: clamp(24px, 8vw, 48px);
+}
+body.touch-playing .msg-sub {
+  font-size: clamp(12px, 4vw, 22px);
+}
+body.touch-playing .focus-meter {
+  left: var(--touch-hud-left);
+}
+body.touch-playing .fm-tube {
+  width: 10px;
+  height: clamp(32px, 15vh, 80px);
+  margin-inline: auto;
+}
+body.touch-playing :is(.fm-label, .fm-ready) {
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
 #hud:has(.scope.on) .minimap,
 #hud:has(.screen.show) .minimap {
   opacity: 0;
