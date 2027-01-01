@@ -383,7 +383,7 @@ for (const [profile, viewport] of Object.entries(profiles)) {
       expect(await viewportState(page)).toEqual(screen);
     });
 
-    test('radial choices are directional and cancel-safe; the grenade shortcut charges until lift', async ({
+    test('grapple is the default shortcut; radial choices are directional and cancel-safe', async ({
       page,
       context,
     }) => {
@@ -400,7 +400,8 @@ for (const [profile, viewport] of Object.entries(profiles)) {
       await expect(wheel).toBeVisible();
       const options = wheel.locator('[data-touch-option]');
       await expect(options).toHaveCount(5);
-      await expect(wheel.locator('[data-touch-option="grenade"]')).toHaveCount(0);
+      await expect(wheel.locator('[data-touch-option="grapple"]')).toHaveCount(0);
+      await expect(wheel.locator('[data-touch-option="grenade"]')).toBeVisible();
       const bounds = await options.evaluateAll((nodes) =>
         nodes.map((node) => node.getBoundingClientRect().toJSON()),
       );
@@ -432,17 +433,18 @@ for (const [profile, viewport] of Object.entries(profiles)) {
       await dispatch(cdp, 'touchEnd');
       await expect.poll(() => inspect(page)).toMatchObject({ weapon: 'katana' });
 
-      const shortcut = page.locator(action('shortcut'));
-      await expect(shortcut).toHaveAccessibleName('Grenade (shortcut)');
-      const grenade = await center(shortcut, 1);
-      await dispatch(cdp, 'touchStart', [grenade]);
+      await expect(page.locator(action('shortcut'))).toHaveAccessibleName('Grapple (shortcut)');
+      await dispatch(cdp, 'touchStart', [start]);
+      const grenade = await center(wheel.locator('[data-touch-option="grenade"]'), 1);
+      await dispatch(cdp, 'touchMove', [grenade]);
       await expect.poll(async () => (await gameInput(page)).charge).toBeGreaterThan(0.1);
       expect(await gameInput(page)).toMatchObject({ grenade: true, grenades: before.grenades });
       await dispatch(cdp, 'touchCancel');
       await expect
         .poll(() => gameInput(page))
         .toMatchObject({ grenade: false, charge: 0, grenades: before.grenades });
-      await dispatch(cdp, 'touchStart', [grenade]);
+      await dispatch(cdp, 'touchStart', [start]);
+      await dispatch(cdp, 'touchMove', [grenade]);
       await expect.poll(async () => (await gameInput(page)).charge).toBeGreaterThan(0.1);
       await dispatch(cdp, 'touchEnd');
       await expect

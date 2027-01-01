@@ -122,9 +122,10 @@ friend’s code under **Join with Code**. Tap **Join** or use your on-screen key
 - **Direct controls:** Crouch/slide is at the lower left. Aim and fire are on the right, with jump
   and the shortcut below. Tap the top-center pause button to open the menu. In online matches,
   hold the top-right scoreboard icon to show scores and release to hide them.
-- **Shortcut:** In **Settings & Controls → Preferences → Touch shortcut**, choose **Melee** (quick
-  katana slash), **Grenade** (default), or **Grapple**. Your choice takes effect when you enter or
-  resume play. Hold Grenade to charge and release to throw; hold Grapple to reel in.
+- **Shortcut:** **Grapple** is the default; hold it to reel in. With the default shortcut, **Grenade**
+  is in the action fan. In **Settings & Controls → Preferences → Touch shortcut**, you can also choose
+  **Melee** (quick katana slash) or **Grenade**. Your saved choice takes effect when you enter or
+  resume play.
 - **More actions:** Press and hold the fan-shaped button, then slide upward toward an icon without
   lifting. Release on an icon to dash, reload, cycle to the next weapon, or slash with the katana.
   Grenade and Grapple start when you drag all the way to their icons: keep your finger down to charge
