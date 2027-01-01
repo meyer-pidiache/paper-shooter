@@ -213,6 +213,30 @@ for (const [profile, viewport] of Object.entries(profiles)) {
       await startSolo(page);
       const overlay = page.locator(controls);
       await assertTargets(overlay);
+      const pause = page.locator(action('pause'));
+      expect(
+        await pause.evaluate((button) => {
+          const target = button.getBoundingClientRect();
+          const icon = button.querySelector('svg').getBoundingClientRect();
+          const face = getComputedStyle(button, '::before');
+          return {
+            target: [target.width, target.height],
+            face: [face.width, face.height],
+            background: getComputedStyle(button).backgroundColor,
+            icon: [icon.width, icon.height],
+            iconOffset: [
+              icon.x + icon.width / 2 - (target.x + target.width / 2),
+              icon.y + icon.height / 2 - (target.y + target.height / 2),
+            ],
+          };
+        }),
+      ).toEqual({
+        target: [44, 44],
+        face: ['32px', '32px'],
+        background: 'rgba(0, 0, 0, 0)',
+        icon: [20, 20],
+        iconOffset: [0, 0],
+      });
       const cdp = await context.newCDPSession(page);
       const stick = overlay.locator('.touch-stick');
       const origin = await movementOrigin(overlay);
@@ -286,7 +310,8 @@ for (const [profile, viewport] of Object.entries(profiles)) {
       await expect.poll(() => inspect(page)).toMatchObject({ weapon: 'rifle' });
       await dispatch(cdp, 'touchEnd');
       await expect.poll(() => inspect(page)).toMatchObject({ weapon: 'shotgun' });
-      await page.locator(action('pause')).tap();
+      // Tap the invisible margin, outside the centered 32px face.
+      await pause.tap({ position: { x: 3, y: 22 } });
       await expect(page.getByRole('heading', { name: 'PAUSED' })).toBeVisible();
       await expect.poll(() => inspect(page)).toMatchObject({ state: 'pause' });
       await expect(overlay).toBeHidden();
@@ -479,8 +504,12 @@ for (const [profile, viewport] of Object.entries(profiles)) {
             .locator('body')
             .evaluate((body) => getComputedStyle(body).backgroundColor);
           const ink = await page.locator('#hud').evaluate((hud) => getComputedStyle(hud).color);
-          await expect(page.locator(action('pause'))).toHaveCSS('background-color', paper);
-          await expect(page.locator(action('pause'))).toHaveCSS('color', ink);
+          const button = page.locator(action('pause'));
+          const face = await button.evaluate((node) => {
+            return getComputedStyle(node, '::before').backgroundColor;
+          });
+          expect(face).toBe(paper);
+          await expect(button).toHaveCSS('color', ink);
         }
 
         const cdp = await context.newCDPSession(page);
