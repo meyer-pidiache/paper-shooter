@@ -18,10 +18,10 @@ export function createTouchOverlay(getShortcut: () => TouchShortcut) {
   root.setAttribute('aria-label', 'Touch controls');
   root.innerHTML = `
     <div class="touch-utility">
-      ${button('pause')}${button('score')}
+      ${button('pause')}${button('score', 'score', 'hidden')}
     </div>
     <div class="touch-movement">
-      ${button('sprint')}${button('crouch')}
+      ${button('crouch')}
     </div>
     <div class="touch-stick" data-touch-move aria-hidden="true"><span></span></div>
     <div class="touch-actions">
@@ -33,6 +33,7 @@ export function createTouchOverlay(getShortcut: () => TouchShortcut) {
     </div>`;
   const stick = root.querySelector<HTMLElement>('[data-touch-move]')!;
   const aim = root.querySelector<HTMLButtonElement>('[data-touch-action="aim"]')!;
+  const score = root.querySelector<HTMLButtonElement>('[data-touch-action="score"]')!;
   const shortcutButton = root.querySelector<HTMLButtonElement>('[data-touch-action="shortcut"]')!;
   const radial = createTouchRadial(
     root.querySelector<HTMLElement>('#touch-radial')!,
@@ -41,7 +42,7 @@ export function createTouchOverlay(getShortcut: () => TouchShortcut) {
   let shortcut: TouchShortcut = 'grenade';
   document.body.append(root);
 
-  function setActive(active: boolean) {
+  function setActive(active: boolean, online = false) {
     if (active && root.hidden) {
       shortcut = getShortcut();
       shortcutButton.setAttribute('aria-label', `${touchLabels[shortcut]} (shortcut)`);
@@ -49,6 +50,7 @@ export function createTouchOverlay(getShortcut: () => TouchShortcut) {
       radial.setShortcut(shortcut);
     }
     if (!active) radial.close();
+    score.hidden = !active || !online;
     root.hidden = !active;
     document.body.classList.toggle('touch-playing', active);
   }
@@ -59,7 +61,8 @@ export function createTouchOverlay(getShortcut: () => TouchShortcut) {
     identify(target: EventTarget, clientX: number) {
       const action =
         target instanceof Element
-          ? target.closest<HTMLButtonElement>('button[data-touch-action]')?.dataset.touchAction
+          ? target.closest<HTMLButtonElement>('button[data-touch-action]:not([hidden])')?.dataset
+              .touchAction
           : undefined;
       if (action) return action === 'shortcut' ? shortcut : action;
       const { left, width } = root.getBoundingClientRect();

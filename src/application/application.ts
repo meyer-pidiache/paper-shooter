@@ -194,6 +194,7 @@ export function createApplication(options: ApplicationOptions) {
     () => runtime.player.grenadeSystem.cancelCharge(),
     (): void => session.canvasClick('touch-overlay-mouse'),
     () => runtime.state.touchShortcut,
+    runtime.online,
   );
   const session = new SessionController({
     game: runtime.game,

@@ -53,7 +53,7 @@ it('renders only labelled SVG buttons and refreshes the single real shortcut on 
   const { root, button, launcher, wheel, getShortcut } = setup();
   expect(
     [...root.querySelectorAll('button')].map((node) => node.dataset.touchAction).sort(),
-  ).toEqual(['aim', 'crouch', 'fire', 'jump', 'pause', 'radial', 'score', 'shortcut', 'sprint']);
+  ).toEqual(['aim', 'crouch', 'fire', 'jump', 'pause', 'radial', 'score', 'shortcut']);
   for (const control of root.querySelectorAll('button')) {
     expect(control.textContent.trim()).toBe('');
     expect(control.getAttribute('aria-label')).toBeTruthy();
@@ -96,13 +96,36 @@ it('renders only labelled SVG buttons and refreshes the single real shortcut on 
   }
 });
 
+it('ignores hidden Score targets in solo and restores the hold action online', () => {
+  const { root, button } = setup();
+  vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 500 });
+  const score = button('score');
+  const target = score.querySelector('path');
+  expect(score.hidden).toBe(true);
+  touch('touchstart', target, { x: 470, y: 30 });
+  touch('touchmove', target, { x: 450, y: 55 });
+  expect(input.sample()).toMatchObject({ down: new Set(), look: { x: -20, y: 25 } });
+  touch('touchend', target, { x: 450, y: 55 });
+
+  overlay.setActive(true, true);
+  expect(score.hidden).toBe(false);
+  touch('touchstart', target, { x: 470, y: 30 });
+  expect(input.sample()).toMatchObject({ down: new Set(['score']), pressed: new Set(['score']) });
+  expect(input.sample()).toMatchObject({ down: new Set(['score']), pressed: new Set() });
+  touch('touchend', target, { x: 470, y: 30 });
+  expect(input.sample().down).toEqual(new Set());
+  overlay.setActive(true, false);
+  expect(score.hidden).toBe(true);
+});
+
 it('anchors the stick at a free left touchdown, keeps one owner, and leaves buttons and look separate', () => {
   const { root, button } = setup();
   vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 20, top: 10, width: 500 });
   const stick = root.querySelector('.touch-stick');
   expect(stick.dataset.active).toBeUndefined();
-  touch('touchstart', button('sprint').querySelector('path'), { x: 80, y: 260 }, 1);
-  expect(input.sample()).toMatchObject({ down: new Set(['sprint']), pressed: new Set(['sprint']) });
+  const crouch = button('crouch').querySelector('path');
+  touch('touchstart', crouch, { x: 50, y: 260 }, 1);
+  expect(input.sample()).toMatchObject({ down: new Set(['crouch']), pressed: new Set(['crouch']) });
   expect(stick.dataset.active).toBeUndefined();
   touch('touchstart', root, { x: 219, y: 210 }, 2);
   expect(stick.dataset.active).toBe('true');

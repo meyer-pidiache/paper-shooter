@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { browserPreferences, TOUCH_SHORTCUT_KEY } from '../../../src/platform/preferences.js';
 import { applicationFixture } from '../../support/application.js';
 
@@ -25,6 +25,21 @@ function pointerDown(target, pointerType, button = 0) {
   const event = new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button });
   Object.defineProperty(event, 'pointerType', { value: pointerType });
   target.dispatchEvent(event);
+}
+function connectGamepad() {
+  const pad = {
+    index: 0,
+    connected: true,
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })),
+  };
+  const original = Object.getOwnPropertyDescriptor(navigator, 'getGamepads');
+  Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
+  onTestFinished(() => {
+    if (original) Object.defineProperty(navigator, 'getGamepads', original);
+    else Reflect.deleteProperty(navigator, 'getGamepads');
+  });
+  return pad;
 }
 function overlay() {
   return document.querySelector('#touch-controls');
@@ -93,8 +108,9 @@ it('plays solo with simultaneous touch movement, look and fire, then resumes wit
   expect(active()).toBe(true);
   expect(overlay().hidden).toBe(false);
   expect(canvas.requestPointerLock).not.toHaveBeenCalled();
-  for (const action of ['fire', 'aim', 'jump', 'sprint', 'crouch', 'radial', 'pause', 'score'])
-    button(action);
+  for (const action of ['fire', 'aim', 'jump', 'crouch', 'radial', 'pause']) button(action);
+  expect(overlay().querySelector('[data-touch-action="sprint"]')).toBeNull();
+  expect(button('score').hidden).toBe(true);
   expect(button('shortcut').getAttribute('aria-label')).toBe('Grenade (shortcut)');
 
   const playfield = overlay();
@@ -147,6 +163,7 @@ it('plays solo with simultaneous touch movement, look and fire, then resumes wit
   expect(input.move).toEqual({ x: 0, y: 0 });
   expect(input.down('aim')).toBe(false);
   expect(button('aim').getAttribute('aria-pressed')).toBe('false');
+  expect(button('score').hidden).toBe(true);
   expect(canvas.requestPointerLock).not.toHaveBeenCalled();
   const shortcut = button('shortcut');
   expect(shortcut.getAttribute('aria-label')).toBe('Melee (katana) (shortcut)');
@@ -158,6 +175,124 @@ it('plays solo with simultaneous touch movement, look and fire, then resumes wit
   expect(active()).toBe(false);
   app.dispose();
   expect(overlay()).toBeNull();
+});
+
+it('auto-sprints from the stick without bypassing aim or crouch', () => {
+  const { app, input, player, frame } = setup();
+  pointerDown(document.querySelector('#soloBtn'), 'touch');
+  app.session.begin();
+  const field = overlay();
+  vi.spyOn(field, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 800 });
+  touch('touchstart', field, 1, 100, 220);
+  touch('touchmove', field, 1, 100, 195);
+  frame();
+  expect(player._sprinting).toBe(false);
+  touch('touchmove', field, 1, 100, 170);
+  frame();
+  expect(input.down('sprint')).toBe(true);
+  expect(player._sprinting).toBe(true);
+
+  tap(button('aim'), 2);
+  frame();
+  expect(player._aiming).toBe(true);
+  expect(player._sprinting).toBe(false);
+  tap(button('aim'), 2);
+  frame();
+  expect(player._sprinting).toBe(true);
+
+  player.body.onGround = true;
+  touch('touchstart', button('crouch'), 3);
+  frame();
+  expect(player.crouching).toBe(true);
+  expect(player._sprinting).toBe(false);
+  touch('touchend', button('crouch'), 3);
+  frame();
+  expect(player._sprinting).toBe(true);
+  touch('touchend', field, 1, 100, 170);
+  frame();
+  expect(input.down('sprint')).toBe(false);
+  expect(player._sprinting).toBe(false);
+});
+
+it('does not carry held touch sprint into forward gamepad movement without L3', () => {
+  const { app, input, player, frame } = setup();
+  const pad = connectGamepad();
+  pointerDown(document.querySelector('#soloBtn'), 'touch');
+  app.session.begin();
+  const field = overlay();
+  vi.spyOn(field, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 800 });
+  touch('touchstart', field, 1, 100, 220);
+  touch('touchmove', field, 1, 100, 170);
+  frame();
+  expect(input.usingGamepad).toBe(false);
+  expect(input.down('sprint')).toBe(true);
+  expect(player._sprinting).toBe(true);
+
+  touch('touchend', field, 1, 100, 170);
+  pad.axes[1] = -1;
+  frame();
+  expect(input.usingGamepad).toBe(true);
+  expect(input.move.y).toBe(1);
+  expect(input.down('sprint')).toBe(false);
+  expect(player._sprinting).toBe(false);
+});
+
+it('preserves gamepad-only L3 toggle, aim suppression, and reset when movement stops', () => {
+  const { app, input, player, frame } = setup();
+  const pad = connectGamepad();
+  app.session.begin();
+  pad.axes[1] = -1;
+  frame();
+  expect(input.usingGamepad).toBe(true);
+  expect(player._sprinting).toBe(false);
+  pad.buttons[10].pressed = true;
+  frame();
+  expect(player._sprinting).toBe(true);
+  pad.buttons[10].pressed = false;
+  frame();
+  expect(input.down('sprint')).toBe(false);
+  expect(player._sprinting).toBe(true);
+  pad.buttons[6].pressed = true;
+  frame();
+  expect(player._aiming).toBe(true);
+  expect(player._sprinting).toBe(false);
+  pad.buttons[6].pressed = false;
+  frame();
+  expect(player._sprinting).toBe(true);
+  pad.buttons[10].pressed = true;
+  frame();
+  expect(player._sprinting).toBe(false);
+  pad.buttons[10].pressed = false;
+  frame();
+  pad.buttons[10].pressed = true;
+  frame();
+  expect(player._sprinting).toBe(true);
+  pad.buttons[10].pressed = false;
+  pad.axes[1] = 0;
+  frame();
+  expect(player._sprinting).toBe(false);
+  pad.axes[1] = -1;
+  frame();
+  expect(player._sprinting).toBe(false);
+});
+
+it('preserves keyboard sprint only while Shift is held', () => {
+  const { app, input, player, frame } = setup();
+  const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code }));
+  app.session.begin();
+  key('keydown', 'KeyW');
+  frame();
+  expect(input.move.y).toBe(1);
+  expect(player._sprinting).toBe(false);
+  key('keydown', 'ShiftLeft');
+  frame();
+  expect(input.usingGamepad).toBe(false);
+  expect(player._sprinting).toBe(true);
+  key('keyup', 'ShiftLeft');
+  frame();
+  expect(input.move.y).toBe(1);
+  expect(player._sprinting).toBe(false);
+  key('keyup', 'KeyW');
 });
 
 it('uses the current shortcut on resume when browser storage is full', () => {
@@ -264,12 +399,17 @@ it.each(['host', 'late join'])(
     document.dispatchEvent(new Event('pointerlockchange'));
     expect(game.menu).toBe(false);
 
-    touch('touchstart', button('score'), 1);
-    frame();
-    expect(hud.el.board.hidden).toBe(false);
-    touch('touchend', button('score'), 1);
-    frame();
-    expect(hud.el.board.hidden).toBe(true);
+    function checkScoreHold() {
+      const score = button('score');
+      expect(score.hidden).toBe(false);
+      expect(touch('touchstart', score, 1)).toBe(true);
+      frame();
+      expect(hud.el.board.hidden).toBe(false);
+      expect(touch('touchend', score, 1)).toBe(true);
+      frame();
+      expect(hud.el.board.hidden).toBe(true);
+    }
+    checkScoreHold();
     tap(button('pause'));
     frame();
     expect(game).toMatchObject({ state: 'play', menu: true });
@@ -277,6 +417,7 @@ it.each(['host', 'late join'])(
     document.querySelector('.go').click();
     expect(active()).toBe(true);
     expect(input.pointerLocked).toBe(false);
+    checkScoreHold();
     const field = overlay();
     vi.spyOn(field, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 800 });
     tap(button('aim'), 7);
@@ -312,6 +453,10 @@ it.each(['host', 'late join'])(
     app.session.toLobbyScreen();
     expect(game.state).toBe('lobby');
     expect(active()).toBe(false);
+    app.session.toMainMenu();
+    document.querySelector('#soloBtn').click();
+    expect(active()).toBe(true);
+    expect(button('score').hidden).toBe(true);
   },
 );
 

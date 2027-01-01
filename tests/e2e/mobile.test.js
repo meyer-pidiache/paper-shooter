@@ -23,7 +23,9 @@ async function startSolo(page) {
 }
 
 async function assertTargets(overlay) {
-  const targets = await overlay.locator('button').evaluateAll((elements) =>
+  await expect(overlay.locator('[data-touch-action="sprint"]')).toHaveCount(0);
+  await expect(overlay.locator('[data-touch-action="score"]')).toBeHidden();
+  const targets = await overlay.locator('button:visible').evaluateAll((elements) =>
     elements.map((element) => {
       const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
       return {
@@ -48,9 +50,7 @@ async function assertTargets(overlay) {
     'jump',
     'pause',
     'radial',
-    'score',
     'shortcut',
-    'sprint',
   ]);
   for (const [index, target] of targets.entries()) {
     expect(target.width, target.name).toBeGreaterThanOrEqual(44);
@@ -71,9 +71,29 @@ async function assertTargets(overlay) {
       expect(overlap, `${target.name} overlaps ${other.name}`).toBe(false);
     }
   }
-  for (const name of ['sprint', 'crouch']) {
-    expect(targets.find((target) => target.name === name).right).toBeLessThan(viewport.width / 2);
-  }
+  const crouch = targets.find((target) => target.name === 'crouch');
+  const pause = targets.find((target) => target.name === 'pause');
+  expect(crouch.left).toBe(8);
+  expect(crouch.bottom).toBe(viewport.height - 8);
+  expect(
+    await overlay.evaluate(
+      (node, { crouch, pause }) => {
+        const gap = parseFloat(getComputedStyle(node).getPropertyValue('--touch-gap'));
+        return [
+          document.elementFromPoint(
+            crouch.right + gap + crouch.width / 2,
+            crouch.top + crouch.height / 2,
+          ),
+          document.elementFromPoint(
+            innerWidth - 8 - crouch.width / 2,
+            pause.top + pause.height / 2,
+          ),
+        ].every((target) => target === node);
+      },
+      { crouch, pause },
+    ),
+    'the vacated crouch and solo Score positions hit the playfield',
+  ).toBe(true);
   for (const name of ['fire', 'aim', 'jump', 'radial', 'shortcut']) {
     expect(targets.find((target) => target.name === name).left).toBeGreaterThan(viewport.width / 2);
   }
@@ -135,6 +155,8 @@ async function gameInput(page) {
       pitch: player.pitch,
       ammo: player.weapon.mag,
       move: Math.hypot(input.move.x, input.move.y),
+      sprint: input.down('sprint'),
+      sprinting: player._sprinting,
       fire: input.down('fire'),
       aim: input.down('aim'),
       grenade: input.down('grenade'),
@@ -255,6 +277,7 @@ for (const [profile, viewport] of Object.entries(profiles)) {
         { ...look, x: look.x + 45, y: look.y + 22 },
       ];
       await dispatch(cdp, 'touchMove', moved);
+      await expect.poll(() => gameInput(page)).toMatchObject({ sprint: true, sprinting: true });
       await expect
         .poll(async () => {
           const state = await gameInput(page);
@@ -268,7 +291,9 @@ for (const [profile, viewport] of Object.entries(profiles)) {
 
       await dispatch(cdp, 'touchEnd');
       await expect(stick).toHaveCSS('opacity', '0');
-      await expect.poll(() => gameInput(page)).toMatchObject({ move: 0, aim: false, fire: false });
+      await expect
+        .poll(() => gameInput(page))
+        .toMatchObject({ move: 0, sprint: false, sprinting: false, aim: false, fire: false });
 
       const aim = page.locator(action('aim'));
       await expect(aim).toHaveAttribute('aria-pressed', 'false');
@@ -285,7 +310,9 @@ for (const [profile, viewport] of Object.entries(profiles)) {
         { ...nextOrigin, y: nextOrigin.y - 48 },
         { ...fire, x: fire.x - 50, y: fire.y - 35 },
       ]);
-      await expect.poll(() => gameInput(page)).toMatchObject({ move: 1, aim: true, fire: true });
+      await expect
+        .poll(() => gameInput(page))
+        .toMatchObject({ move: 1, sprint: true, sprinting: false, aim: true, fire: true });
       await expect.poll(async () => (await gameInput(page)).ammo).toBeLessThan(beforeFire.ammo);
       await expect
         .poll(async () => Math.abs((await gameInput(page)).yaw - beforeFire.yaw))
@@ -331,6 +358,7 @@ for (const [profile, viewport] of Object.entries(profiles)) {
       await page.locator('.panel .go').tap();
       await expect(overlay).toBeVisible();
       await expect.poll(() => inspect(page)).toMatchObject({ state: 'play', weapon: 'shotgun' });
+      await assertTargets(overlay);
       expect(await viewportState(page)).toMatchObject({ locked: false });
     });
 
@@ -466,7 +494,11 @@ for (const [profile, viewport] of Object.entries(profiles)) {
         context,
       }, testInfo) => {
         await page.setViewportSize({ width, height: viewport.height });
-        // Seed a full lobby via the same game hook as the desktop scoreboard test.
+        const scoreButton = page.locator(action('score'));
+        await startSolo(page);
+        await expect(scoreButton).toBeHidden();
+        // Seed a full lobby and use the real match start with touch already active.
+        // Score must refresh for the new mode even when the overlay never closed.
         await page.evaluate(() => {
           const app = window.__game;
           app.net.id = 'peer-10';
@@ -480,6 +512,7 @@ for (const [profile, viewport] of Object.entries(profiles)) {
         });
         await expect.poll(() => inspect(page)).toMatchObject({ mode: 'ffa', state: 'play' });
         await expect(page.locator(controls)).toBeVisible();
+        await expect(scoreButton).toBeVisible();
         const board = page.locator('#board');
         const nerdStats = page.locator('#nerdStats');
         const visibleHud = ['#minimap', '.score', '#pvpscore', '.health', '.ammo', '.weapon'];
@@ -494,7 +527,7 @@ for (const [profile, viewport] of Object.entries(profiles)) {
         await assertHudClear(page, [...visibleHud, '#nerdStats']);
 
         const pause = await center(page.locator(action('pause')), 1);
-        const score = await center(page.locator(action('score')), 1);
+        const score = await center(scoreButton, 1);
         expect(pause.x).toBe(Math.round(width / 2));
         expect(pause.y).toBeLessThan(40);
         expect(score.x).toBeGreaterThan(pause.x + 44);
@@ -513,7 +546,7 @@ for (const [profile, viewport] of Object.entries(profiles)) {
         }
 
         const cdp = await context.newCDPSession(page);
-        await dispatch(cdp, 'touchStart', [await center(page.locator(action('score')), 1)]);
+        await dispatch(cdp, 'touchStart', [score]);
         await expect(board).toBeVisible();
         const stats = board.locator('.name + span');
         await expect(stats).toHaveCount(10);
@@ -531,6 +564,17 @@ for (const [profile, viewport] of Object.entries(profiles)) {
           })),
         ).toEqual({ horizontal: 0, vertical: 0 });
         await page.screenshot({ path: testInfo.outputPath('score-held.png') });
+        await dispatch(cdp, 'touchEnd');
+        await expect(board).toBeHidden();
+
+        await page.locator(action('pause')).tap();
+        await expect(page.getByRole('heading', { name: 'MENU', exact: true })).toBeVisible();
+        await expect(scoreButton).toBeHidden();
+        await page.locator('.panel .go').tap();
+        await expect(scoreButton).toBeVisible();
+        await dispatch(cdp, 'touchStart', [await center(scoreButton, 1)]);
+        await expect(stats).toHaveCount(10);
+        await expect(board).toBeVisible();
         await dispatch(cdp, 'touchEnd');
         await expect(board).toBeHidden();
       });

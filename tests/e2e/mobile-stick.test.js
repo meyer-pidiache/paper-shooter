@@ -25,7 +25,11 @@ test('the floating movement stick stays in bounds without shifting its input ori
   const cdp = await context.newCDPSession(page);
   const dispatch = (type, touchPoints = []) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  const move = () => page.evaluate(() => ({ ...window.__game.input.move }));
+  const move = () =>
+    page.evaluate(() => {
+      const { input } = window.__game;
+      return { ...input.move, sprint: input.down('sprint') };
+    });
 
   // Emulated devices have zero env() insets; override them to exercise nonzero safe areas.
   await page.addStyleTag({
@@ -44,7 +48,7 @@ test('the floating movement stick stays in bounds without shifting its input ori
       ).toBe(true);
       await dispatch('touchStart', [{ ...point, id: 1 }]);
       await expect(stick).toHaveCSS('opacity', '1');
-      expect(await move()).toEqual({ x: 0, y: 0 });
+      expect(await move()).toEqual({ x: 0, y: 0, sprint: false });
       const box = await stick.boundingBox();
       expect(box).not.toBeNull();
       expect(box.x).toBeGreaterThanOrEqual(16);
@@ -56,13 +60,13 @@ test('the floating movement stick stays in bounds without shifting its input ori
       await dispatch('touchMove', [{ x: point.x + 42, y: point.y, id: 1 }]);
       await expect
         .poll(async () => {
-          const { x, y } = await move();
-          return { x, y: Math.abs(y) };
+          const { x, y, sprint } = await move();
+          return { x, y: Math.abs(y), sprint };
         })
-        .toEqual({ x: 1, y: 0 });
+        .toEqual({ x: 1, y: 0, sprint: false });
       await dispatch('touchEnd');
       await expect(stick).toHaveCSS('opacity', '0');
-      await expect.poll(move).toEqual({ x: 0, y: 0 });
+      await expect.poll(move).toEqual({ x: 0, y: 0, sprint: false });
     });
   }
 });

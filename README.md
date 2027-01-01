@@ -114,13 +114,14 @@ Tap **Start** for solo, or open **Play Online** to create a lobby, browse public
 friend’s code under **Join with Code**. Tap **Join** or use your on-screen keyboard’s **Go** key.
 
 - **Move and look:** Put a thumb down anywhere in the left 40% of the play area, clear of buttons,
-  to place a movement stick there. Drag to move and lift to dismiss it. Drag in the open center or
-  right side to look while moving.
+  to place a movement stick there. Drag to move and lift to dismiss it. Push the stick almost all
+  the way forward or diagonally forward to sprint automatically when not aiming or crouching.
+  Drag in the open center or right side to look while moving.
 - **Aim and fire:** Tap **Aim** to toggle it on or off. Hold **Fire** to shoot, and drag on **Fire**
   to steer while shooting. You can also drag on **Aim** to look without toggling it.
-- **Direct controls:** Sprint and crouch/slide are at the lower left. Aim and fire are on the right,
-  with jump and the shortcut below. Tap the top-center pause button to open the menu; hold the
-  scoreboard icon to see online scores and release to hide them.
+- **Direct controls:** Crouch/slide is at the lower left. Aim and fire are on the right, with jump
+  and the shortcut below. Tap the top-center pause button to open the menu. In online matches,
+  hold the top-right scoreboard icon to show scores and release to hide them.
 - **Shortcut:** In **Settings & Controls → Preferences → Touch shortcut**, choose **Melee** (quick
   katana slash), **Grenade** (default), or **Grapple**. Your choice takes effect when you enter or
   resume play. Hold Grenade to charge and release to throw; hold Grapple to reel in.
