@@ -2259,6 +2259,44 @@ body.touch-playing .board .name {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+@media (orientation: landscape) and (max-height: 480px) {
+  body.touch-playing {
+    --touch-landscape-left: max(8px, var(--safe-left));
+    --touch-landscape-right: max(8px, var(--safe-right));
+    --touch-landscape-stick: clamp(84px, 15vw, 112px);
+    --touch-landscape-stick-border: 2px;
+    --touch-landscape-button: clamp(44px, 9vw, 56px);
+    --touch-landscape-gap: 4px;
+    --touch-landscape-columns: 4;
+  }
+  body.touch-playing #touch-controls .touch-stick {
+    left: var(--touch-landscape-left);
+    width: var(--touch-landscape-stick);
+    border-width: var(--touch-landscape-stick-border);
+  }
+  body.touch-playing #touch-controls .touch-actions {
+    right: var(--touch-landscape-right);
+    --touch-size: var(--touch-landscape-button);
+    --touch-gap: var(--touch-landscape-gap);
+    grid-template-columns: repeat(var(--touch-landscape-columns), var(--touch-size));
+  }
+  /* Keep a full roster in the lane between the stick and the action grid. */
+  body.touch-playing .board {
+    left: calc(
+      var(--touch-landscape-left) + var(--touch-landscape-stick) + 2 *
+        var(--touch-landscape-stick-border) + 8px
+    );
+    right: calc(
+      var(--touch-landscape-right) + var(--touch-landscape-columns) *
+        var(--touch-landscape-button) + (var(--touch-landscape-columns) - 1) *
+        var(--touch-landscape-gap) + 8px
+    );
+    width: auto;
+    max-width: 390px;
+    margin-inline: auto;
+    transform: none;
+  }
+}
 body.touch-playing .tip {
   inset: auto max(16%, var(--touch-hud-right)) 42% max(16%, var(--touch-hud-left));
   font-size: clamp(12px, 3.5vw, 16px);
