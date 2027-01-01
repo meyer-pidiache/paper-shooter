@@ -1,6 +1,7 @@
 type Vector = { x: number; y: number };
 type Contact = {
   role: string;
+  action?: string;
   x: number;
   y: number;
 };
@@ -9,16 +10,24 @@ interface TouchPorts {
   identify(target: EventTarget): string;
   onCancel(): void;
   showMovement?(move: Readonly<Vector>): void;
+  radial?: {
+    open(): void;
+    drag(x: number, y: number): string | undefined;
+    finish(x: number, y: number): string | undefined;
+    close(): void;
+  };
 }
 
 const STICK_RADIUS = 42;
 const STICK_DEAD_ZONE = 0.12;
+const canLook = (role: string) => role === 'look' || role === 'aim' || role === 'fire';
 
 /** Owns browser touch contacts and provides normalized movement, action edges and pixel deltas. */
 export class TouchInput {
   private enabled = false;
   private activity = false;
   private readonly contacts = new Map<number, Contact>();
+  private cameraContact?: Contact;
   private readonly held = new Set<string>();
   private pressed = new Set<string>();
   private readonly controller = new AbortController();
@@ -85,14 +94,14 @@ export class TouchInput {
     for (const touch of Array.from(event.changedTouches)) {
       if (this.contacts.has(touch.identifier)) continue;
       const role = this.ports.identify(touch.target);
-      if ((role === 'move' || role === 'look') && this.hasRole(role)) continue;
-      this.contacts.set(touch.identifier, { role, x: touch.clientX, y: touch.clientY });
-      if (role !== 'move' && role !== 'look') {
-        if (!this.held.has(role)) this.pressed.add(role);
-        this.held.add(role);
-      }
+      if ((role === 'move' || role === 'radial') && this.hasRole(role)) continue;
+      const contact = { role, x: touch.clientX, y: touch.clientY };
+      this.contacts.set(touch.identifier, contact);
+      if (role === 'radial') this.ports.radial?.open();
+      else if (role !== 'move' && role !== 'look') this.hold(contact, role);
       this.activity = true;
     }
+    this.cameraContact = this.nextCameraContact();
   };
 
   private readonly drag = (event: TouchEvent) => {
@@ -103,26 +112,66 @@ export class TouchInput {
       const dx = touch.clientX - contact.x;
       const dy = touch.clientY - contact.y;
       if (contact.role === 'move') this.moveStick(dx, dy);
-      else if (contact.role === 'look') {
-        this.look.x += dx;
-        this.look.y += dy;
-        contact.x = touch.clientX;
-        contact.y = touch.clientY;
+      else if (contact.role === 'radial' || canLook(contact.role)) {
+        this.dragContact(contact, touch.clientX, touch.clientY, dx, dy);
       } else continue;
       if (dx || dy) this.activity = true;
     }
   };
 
+  private dragContact(contact: Contact, x: number, y: number, dx: number, dy: number) {
+    if (contact.role === 'radial') {
+      const action = this.ports.radial?.drag(x, y);
+      if (action) this.hold(contact, action);
+    } else if (contact === this.cameraContact) {
+      this.look.x += dx;
+      this.look.y += dy;
+    }
+    contact.x = x;
+    contact.y = y;
+  }
+
   private readonly end = (event: TouchEvent) => {
     if (!this.accepts(event)) return;
+    let handOffLook = false;
     for (const touch of Array.from(event.changedTouches)) {
       const contact = this.contacts.get(touch.identifier);
       if (!contact) continue;
       this.contacts.delete(touch.identifier);
+      if (contact === this.cameraContact) handOffLook = true;
       if (contact.role === 'move') this.moveStick(0, 0);
-      else if (!this.hasRole(contact.role)) this.held.delete(contact.role);
+      if (contact.role === 'radial') {
+        const action = this.ports.radial?.finish(touch.clientX, touch.clientY);
+        if (action && !this.held.has(action)) {
+          this.pressed.add(action);
+          this.activity = true;
+        }
+      }
+      if (contact.action && !this.hasAction(contact.action)) this.held.delete(contact.action);
     }
+    if (handOffLook) this.cameraContact = this.nextCameraContact();
   };
+
+  private nextCameraContact() {
+    // Playfield drags take priority; Aim/Fire can steer when no playfield contact is held.
+    let fallback: Contact | undefined;
+    for (const contact of this.contacts.values()) {
+      if (contact.role === 'look') return contact;
+      if (canLook(contact.role)) fallback ??= contact;
+    }
+    return fallback;
+  }
+
+  private hold(contact: Contact, action: string) {
+    contact.action = action;
+    if (!this.held.has(action)) this.pressed.add(action);
+    this.held.add(action);
+  }
+
+  private hasAction(action: string) {
+    for (const contact of this.contacts.values()) if (contact.action === action) return true;
+    return false;
+  }
 
   private hasRole(role: string) {
     for (const contact of this.contacts.values()) if (contact.role === role) return true;
@@ -144,6 +193,8 @@ export class TouchInput {
   private readonly cancel = () => {
     if (!this.enabled) return;
     this.contacts.clear();
+    this.cameraContact = undefined;
+    this.ports.radial?.close();
     this.held.clear();
     this.pressed.clear();
     this.activity = false;

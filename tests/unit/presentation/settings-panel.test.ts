@@ -15,6 +15,7 @@ const commands = () => ({
   setMinimap: vi.fn(),
   setDefaultEmote: vi.fn(),
   setMinimapStyle: vi.fn(),
+  setTouchShortcut: vi.fn(),
   getKeyBindings: () => cloneKeyBindings(),
   keyLabel: (action: string) => action,
   setBinding: vi.fn<
@@ -33,6 +34,7 @@ const view = () => ({
   minimap: true,
   defaultEmote: 'wave' as const,
   minimapStyle: 'map' as const,
+  touchShortcut: null,
   keyBindings: cloneKeyBindings(),
 });
 afterEach(() => document.body.replaceChildren());
@@ -124,6 +126,32 @@ it('routes settings changes and binding clear/reset actions to commands', () => 
   adapter.wire(partial);
   partial.querySelector<HTMLButtonElement>('button')!.click();
   expect(actions.clearBinding).toHaveBeenLastCalledWith('jump', 'mouse');
+});
+
+it('offers one labelled shortcut on touch devices and rejects an invalid selection', () => {
+  const panel = document.createElement('div');
+  const actions = commands();
+  const adapter = new SettingsPanel({ ...view(), touchShortcut: 'melee' }, actions);
+  panel.innerHTML = adapter.html();
+  adapter.wire(panel);
+
+  const controls = panel.querySelectorAll<HTMLSelectElement>('#setTouchShortcut');
+  expect(controls).toHaveLength(1);
+  const select = controls[0];
+  expect(select.labels?.[0].textContent).toContain('Touch shortcut');
+  expect(Array.from(select.options, (option) => [option.value, option.text])).toEqual([
+    ['melee', 'Melee'],
+    ['grenade', 'Grenade'],
+    ['grapple', 'Grapple'],
+  ]);
+  expect(select.value).toBe('melee');
+  select.value = 'invalid';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(select.value).toBe('melee');
+  expect(actions.setTouchShortcut).not.toHaveBeenCalled();
+  select.value = 'grapple';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(actions.setTouchShortcut.mock.calls).toEqual([['grapple']]);
 });
 
 it('rejects reserved, repeated, and conflicting keys, then accepts a valid remap', () => {

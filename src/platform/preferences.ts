@@ -5,6 +5,9 @@ import { normalizeMinimapStyle, type MinimapStyle } from '../domain/minimap';
 import { cloneKeyBindings, normalizeKeyBindings } from '../shared/key-bindings.js';
 import type { KeyBindings } from '../shared/key-bindings.js';
 import { characterColor, type CharacterColor } from '../shared/character-color.js';
+import { normalizeTouchShortcut, type TouchShortcut } from '../shared/touch-shortcut.js';
+
+export const TOUCH_SHORTCUT_KEY = 'touchShortcut';
 
 export interface SavedPreferences {
   mapKey: MapKey;
@@ -18,6 +21,7 @@ export interface SavedPreferences {
   minimap: boolean;
   defaultEmote: EmotePreference;
   minimapStyle: MinimapStyle;
+  touchShortcut: TouchShortcut;
   keyBindings: KeyBindings;
   settings: { sens: number; invert: boolean };
 }
@@ -81,6 +85,7 @@ export class Preferences implements PreferencePort {
       minimap: this.read('minimap') !== '0',
       defaultEmote: normalizeEmote(this.read('defaultEmote')),
       minimapStyle: normalizeMinimapStyle(this.read('minimapStyle')),
+      touchShortcut: normalizeTouchShortcut(this.read(TOUCH_SHORTCUT_KEY)),
       keyBindings,
       settings: {
         sens: boundedNumber(this.read('sens'), 100, 25, 250),

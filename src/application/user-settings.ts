@@ -1,9 +1,14 @@
 import { normalizeEmote, type EmotePreference } from '../domain/emotes.js';
-import type { SavedPreferences, PreferencePort } from '../platform/preferences.js';
+import {
+  TOUCH_SHORTCUT_KEY,
+  type SavedPreferences,
+  type PreferencePort,
+} from '../platform/preferences.js';
 import type { MapKey } from '../domain/maps.js';
 import { normalizeMinimapStyle, type MinimapStyle } from '../domain/minimap.js';
 import type { BindingDevice, KeyBindingAction, KeyBindings } from '../shared/key-bindings.js';
 import { characterColor, type CharacterColor } from '../shared/character-color.js';
+import { isTouchShortcut } from '../shared/touch-shortcut.js';
 
 export type UserSettingsState = Pick<
   SavedPreferences,
@@ -17,6 +22,7 @@ export type UserSettingsState = Pick<
   | 'minimap'
   | 'defaultEmote'
   | 'minimapStyle'
+  | 'touchShortcut'
   | 'keyBindings'
 >;
 export interface UserSettingsPorts {
@@ -115,6 +121,12 @@ export class UserSettings {
     state.minimapStyle = normalizeMinimapStyle(value);
     preferences.write('minimapStyle', state.minimapStyle);
     setMinimapStyle?.(state.minimapStyle);
+  }
+  setTouchShortcut(value: string) {
+    if (!isTouchShortcut(value)) return;
+    const { state, preferences } = this.ports;
+    state.touchShortcut = value;
+    preferences.write(TOUCH_SHORTCUT_KEY, value);
   }
   getKeyBindings() {
     return this.ports.input.getKeyBindings?.() ?? this.ports.state.keyBindings;

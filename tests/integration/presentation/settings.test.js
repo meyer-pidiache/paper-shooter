@@ -2,7 +2,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { applicationFixture } from '../../support/application.js';
 import { CONTROLS_HTML, HUD } from '../../../src/presentation/hud.js';
-import { Preferences } from '../../../src/platform/preferences.js';
+import { browserPreferences, Preferences } from '../../../src/platform/preferences.js';
+import { readTouchShortcut } from '../../../src/platform/touch-shortcut.js';
 import { DEFAULT_KEY_BINDINGS } from '../../../src/shared/key-bindings.js';
 
 let fixture;
@@ -11,7 +12,46 @@ afterEach(() => {
   fixture = null;
   vi.clearAllTimers();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
+
+it('defaults and validates the touch shortcut and saves the selected action across screens', () => {
+  const values = new Map([['paper_music', '0']]);
+  vi.spyOn(window, 'localStorage', 'get').mockReturnValue({
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  });
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: true })),
+  );
+  const key = 'paper_touchShortcut';
+  expect(readTouchShortcut()).toBe('grenade');
+  values.set(key, 'invalid');
+  expect(readTouchShortcut()).toBe('grenade');
+
+  fixture = applicationFixture('district', { preferences: browserPreferences() });
+  const select = document.querySelector('#setTouchShortcut');
+  expect(select.value).toBe('grenade');
+  expect(values.get(key)).toBe('invalid');
+  for (const action of ['melee', 'grenade', 'grapple']) {
+    select.value = action;
+    select.dispatchEvent(new Event('change'));
+    expect(values.get(key)).toBe(action);
+    expect(readTouchShortcut()).toBe(action);
+  }
+  fixture.app.session.begin();
+  fixture.app.session.pause();
+  expect(document.querySelector('#setTouchShortcut').value).toBe('grapple');
+});
+
+it('falls back to grenade when browser storage is inaccessible', () => {
+  vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+    throw new DOMException('Storage unavailable', 'SecurityError');
+  });
+  expect(readTouchShortcut()).toBe('grenade');
+});
+
 it('applies persisted look settings to mouse and both controller axes through the controls panel', () => {
   fixture = applicationFixture();
   const { input, state, values } = fixture;
@@ -104,9 +144,10 @@ it('persists and applies appearance and nerd stats without rebuilding the render
   expect(app.runtime.net.nerdStatsEnabled).toBe(false);
   expect(document.querySelector('#nerdStats').hidden).toBe(true);
 });
-it('clears and restores configurable bindings through the persisted settings model', () => {
+it('clears and restores desktop bindings without exposing the touch shortcut', () => {
   fixture = applicationFixture();
   const { state, values } = fixture;
+  expect(document.querySelector('#setTouchShortcut')).toBeNull();
   document.querySelector('[data-action="jump"][data-device="key"][data-clear]').click();
   expect(state.keyBindings.jump.keys).toEqual([]);
   expect(JSON.parse(values.get('paper_keyBindings')).jump.keys).toEqual([]);

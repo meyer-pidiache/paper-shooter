@@ -14,6 +14,7 @@ it('keeps settings usable when optional browser input adapters are unavailable',
     minimap: true,
     defaultEmote: 'wave' as const,
     minimapStyle: 'map' as const,
+    touchShortcut: 'grenade' as const,
     keyBindings: cloneKeyBindings(),
   };
   const write = vi.fn();
@@ -43,4 +44,10 @@ it('keeps settings usable when optional browser input adapters are unavailable',
   expect(state.minimapStyle).toBe('radar');
   expect(write).toHaveBeenCalledWith('minimap', '0');
   expect(write).toHaveBeenCalledWith('minimapStyle', 'radar');
+
+  write.mockClear();
+  settings.setTouchShortcut('grapple');
+  settings.setTouchShortcut('dash');
+  expect(state.touchShortcut).toBe('grapple');
+  expect(write.mock.calls).toEqual([['touchShortcut', 'grapple']]);
 });
